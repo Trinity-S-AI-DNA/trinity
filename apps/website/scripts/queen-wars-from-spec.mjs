@@ -31,7 +31,7 @@ const REQUIRED = {
   TRI_ROLE: 'str', TRI_ROLE_EVIDENCE: 'str', TRI_ROLE_SOURCE: 'str',
   METRIC_COUNT: 'u8', METRIC_KEYS: 'arr', METRIC_UNITS: 'arr',
   CONFIG_COUNT: 'u8', CONFIG_IDS: 'arr', CONFIG_NAMES: 'arr', CONFIG_KINDS: 'arr', CONFIG_STATES_BY_ID: 'arr',
-  CONFIG_EVIDENCE: 'arr', CONFIG_SOURCES: 'arr', CONFIG_NOTES: 'arr', CONFIG_STATE_EVIDENCE: 'arr',
+  CONFIG_EVIDENCE: 'arr', CONFIG_SOURCES: 'arr', CONFIG_NOTES: 'arr', CONFIG_LINKS: 'arr', CONFIG_STATE_EVIDENCE: 'arr',
   CONFIG_STATE_SOURCES: 'arr', CONFIG_STATE_NOTES: 'arr',
   EXPERIMENT_COUNT: 'u8', EXPERIMENT_IDS: 'arr', EXPERIMENT_NAMES: 'arr', EXPERIMENT_REPOS: 'arr',
   EXPERIMENT_ISSUE_URLS: 'arr', EXPERIMENT_ISSUE_NUMBERS: 'arr', EXPERIMENT_ISSUE_UPDATED_AT: 'arr',
@@ -49,16 +49,16 @@ const REQUIRED = {
 const EXPECTED = {
   GENERATED: [TS_OUT, JSON_OUT, PUBLIC_SPEC_OUT],
   EVIDENCE_LEVELS: ['OBSERVED', 'SESSION-OBSERVED', 'SOURCE-CLAIM', 'TARGET', 'UNKNOWN'],
-  CONFIG_STATES: ['ready', 'credential-blocked', 'checkpoint-unverified', 'pipeline-only'],
+  CONFIG_STATES: ['ready', 'credential-blocked', 'checkpoint-unverified', 'inference-verified', 'pipeline-only'],
   EXPERIMENT_STATES: ['planned', 'running', 'credential-blocked', 'judged', 'complete', 'invalid'],
   RUN_STATES: ['pending', 'running', 'passed', 'failed', 'blocked'],
   VERDICTS: ['accepted', 'rejected', 'inconclusive', 'not-reviewed'],
-  CONFIG_IDS: ['bee-baseline', 'bee-tri', 'bee-jev', 'igla-coder', 'igla-race'],
+  CONFIG_IDS: ['bee-baseline', 'bee-tri', 'bee-jev', 'igla-coder', 'igla-race', 'bitnet-b158-2b4t', 'tmac-cpu', 'qwen35-4b-cpu'],
 }
 
 const PARALLEL = {
   METRIC_COUNT: ['METRIC_KEYS', 'METRIC_UNITS'],
-  CONFIG_COUNT: ['CONFIG_IDS', 'CONFIG_NAMES', 'CONFIG_KINDS', 'CONFIG_STATES_BY_ID', 'CONFIG_EVIDENCE', 'CONFIG_SOURCES', 'CONFIG_NOTES', 'CONFIG_STATE_EVIDENCE', 'CONFIG_STATE_SOURCES', 'CONFIG_STATE_NOTES'],
+  CONFIG_COUNT: ['CONFIG_IDS', 'CONFIG_NAMES', 'CONFIG_KINDS', 'CONFIG_STATES_BY_ID', 'CONFIG_EVIDENCE', 'CONFIG_SOURCES', 'CONFIG_NOTES', 'CONFIG_LINKS', 'CONFIG_STATE_EVIDENCE', 'CONFIG_STATE_SOURCES', 'CONFIG_STATE_NOTES'],
   EXPERIMENT_COUNT: ['EXPERIMENT_IDS', 'EXPERIMENT_NAMES', 'EXPERIMENT_REPOS', 'EXPERIMENT_ISSUE_URLS', 'EXPERIMENT_ISSUE_NUMBERS', 'EXPERIMENT_ISSUE_UPDATED_AT', 'EXPERIMENT_BASE_SHAS', 'EXPERIMENT_EXECUTOR_MODELS', 'EXPERIMENT_MODEL_EVIDENCE', 'EXPERIMENT_MODEL_SOURCES', 'EXPERIMENT_PROMPTS', 'EXPERIMENT_TOOL_POLICIES', 'EXPERIMENT_BUDGETS', 'EXPERIMENT_ACCEPTANCE', 'EXPERIMENT_STATES_BY_ID', 'EXPERIMENT_EVIDENCE', 'EXPERIMENT_NOTES'],
   RUN_COUNT: ['RUN_IDS', 'RUN_EXPERIMENT_IDS', 'RUN_CONFIG_IDS', 'RUN_STARTED_AT', 'RUN_FINISHED_AT', 'RUN_STATES_BY_ID', 'RUN_EVIDENCE', 'RUN_VERDICTS', 'RUN_LOG_SHAS', 'RUN_PATCH_SHAS', 'RUN_ARTIFACT_URLS', 'RUN_NOTES'],
   MEASUREMENT_COUNT: ['MEASUREMENT_RUN_IDS', 'MEASUREMENT_KEYS', 'MEASUREMENT_VALUES', 'MEASUREMENT_UNITS', 'MEASUREMENT_EVIDENCE', 'MEASUREMENT_SOURCES'],
@@ -114,6 +114,7 @@ export function semanticProblems(f, file = WARS_SPEC) {
     if (!oneOf(f.CONFIG_STATES_BY_ID[i], f.CONFIG_STATES)) p.push(`${file}: CONFIG_STATES_BY_ID[${i}] is unknown`)
     if (!oneOf(f.CONFIG_EVIDENCE[i], f.EVIDENCE_LEVELS)) p.push(`${file}: CONFIG_EVIDENCE[${i}] is unknown`)
     if (!oneOf(f.CONFIG_STATE_EVIDENCE[i], f.EVIDENCE_LEVELS)) p.push(`${file}: CONFIG_STATE_EVIDENCE[${i}] is unknown`)
+    if (f.CONFIG_LINKS[i] !== '' && !httpsUrl.test(f.CONFIG_LINKS[i])) p.push(`${file}: CONFIG_LINKS[${i}] is not https or empty`)
     if (!f.CONFIG_SOURCES[i].trim()) p.push(`${file}: CONFIG_SOURCES[${i}] is empty`)
     if (!f.CONFIG_STATE_SOURCES[i].trim()) p.push(`${file}: CONFIG_STATE_SOURCES[${i}] is empty`)
     if (!f.CONFIG_STATE_NOTES[i].trim()) p.push(`${file}: CONFIG_STATE_NOTES[${i}] is empty`)
@@ -263,6 +264,7 @@ export function arenaOf(f, specSha) {
     configurations: rows(f.CONFIG_COUNT, (i) => ({
       id: f.CONFIG_IDS[i], name: f.CONFIG_NAMES[i], kind: f.CONFIG_KINDS[i], state: f.CONFIG_STATES_BY_ID[i],
       evidence: f.CONFIG_EVIDENCE[i], source: f.CONFIG_SOURCES[i], note: f.CONFIG_NOTES[i],
+      link: f.CONFIG_LINKS[i] || null,
       stateEvidence: f.CONFIG_STATE_EVIDENCE[i], stateSource: f.CONFIG_STATE_SOURCES[i], stateNote: f.CONFIG_STATE_NOTES[i],
     })),
     experiments,

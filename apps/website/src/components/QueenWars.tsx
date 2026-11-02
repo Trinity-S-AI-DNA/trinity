@@ -64,6 +64,9 @@ const COPY = {
     decision: 'COMPARISON ARM',
     ownModel: 'OWN MODEL TARGET',
     training: 'TRAINING RACE',
+    externalTernary: 'EXTERNAL TERNARY MODEL',
+    externalKernels: 'EXTERNAL CPU KERNELS',
+    externalModel: 'EXTERNAL CPU REFERENCE',
     specHash: 'spec sha256',
     glance: 'CAMPAIGN AT A GLANCE',
     statIssues: 'real issues',
@@ -115,6 +118,9 @@ const COPY = {
     decision: 'СРАВНИТЕЛЬНОЕ ПЛЕЧО',
     ownModel: 'ЦЕЛЬ: СВОЯ МОДЕЛЬ',
     training: 'ГОНКА ОБУЧЕНИЯ',
+    externalTernary: 'ЧУЖАЯ ТЕРНАРНАЯ МОДЕЛЬ',
+    externalKernels: 'ЧУЖИЕ CPU-ЯДРА',
+    externalModel: 'ЧУЖАЯ CPU-СРАВНИТЕЛЬНАЯ',
     specHash: 'sha256 спеки',
     glance: 'КАМПАНИЯ ОДНИМ ВЗГЛЯДОМ',
     statIssues: 'реальных issue',
@@ -135,6 +141,7 @@ const STATE_RU: Record<string, string> = {
   ready: 'готово',
   'credential-blocked': 'ключ недоступен',
   'checkpoint-unverified': 'checkpoint не подтверждён',
+  'inference-verified': 'инференс подтверждён',
   'pipeline-only': 'только конвейер',
   planned: 'запланирован',
   running: 'выполняется',
@@ -151,6 +158,9 @@ const kindLabel = (id: string, c: typeof COPY.en | typeof COPY.ru) => {
   if (id === 'bee-tri') return c.triLayer
   if (id === 'bee-jev') return c.decision
   if (id === 'igla-coder') return c.ownModel
+  if (id === 'bitnet-b158-2b4t') return c.externalTernary
+  if (id === 'tmac-cpu') return c.externalKernels
+  if (id === 'qwen35-4b-cpu') return c.externalModel
   return c.training
 }
 
@@ -159,7 +169,7 @@ const short = (value: string, n = 12) => value.length > n ? `${value.slice(0, n)
 const outcome = (value: string | null | undefined) => {
   const normalized = value?.toLowerCase()
   if (['blocked', 'credential-blocked', 'failed', 'rejected', 'invalid'].includes(normalized ?? '')) return 'blocked'
-  if (['passed', 'accepted', 'complete', 'ready'].includes(normalized ?? '')) return 'positive'
+  if (['passed', 'accepted', 'complete', 'ready', 'inference-verified'].includes(normalized ?? '')) return 'positive'
   if (normalized === 'running') return 'running'
   return 'neutral'
 }
@@ -363,7 +373,7 @@ export function QueenWars({ lang }: { lang: 'en' | 'ru' }) {
               <article className={`queen-wars-lane is-${config.id}`} data-evidence={config.evidence} key={config.id}>
                 <header>
                   <small>{String(index + 1).padStart(2, '0')} · {kindLabel(config.id, c)}</small>
-                  <h4>{config.name}</h4>
+                  <h4>{config.link ? <a href={config.link}>{config.name}</a> : config.name}</h4>
                 </header>
                 <div className={`queen-wars-state is-${run?.state ?? config.state}`} data-outcome={outcome(run?.state ?? config.state)}>
                   <i aria-hidden="true" />
