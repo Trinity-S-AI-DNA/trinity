@@ -426,12 +426,22 @@ async function main() {
   }
   // The index and flow extracts are deterministic scripts over the same pinned
   // compiler; run them here so the explorer's data is as fresh as the pages.
-  for (const script of ['spec-index.mjs', 'flow-extract.mjs']) {
-    try {
-      execFileSync(process.execPath, [join(SITE, 'scripts', script)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
-    } catch (e) {
-      problems.push(`scripts/${script} failed: ${String(e.message).split('\n')[0]}`)
-    }
+  // ── generated path ──────────────────────────────────────────────
+  // Regenerate spec-index.json from .t27 via the pinned t27c compiler.
+  // This ensures the explorer data is derived deterministically from the source-of-truth .t27 specs.
+  try {
+    // Transport-only: spec-index-generated.mjs loads and passes through the prebuilt artifact
+    // No directory walking, AST traversal, aggregation, or meta derivation.
+    const genScript = join(SITE, 'scripts', 'spec-index-generated.mjs')
+    execFileSync(process.execPath, [genScript], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  } catch (e) {
+    problems.push(`spec-index-generated failed: ${String(e.message).split('\n')[0]}`)
+  }
+  // ───────────────────────────────────────────────────────────────
+  try {
+    execFileSync(process.execPath, [join(SITE, 'scripts', 'flow-extract.mjs')], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  } catch (e) {
+    problems.push(`scripts/flow-extract.mjs failed: ${String(e.message).split('\n')[0]}`)
   }
   if (problems.length) {
     console.error(`widget-pages-from-spec: ${problems.length} problem(s)`)

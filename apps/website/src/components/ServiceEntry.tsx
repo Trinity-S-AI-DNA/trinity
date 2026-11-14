@@ -9,7 +9,7 @@ const copy = {
     body: 'The agent works only inside a verified Telegram profile. The website does not create a parallel account, expose credentials, or let one user act as another.',
     telegram: 'Open in Telegram',
     browser: 'Try in browser',
-    browserNote: 'Browser access will appear here after the owner confirms a stable public Mini App URL.',
+    browserNote: 'Open the local T27 browser workspace. External Mini App access can be enabled later.',
   },
   ru: {
     eyebrow: 'СЕРВИС TRINITY S3AI',
@@ -17,7 +17,7 @@ const copy = {
     body: 'Агент работает только внутри подтверждённого профиля Telegram. Сайт не создаёт параллельную учётную запись, не раскрывает ключи и не позволяет действовать от имени другого пользователя.',
     telegram: 'Открыть в Telegram',
     browser: 'Попробовать в браузере',
-    browserNote: 'Вход из браузера появится здесь после подтверждения владельцем стабильного публичного URL Mini App.',
+    browserNote: 'Откройте локальную браузерную рабочую область T27. Внешний доступ Mini App можно включить позже.',
   },
 }
 
@@ -43,9 +43,9 @@ export default function ServiceEntry() {
             >
               {t.telegram}
             </a>
-            <button type="button" className="btn secondary" disabled style={{ cursor: 'not-allowed', opacity: 0.55 }}>
+            <a className="btn secondary" href="#/queen?tab=browser" aria-label={t.browser}>
               {t.browser}
-            </button>
+            </a>
           </div>
           <p style={{ color: 'var(--muted)', fontSize: 'var(--f-1)', margin: 'var(--sp0) 0 0', maxWidth: '68ch' }}>
             {t.browserNote}

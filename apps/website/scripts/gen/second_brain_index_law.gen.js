@@ -65,11 +65,32 @@ if (!(Number.isInteger(__r) && __r >= 0 && __r <= 4294967295)) throw new RangeEr
 export function uses_resolves(module_name, spec_module) {
 return (module_name === spec_module);
 }
-// t27c gen-js: a TestBlock was not emitted -- it is checked by the compiler, not by the artifact.
+export function is_intra_spec_call(verdict) {
+  if (!(Number.isInteger(verdict) && verdict >= 0 && verdict <= 4294967295)) throw new RangeError("verdict out of u32");
+return (verdict === V_FN_EDGE);
+}
+export function is_harness_call(verdict) {
+  if (!(Number.isInteger(verdict) && verdict >= 0 && verdict <= 4294967295)) throw new RangeError("verdict out of u32");
+return (verdict === V_HARNESS);
+}
+export function is_test_call(verdict) {
+  if (!(Number.isInteger(verdict) && verdict >= 0 && verdict <= 4294967295)) throw new RangeError("verdict out of u32");
+return (verdict === V_TEST_CALL);
+}
+export function is_self_loop(verdict) {
+  if (!(Number.isInteger(verdict) && verdict >= 0 && verdict <= 4294967295)) throw new RangeError("verdict out of u32");
+return (verdict === V_SELF_LOOP);
+}
+export function meta_format(intra_spec_calls, artifacts, inter_spec_edges) {
+  if (!(Number.isInteger(intra_spec_calls) && intra_spec_calls >= 0 && intra_spec_calls <= 4294967295)) throw new RangeError("intra_spec_calls out of u32");
+  if (!(Number.isInteger(artifacts) && artifacts >= 0 && artifacts <= 4294967295)) throw new RangeError("artifacts out of u32");
+  if (!(Number.isInteger(inter_spec_edges) && inter_spec_edges >= 0 && inter_spec_edges <= 4294967295)) throw new RangeError("inter_spec_edges out of u32");
+return (((((("hidden internal calls " + intra_spec_calls) + " | hidden provenance ") + artifacts) + " (toggle 'artifacts') | inter-spec ") + inter_spec_edges) + "\n");
+}
 
 // Declaration order, which the spec's own laws depend on.
 export const __STRUCT_ORDER__ = [];
-export const __DECL_ORDER__ = ["V_HARNESS", "V_TEST_CALL", "V_SELF_LOOP", "V_FN_EDGE", "V_UNRESOLVED", "CALL_SITES_SQUARE_REACH_ABS_F", "UNIQUE_RELATIONS_SQUARE_REACH_ABS_F", "TEST_CALLS_CORPUS", "SELF_LOOPS_ALLOWED", "is_harness", "same_name", "call_verdict", "is_edge", "relations_from_sites", "artifacts_for_tool", "uses_resolves"];
+export const __DECL_ORDER__ = ["V_HARNESS", "V_TEST_CALL", "V_SELF_LOOP", "V_FN_EDGE", "V_UNRESOLVED", "CALL_SITES_SQUARE_REACH_ABS_F", "UNIQUE_RELATIONS_SQUARE_REACH_ABS_F", "TEST_CALLS_CORPUS", "SELF_LOOPS_ALLOWED", "is_harness", "same_name", "call_verdict", "is_edge", "relations_from_sites", "artifacts_for_tool", "uses_resolves", "is_intra_spec_call", "is_harness_call", "is_test_call", "is_self_loop", "meta_format"];
 
 // What this spec holds and this backend did not print. Empty is the whole
 // story most of the time; an entry here is a promise the artifact does not

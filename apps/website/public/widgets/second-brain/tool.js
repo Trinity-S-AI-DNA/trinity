@@ -31,7 +31,7 @@ const root = document.getElementById('widget')
 // compiler's AST). When it is present the page is a spec explorer: search, the
 // spec graph, an inspector. Without it the page falls back to the demo graph --
 // a missing index is a fallback, not a silently empty screen.
-const explorer = { on: false, specs: [], byId: new Map(), query: '', expanded: new Set(), showArtifacts: false }
+const explorer = { on: false, specs: [], byId: new Map(), query: '', expanded: new Set(), showArtifacts: false, tip: false }
 
 async function loadIndex() {
   try {
@@ -66,6 +66,8 @@ async function loadIndex() {
       rec: s,
     }))
     explorer.byId = new Map(explorer.specs.map((n) => [n.title, n]))
+    // First-run tip: shown until the first selection or expand retires it.
+    explorer.tip = true
   } catch (e) {
     console.warn('spec-index unavailable, staying on the demo graph:', e.message)
   }
@@ -74,6 +76,11 @@ async function loadIndex() {
 // The explorer model: visible specs, plus fn nodes for expanded specs, plus
 // artifact nodes when provenance is on. Stable ids only: spec ids (path minus
 // .t27), `specId#fn`, `artifact:<rel>` -- never a label or a title guess.
+function selectedTitle() {
+  if (state.selected == null) return null
+  const n = view.currentNodes()[state.selected]
+  return n?.title ?? null
+}
 function explorerGraph() {
   const q = explorer.query.trim().toLowerCase()
   const specs = explorer.specs.filter((n) => !q || n.title.toLowerCase().includes(q))
@@ -154,12 +161,27 @@ function refreshExplorer() {
   const g = explorerGraph()
   view.setGraph(g.nodes, g.edges)
   const c = g.counters
+  const total = (explorer.idx.edges || []).length
+  const visible = g.edges.length
+  const provHidden = c.provTotal - c.provDrawn
+  const filterHidden = total - visible - c.selfLoopsHidden - provHidden
   const parts = [
-    `inter-spec edges: ${c.interSpec}`,
-    `self-loop calls hidden: ${c.selfLoopsHidden}${c.selfLoopsHidden ? ' (expand a spec to see them)' : ''}`,
-    explorer.showArtifacts ? `provenance edges drawn: ${c.provDrawn}` : `provenance edges: ${c.provTotal} (toggle 'artifacts')`,
+    `edges total ${total} | visible ${visible}`,
+    `hidden internal calls ${c.selfLoopsHidden}`,
+    `hidden provenance ${provHidden} (toggle 'artifacts')`,
   ]
+  parts.push(`inter-spec ${c.interSpec}`)
+  if (c.interSpec === 0) {
+    parts.push('no inter-spec relations found in this corpus (0 use-decls; intra-spec calls available via expand)')
+  }
+  if (filterHidden > 0) parts.push(`hidden by filter ${filterHidden}`)
   if (c.unresolved) parts.push(`unresolved calls: ${c.unresolved}`)
+  const sel = selectedTitle()
+  if (sel && !sel.includes('#')) {
+    const rec = explorer.byId.get(sel)?.rec
+    if (rec) parts.push(`selected ${sel}: fns ${rec.counts.fns}, internal calls ${rec.counts.calls}`)
+  }
+  if (explorer.tip) parts.push(`tip: click a spec twice (or 'expand fn') to see its internal calls`)
   if (explorer.expanded.size) parts.push(`expanded: ${[...explorer.expanded].sort().join(', ')}`)
   metaLine.textContent = parts.join(' | ')
   return g
@@ -171,6 +193,8 @@ function toggleExpand(title) {
 }
 
 async function showInspector(title) {
+  if (!title) { inspector.replaceChildren(); return }
+  if (title.includes('#')) { showFnInspector(title); return }
   const rec = explorer.byId.get(title)?.rec
   if (!rec) { inspector.replaceChildren(); return }
   const lines = [
@@ -192,6 +216,23 @@ async function showInspector(title) {
   } catch (e) {
     inspector.append(el('p', 'sb2-meta', 'flow unavailable: ' + e.message))
   }
+}
+function showFnInspector(id) {
+  const parts = id.split('#')
+  const specId = parts[0]
+  const fnName = parts.slice(1).join('#')
+  const outgoing = [], incoming = []
+  for (const e of explorer.idx.edges || []) {
+    if (e.type !== 'calls') continue
+    if (e.from === id) outgoing.push(e.to)
+    if (e.to === id) incoming.push(e.from)
+  }
+  const lines = [
+    `fn ${fnName} (in ${specId})`,
+    `outgoing calls: ${outgoing.length ? outgoing.join(', ') : 'none'}`,
+    `incoming calls: ${incoming.length ? incoming.join(', ') : 'none'}`,
+  ]
+  inspector.replaceChildren(el('pre', 'sb2-inspect', lines.join('\n')))
 }
 
 // --- View data: from the generated view descriptor (second-brain-view.t27 via gen-js) ---
@@ -225,6 +266,11 @@ const T = K_TRANSITIONS
 // --- One interaction state, in the spec's own field order ---------------------------
 const state = { selected: null, filter: 0, panX: 0, panY: 0, zoomMilli: 1000 }
 let mode = viewModes[0]
+// Explorer UI sync runs after every applied event. onChange fires post-event,
+// while view.onSelect fires pre-event -- before the table has applied the
+// select toggle -- so the expand-fn button's disabled/label state and the
+// selected-spec meta line must read the state here, not in onSelect.
+let explorerSync = null
 
 // The transition arithmetic is the generated module's (t27c gen-js over
 // second-brain-view-logic.t27); the kit's interpreter only reads the spec's
@@ -238,8 +284,8 @@ const view = graphView(root, {
   // until style resolution is a host op -- pinned there by layout_gaps_are_theme_parameters.
   layoutGapX: 24, layoutGapY: 40,
   note: W.SAY_NOTE, mode: () => mode,
+  onChange: () => { explorerSync?.() },
 })
-view.onSelect = (i) => { if (explorer.on) showInspector(view.currentNodes()[i]?.title) }
 
 // --- Controls: spec event ids in, kit interpreter does the rest ----------------------
 const head = el('div', 'sb2-head')
@@ -285,23 +331,44 @@ loadIndex().then(() => {
   root.classList.add('sb2-wide')
   head.append(searchBox)
   const explorerGroup = group('explorer')
-  const syncExplorerBtns = () => artifactsBtn.classList.toggle('sb2-on', explorer.showArtifacts)
-  button(explorerGroup, 'expand', () => { if (state.selected != null) toggleExpand(view.currentNodes()[state.selected]?.title) })
-  button(explorerGroup, 'collapse', () => { if (state.selected != null) explorer.expanded.delete(view.currentNodes()[state.selected]?.title) })
+  // The explicit expand/collapse button: same action as the second click on a
+  // selected spec, but discoverable. Disabled (yet visible) with nothing
+  // selected or with a non-spec node (fn/artifact) selected.
+  const expandFnBtn = el('button', 'sb2-btn', 'expand fn')
+  expandFnBtn.disabled = true
+  expandFnBtn.addEventListener('click', () => {
+    const title = selectedTitle()
+    if (!title || title.includes('#') || title.startsWith('artifact:')) return
+    explorer.tip = false
+    toggleExpand(title)
+    syncExplorerBtns()
+    refreshExplorer()
+  })
+  explorerGroup.append(expandFnBtn)
+  const syncExplorerBtns = () => {
+    artifactsBtn.classList.toggle('sb2-on', explorer.showArtifacts)
+    const title = selectedTitle()
+    const isSpec = title != null && !title.includes('#') && !title.startsWith('artifact:')
+    expandFnBtn.disabled = !isSpec
+    expandFnBtn.textContent = isSpec && explorer.expanded.has(title) ? 'collapse fn' : 'expand fn'
+  }
+  button(explorerGroup, 'expand', () => { if (state.selected != null) { explorer.tip = false; toggleExpand(view.currentNodes()[state.selected]?.title) } })
+  button(explorerGroup, 'collapse', () => { if (state.selected != null) { explorer.tip = false; explorer.expanded.delete(view.currentNodes()[state.selected]?.title); refreshExplorer() } })
   const artifactsBtn = button(explorerGroup, 'artifacts', () => { explorer.showArtifacts = !explorer.showArtifacts; syncExplorerBtns(); refreshExplorer() })
   root.append(metaLine, inspector)
   // First click selects + inspects; a second click on the same spec expands or
-  // collapses its internal call graph. Counters always reflect what is drawn.
+  // collapses its internal call graph. The first interaction also retires the
+  // first-run tip. Button states and the meta line re-read the state after the
+  // event, through explorerSync (the kit's onChange).
+  explorerSync = () => { syncExplorerBtns(); refreshExplorer() }
   view.onSelect = (i) => {
     const title = view.currentNodes()[i]?.title
-    // First click selects + inspects; a second click on the same spec toggles
-    // the expansion of its internal call graph.
+    explorer.tip = false
     if (title && explorer._lastSelected === title) toggleExpand(title)
     explorer._lastSelected = title
     showInspector(title)
-    syncExplorerBtns()
-    refreshExplorer()
   }
   searchBox.addEventListener('input', () => { explorer.query = searchBox.value; refreshExplorer() })
+  syncExplorerBtns()
   refreshExplorer()
 })
