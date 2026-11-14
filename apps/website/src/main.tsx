@@ -191,6 +191,7 @@ createRoot(document.getElementById('root')!).render(
                 correspondence and opens only for the owner. */}
             <Route path="/clients" element={<ClientsConsole />} />
             <Route path="/uikit" element={<UIKit />} />
+            <Route path="/ui-kit" element={<UIKit />} />
             <Route path="/viz/*" element={<Navigate to="/quantum" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
