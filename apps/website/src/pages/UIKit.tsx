@@ -1,6 +1,8 @@
 // t27 UI Kit — live Storybook-like viewer
 // Design tokens from specs/t27f/vf_theme.t27
 // Issue: gHashTag/t27#13426 (epic M0)
+// Generated registry from T27OS specs
+import { SPEC_HASH, STORIES_META } from '../uikit/generated/registry'
 import { useState, useEffect, type HTMLAttributes } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 
