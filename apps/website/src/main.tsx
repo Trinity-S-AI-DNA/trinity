@@ -1,6 +1,6 @@
 import { StrictMode, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
-import { HashRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { HashRouter, Routes, Route, Navigate, useSearchParams } from 'react-router-dom'
 import FormatSelection from './pages/FormatSelection'
 import './index.css'
 import './styles/card.css'
@@ -14,6 +14,8 @@ import { redirectLegacyQueen } from './lib/legacyQueenRedirect'
 import { triIdentity } from './lib/triIdentity'
 import { installBotLinkCarry, reportArrival } from './lib/trafficArrival'
 import { COURSE_ROUTES } from './lib/courseRoutes.generated'
+import CourseChat from './components/CourseChat'
+import { CHAT_COURSES } from './lib/courseChat.gen'
 
 // THE QUEEN MOVED to https://app.t27.ai/queen/, which now builds this same
 // bundle and serves the board on the app's own origin. #/queen here is the old
@@ -127,6 +129,26 @@ const RouteFallback = () => (
   </div>
 )
 
+// Embeddable CourseChat (trinity#1919): #/course-chat?course=… renders only the
+// chat panel, open and filling the frame, so landing_ru can frame it in its chat
+// column. No state is needed to open: embed starts the sheet open and hides the
+// floating bubble and the close cross, and the input takes focus on mount. The
+// frame overrides the sheet and dock placement so the panel is the whole viewport.
+const CC_EMBED_CSS = '.cc-embed-frame{position:fixed;inset:0;background:#000}'
+  + '.cc-embed-frame .cc{position:absolute;inset:0;width:100%;max-width:none;height:100%;max-height:none;visibility:visible;pointer-events:auto;opacity:1;clip-path:none;border:0}'
+  + '.cc-embed-frame .cc-x,.cc-embed-frame .cc-open{display:none}'
+  + '.cc-embed-frame .cc-in:focus,.cc-embed-frame .cc-in:focus-visible{outline:2px solid #fff;outline-offset:2px}'
+function CourseChatEmbed() {
+  const [sp] = useSearchParams()
+  const course = sp.get('course') ?? (CHAT_COURSES as readonly string[])[0]
+  return (
+    <div className="cc-embed-frame">
+      <style>{CC_EMBED_CSS}</style>
+      <CourseChat embed course={course} lesson={sp.get('lesson') ?? undefined} title={sp.get('title') ?? undefined} ckey={sp.get('ckey') ?? undefined} />
+    </div>
+  )
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <I18nProvider>
@@ -177,6 +199,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/lab" element={<QuantumLab />} />
             <Route path="/play" element={<Playground />} />
             <Route path="/chat" element={<CosmicChat />} />
+            <Route path="/course-chat" element={<CourseChatEmbed />} />
             <Route path="/wasm" element={<TrinityCanvasWasm />} />
             <Route path="/specs" element={<SpecExplorer />} />
             <Route path="/skills" element={<SkillExplorer />} />

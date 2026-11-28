@@ -12,7 +12,7 @@ import * as G from '../lib/courseChat.gen'
 // send_plan decides what follows the reader's line (send, probe once more, a note, the turn cap).
 
 type Line = { who: 'you' | 'bot' | 'off'; text: string }
-type Props = { course: string; lesson?: string; title?: string; ckey?: string; goal?: string; lessonText?: string }
+type Props = { course: string; lesson?: string; title?: string; ckey?: string; goal?: string; lessonText?: string; embed?: boolean }
 type Reply = { reached: boolean; timedOut: boolean; status: number; answer: string }
 
 const offlineText = (r: number) =>
@@ -100,7 +100,11 @@ async function callStream(p: Props, extra: Record<string, unknown>, onDelta: (to
 }
 
 export default function CourseChat(p: Props) {
-  const [open, setOpen] = useState(false)
+  // Embed (trinity#1919): the frame route renders only the panel, open, so the
+  // sheet starts open and the floating bubble and the close cross stay hidden
+  // (a closed embed is an empty frame); the input takes focus on mount.
+  const emb = p.embed === true
+  const [open, setOpen] = useState(emb)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [lines, setLines] = useState<Line[]>([])
@@ -110,7 +114,12 @@ export default function CourseChat(p: Props) {
   const [sent, setSent] = useState(0)
   const [streamingText, setStreamingText] = useState<string | null>(null)
   const flight = useRef(false)
+  const box = useRef<HTMLTextAreaElement | null>(null)
   const allowed = (G.CHAT_COURSES as readonly string[]).includes(p.course)
+
+  useEffect(() => {
+    if (emb) box.current?.focus()
+  }, [emb])
 
   useEffect(() => {
     const m = window.matchMedia(`(min-width:${G.CHAT_WIDE_MIN}px)`)
@@ -174,11 +183,11 @@ export default function CourseChat(p: Props) {
   return (
     <>
       <style>{G.CHAT_CSS + G.CHAT_CSS_SHEET + G.CHAT_CSS_MOTION + G.CHAT_CSS_GLASS}</style>
-      <aside className={open ? 'cc is-open' : 'cc'} aria-label={G.CHAT_TITLE}>
+      <aside className={emb || open ? 'cc is-open' : 'cc'} aria-label={G.CHAT_TITLE}>
         <div className="cc-head">
           <img className="cc-av" src={`${import.meta.env.BASE_URL}${G.CHAT_AVATAR}`} alt="" width={G.CHAT_HEAD_AVATAR_PX} height={G.CHAT_HEAD_AVATAR_PX} />
           <h2 className="cc-title">{G.CHAT_TITLE}</h2>
-          <button type="button" className="cc-x" onClick={() => setOpen(false)}>{G.CHAT_CLOSE}</button>
+          {!emb && <button type="button" className="cc-x" onClick={() => setOpen(false)}>{G.CHAT_CLOSE}</button>}
         </div>
         <p className="cc-hint">{G.CHAT_HINT}</p>
         <div className="cc-log" role="log" aria-live="polite">
@@ -188,13 +197,15 @@ export default function CourseChat(p: Props) {
           {capped ? <p className="cc-m cc-off">{G.CHAT_OFFLINE_TURN_LIMIT}</p> : null}
         </div>
         <form className="cc-form" onSubmit={(e) => { e.preventDefault(); void send() }}>
-          <textarea className="cc-in" value={text} maxLength={G.CHAT_MSG_MAX} placeholder={G.CHAT_PLACEHOLDER} aria-label={G.CHAT_PLACEHOLDER} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send() } }} />
+          <textarea ref={box} className="cc-in" value={text} maxLength={G.CHAT_MSG_MAX} placeholder={G.CHAT_PLACEHOLDER} aria-label={G.CHAT_PLACEHOLDER} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send() } }} />
           <button type="submit" className="cc-go" disabled={text.trim().length < 1}>{G.CHAT_SEND}</button>
         </form>
       </aside>
-      <button type="button" className="cc-open" aria-label={G.CHAT_OPEN} onClick={() => setOpen(true)}>
-        <img src={`${import.meta.env.BASE_URL}${G.CHAT_AVATAR}`} alt="" width={G.CHAT_AVATAR_PX} height={G.CHAT_AVATAR_PX} />
-      </button>
+      {!emb && (
+        <button type="button" className="cc-open" aria-label={G.CHAT_OPEN} onClick={() => setOpen(true)}>
+          <img src={`${import.meta.env.BASE_URL}${G.CHAT_AVATAR}`} alt="" width={G.CHAT_AVATAR_PX} height={G.CHAT_AVATAR_PX} />
+        </button>
+      )}
     </>
   )
 }
