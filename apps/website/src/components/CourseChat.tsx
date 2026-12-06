@@ -12,7 +12,7 @@ import * as G from '../lib/courseChat.gen'
 // send_plan decides what follows the reader's line (send, probe once more, a note, the turn cap).
 
 type Line = { who: 'you' | 'bot' | 'off'; text: string }
-type Props = { course: string; lesson?: string; title?: string; ckey?: string; goal?: string; lessonText?: string; embed?: boolean }
+type Props = { course: string; lesson?: string; lessonNo?: number; title?: string; ckey?: string; goal?: string; lessonText?: string; embed?: boolean }
 type Reply = { reached: boolean; timedOut: boolean; status: number; answer: string }
 
 const offlineText = (r: number) =>
@@ -25,6 +25,12 @@ const probeReason = (r: Reply) => (r.reached && !r.timedOut && r.status === 503 
 const turnReason = (turn: number) => (turn >= G.CHAT_TURNS_MAX ? G.REASON_LIMIT : G.REASON_NONE)
 const sendPlan = (len: number, up: boolean, flight: boolean, turn: number) =>
   len < 1 || len > G.CHAT_MSG_MAX ? G.ACT_IGNORE : turnReason(turn) !== G.REASON_NONE ? G.ACT_LIMIT : flight ? G.ACT_WAIT : !up ? G.ACT_REPROBE : G.ACT_SEND
+// ctx_y/ctx_x/ctx_z of the spec (owner SHOW_CONTEXT_CHANGE_IN_CHAT_MAIN_MENU): the header chip
+// "Y<course> X<module> Z<lesson-in-module>", empty when the course is off or n is not a lesson.
+const ctxText = (course: string, n: number) =>
+  (G.CHAT_COURSES as readonly string[]).includes(course) && n > 0 && n <= G.CHAT_CTX_LESSONS_MAX
+    ? `Y${G.CHAT_CTX_COURSE_NO} X${Math.floor((n - 1) / G.CHAT_CTX_PER_MODULE) + 1} Z${((n - 1) % G.CHAT_CTX_PER_MODULE) + 1}`
+    : ''
 
 async function call(p: Props, extra: Record<string, unknown>): Promise<Reply> {
   const ctl = new AbortController()
@@ -116,6 +122,7 @@ export default function CourseChat(p: Props) {
   const flight = useRef(false)
   const box = useRef<HTMLTextAreaElement | null>(null)
   const allowed = (G.CHAT_COURSES as readonly string[]).includes(p.course)
+  const ctx = ctxText(p.course, p.lessonNo ?? 0)
 
   useEffect(() => {
     if (emb) box.current?.focus()
@@ -187,6 +194,7 @@ export default function CourseChat(p: Props) {
         <div className="cc-head">
           <img className="cc-av" src={`${import.meta.env.BASE_URL}${G.CHAT_AVATAR}`} alt="" width={G.CHAT_HEAD_AVATAR_PX} height={G.CHAT_HEAD_AVATAR_PX} />
           <h2 className="cc-title">{G.CHAT_TITLE}</h2>
+          {ctx && <span key={ctx} className="cc-ctx" title={p.lesson}>{ctx}</span>}
           {!emb && <button type="button" className="cc-x" onClick={() => setOpen(false)}>{G.CHAT_CLOSE}</button>}
         </div>
         <p className="cc-hint">{G.CHAT_HINT}</p>
