@@ -110,7 +110,11 @@ export default function CourseChat(p: Props) {
   // sheet starts open and the floating bubble and the close cross stay hidden
   // (a closed embed is an empty frame); the input takes focus on mount.
   const emb = p.embed === true
-  const [open, setOpen] = useState(emb)
+  // Persist open state across lesson navigations (trinity#1959): the embed always starts open; otherwise the reader's last choice comes back.
+  const [open, setOpen] = useState(() => {
+    if (emb) return true
+    try { return localStorage.getItem('course-chat-open') === '1' } catch { return false }
+  })
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [lines, setLines] = useState<Line[]>([])
@@ -151,6 +155,10 @@ export default function CourseChat(p: Props) {
     return () => { dead = true; if (timer) clearTimeout(timer) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allowed, open, wide, up, p.course])
+
+  useEffect(() => {
+    try { localStorage.setItem('course-chat-open', open ? '1' : '0') } catch { /* private mode */ }
+  }, [open])
 
   if (!allowed) return null
   const capped = turnReason(sent) !== G.REASON_NONE
