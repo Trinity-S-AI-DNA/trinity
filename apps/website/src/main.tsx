@@ -144,7 +144,7 @@ function CourseChatEmbed() {
   return (
     <div className="cc-embed-frame">
       <style>{CC_EMBED_CSS}</style>
-      <CourseChat embed course={course} lesson={sp.get('lesson') ?? undefined} title={sp.get('title') ?? undefined} ckey={sp.get('ckey') ?? undefined} />
+      <CourseChat embed course={course} lesson={sp.get('lesson') ?? undefined} lessonNo={sp.get('lessonNo') ? Number(sp.get('lessonNo')) : undefined} title={sp.get('title') ?? undefined} ckey={sp.get('ckey') ?? undefined} />
     </div>
   )
 }
