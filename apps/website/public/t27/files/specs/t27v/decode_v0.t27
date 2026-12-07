@@ -1,0 +1,464 @@
+; TVF V0 decoder: reads back what encode_v0 writes, without any I/O.
+; 
+; Scope of this spec (the decode lane of the V0 round trip):
+;   - walk the chunk stream of a validated TVF V0 file from the end of the
+;     track table, terminating at the END chunk (an oversized caller buffer
+;     is therefore safe; the walk never reads past the real stream);
+;   - decode the index-th VIDEO_FRAME chunk bound to a track id into a
+;     caller buffer, byte-for-byte, and check its payload length against
+;     the track-table dimensions before copying;
+;   - decode the index-th AUDIO_FRAME chunk bound to a track id the same way;
+;   - read the SCENE payload (u32 frame count);
+;   - a deterministic frame hash (additive, modulo the prime 4294967291)
+;     so round trips can be pinned by hash instead of by whole buffers.
+; It does NOT decode PCM samples into floats, mix audio, scale video or
+; use the SEEK index as a fast path (that is the seek lane); it is the
+; linear walk a decoder falls back to.
+; 
+; Contract with encode_v0: a decoded frame MUST equal the bytes the
+; encoder's pixel function produces for the same frame, and a decoded
+; audio chunk MUST equal the u16 little-endian stream the encoder's
+; sample function produces. Tests here encode with encode_v0 and then
+; decode, so the round trip is checked against the reference, never
+; against itself alone.
+; 
+; Refs Trinity-S-AI-DNA/t27#14271, epic Trinity-S-AI-DNA/t27#14267.
+; phi^2 + 1/phi^2 = 3 | TRINITY
+
+module T27vDecodeV0;
+
+use t27v::container_v0::TVF_OK;
+use t27v::container_v0::TVF_ERR_SHORT;
+use t27v::container_v0::TVF_HEADER_SIZE;
+use t27v::container_v0::TVF_TRACK_SIZE;
+use t27v::container_v0::TVF_KIND_VIDEO;
+use t27v::container_v0::TVF_KIND_AUDIO;
+use t27v::container_v0::get_u16;
+use t27v::container_v0::get_u32;
+use t27v::container_v0::v0_parse_header;
+use t27v::container_v0::v0_parse_table;
+use t27v::chunks_v0::TVF_CHUNK_SCENE;
+use t27v::chunks_v0::TVF_CHUNK_VIDEO_FRAME;
+use t27v::chunks_v0::TVF_CHUNK_AUDIO_FRAME;
+use t27v::chunks_v0::TVF_CHUNK_END;
+use t27v::chunks_v0::TVF_CHUNK_HEADER_SIZE;
+use t27v::chunks_v0::TVF_ERR_CHUNK_PAYLOAD;
+use t27v::chunks_v0::v0_chunk_id_at;
+use t27v::chunks_v0::v0_chunk_len_at;
+use t27v::encode_v0::v0_frame_pixel;
+use t27v::encode_v0::v0_audio_sample;
+use t27v::encode_v0::v0_encode_size;
+use t27v::encode_v0::v0_encode_clip;
+
+; decode-specific error codes, continuing the TVF numbering (23 is the last
+; one taken, TVF_ERR_SEEK_ORDER in audio_seek_v0)
+pub const TVF_DEC_NO_TRACK : u8 = 24;
+pub const TVF_DEC_NO_FRAME : u8 = 25;
+pub const TVF_DEC_BAD_DST : u8 = 26;
+pub const TVF_DEC_KIND : u8 = 27;
+
+; sentinels: a track index miss and a chunk-offset miss. A real track index
+; is < TVF_MAX_TRACKS (8) and a real offset is < TVF_MAX_FILE (1 GiB), so
+; neither sentinel can collide with a real value.
+pub const DEC_TRACK_MISS : usize = 4294967295;
+pub const DEC_OFF_MISS : usize = 4294967295;
+
+; frame hash: weighted polynomial over bytes, modulo the prime 4294967291
+; (the largest prime below 2**32). Position-sensitive on purpose: a plain
+; additive sum cannot see a uniform object translating within its own row
+; (the byte multiset does not change), while h*31+b weights every position.
+; h stays below 2**32 and h*31 below 2**37, so u64 never overflows.
+; The hash is a pinned conformance fingerprint for round trips, not a
+; cryptographic checksum.
+pub const DEC_HASH_PRIME : u64 = 4294967291;
+pub const DEC_HASH_SEED : u64 = 2166136261;
+pub const DEC_HASH_MUL : u64 = 31;
+
+; scratch used by the round-trip tests: one 320x180 two-second clip plus two
+; full-size frame buffers (decoded vs reference).
+var DEC_BIG : [524288]u8 = [0] ** 524288;
+var DEC_PX : [230400]u8 = [0] ** 230400;
+var DEC_REF : [230400]u8 = [0] ** 230400;
+var DEC_MINI : [1346]u8 = [0] ** 1346;
+; the secs=3 mini fixture needs exactly 1862 bytes (pinned in decoder_pins_consts)
+var DEC_MINI3 : [2048]u8 = [0] ** 2048;
+var DEC_A : [512]u8 = [0] ** 512;
+var DEC_B : [512]u8 = [0] ** 512;
+var DEC_F0 : [16]u8 = [0] ** 16;
+var DEC_F1 : [16]u8 = [0] ** 16;
+var DEC_F2 : [16]u8 = [0] ** 16;
+var DEC_F3 : [16]u8 = [0] ** 16;
+var DEC_F0B : [16]u8 = [0] ** 16;
+
+fn dec_buf_has(buf: []const u8, off: usize, n: usize) -> bool {
+    if off > buf.len {
+        return false;
+    }
+    if n > buf.len - off {
+        return false;
+    }
+    return true;
+}
+
+fn dec_bytes_equal(a: []const u8, b: []const u8) -> bool {
+    if a.len != b.len {
+        return false;
+    }
+    var k : usize = 0;
+    while k < a.len {
+        if a[k] != b[k] {
+            return false;
+        }
+        k += 1;
+    }
+    return true;
+}
+
+; index in the track table of the entry with id == track_id, or DEC_TRACK_MISS
+pub fn v0_track_index(buf: []const u8, track_id: u32) -> usize {
+    let n = get_u16(buf, 16) as usize;
+    var i : usize = 0;
+    while i < n {
+        let base = TVF_HEADER_SIZE + i * TVF_TRACK_SIZE;
+        if get_u32(buf, base) == track_id {
+            return i;
+        }
+        i += 1;
+    }
+    return DEC_TRACK_MISS;
+}
+
+pub fn v0_track_kind(buf: []const u8, i: usize) -> u8 {
+    return buf[TVF_HEADER_SIZE + i * TVF_TRACK_SIZE + 4];
+}
+
+pub fn v0_track_w(buf: []const u8, i: usize) -> u16 {
+    return get_u16(buf, TVF_HEADER_SIZE + i * TVF_TRACK_SIZE + 6);
+}
+
+pub fn v0_track_h(buf: []const u8, i: usize) -> u16 {
+    return get_u16(buf, TVF_HEADER_SIZE + i * TVF_TRACK_SIZE + 8);
+}
+
+pub fn v0_track_rate(buf: []const u8, i: usize) -> u32 {
+    return get_u32(buf, TVF_HEADER_SIZE + i * TVF_TRACK_SIZE + 10);
+}
+
+pub fn v0_track_ch(buf: []const u8, i: usize) -> u8 {
+    return buf[TVF_HEADER_SIZE + i * TVF_TRACK_SIZE + 14];
+}
+
+; byte offset just past the track table
+pub fn v0_table_end(buf: []const u8) -> usize {
+    return TVF_HEADER_SIZE + (get_u16(buf, 16) as usize) * TVF_TRACK_SIZE;
+}
+
+; byte offset of the index-th chunk header whose id and bound track id match,
+; walking from the table end and stopping at END; DEC_OFF_MISS if absent
+pub fn v0_find_nth_chunk(buf: []const u8, chunk_id: u32, track_id: u32, index: usize) -> usize {
+    var off : usize = v0_table_end(buf);
+    var seen : usize = 0;
+    while off + TVF_CHUNK_HEADER_SIZE <= buf.len {
+        let id = v0_chunk_id_at(buf, off);
+        if id == TVF_CHUNK_END {
+            return DEC_OFF_MISS;
+        }
+        let ln = v0_chunk_len_at(buf, off) as usize;
+        if id == chunk_id {
+            let tr = get_u32(buf, off + 4);
+            if tr == track_id {
+                if seen == index {
+                    if dec_buf_has(buf, off, TVF_CHUNK_HEADER_SIZE + ln) {
+                        return off;
+                    }
+                    return DEC_OFF_MISS;
+                }
+                seen += 1;
+            }
+        }
+        off = off + TVF_CHUNK_HEADER_SIZE + ln;
+    }
+    return DEC_OFF_MISS;
+}
+
+; SCENE payload: the u32 frame count
+pub fn v0_scene_frames(buf: []const u8) -> u32 {
+    let coff = v0_find_nth_chunk(buf, TVF_CHUNK_SCENE, 0, 0);
+    if coff == DEC_OFF_MISS {
+        return 0;
+    }
+    return get_u32(buf, coff + TVF_CHUNK_HEADER_SIZE);
+}
+
+pub fn v0_frame_hash(px: []const u8, len: usize) -> u64 {
+    if len > px.len {
+        return 0;
+    }
+    var h : u64 = DEC_HASH_SEED;
+    var k : usize = 0;
+    while k < len {
+        h = (h * DEC_HASH_MUL + (px[k] as u64)) % DEC_HASH_PRIME;
+        k += 1;
+    }
+    return h;
+}
+
+; decode the index-th video frame of track_id into dst (needs w*h*4 bytes)
+pub fn v0_decode_video_frame(buf: []const u8, track_id: u32, index: usize, dst: []u8) -> u8 {
+    let hc = v0_parse_header(buf);
+    if hc != TVF_OK {
+        return hc;
+    }
+    let tc = v0_parse_table(buf);
+    if tc != TVF_OK {
+        return tc;
+    }
+    let ti = v0_track_index(buf, track_id);
+    if ti == DEC_TRACK_MISS {
+        return TVF_DEC_NO_TRACK;
+    }
+    if v0_track_kind(buf, ti) != TVF_KIND_VIDEO {
+        return TVF_DEC_KIND;
+    }
+    let w = v0_track_w(buf, ti);
+    let h = v0_track_h(buf, ti);
+    let pl = (w as usize) * (h as usize) * 4;
+    if dst.len < pl {
+        return TVF_DEC_BAD_DST;
+    }
+    let coff = v0_find_nth_chunk(buf, TVF_CHUNK_VIDEO_FRAME, track_id, index);
+    if coff == DEC_OFF_MISS {
+        return TVF_DEC_NO_FRAME;
+    }
+    let ln = v0_chunk_len_at(buf, coff) as usize;
+    if ln != pl {
+        return TVF_ERR_CHUNK_PAYLOAD;
+    }
+    var k : usize = 0;
+    while k < pl {
+        dst[k] = buf[coff + TVF_CHUNK_HEADER_SIZE + k];
+        k += 1;
+    }
+    return TVF_OK;
+}
+
+; decode the index-th audio chunk of track_id into dst (needs payload_len bytes)
+pub fn v0_decode_audio_chunk(buf: []const u8, track_id: u32, index: usize, dst: []u8) -> u8 {
+    let hc = v0_parse_header(buf);
+    if hc != TVF_OK {
+        return hc;
+    }
+    let tc = v0_parse_table(buf);
+    if tc != TVF_OK {
+        return tc;
+    }
+    let ti = v0_track_index(buf, track_id);
+    if ti == DEC_TRACK_MISS {
+        return TVF_DEC_NO_TRACK;
+    }
+    if v0_track_kind(buf, ti) != TVF_KIND_AUDIO {
+        return TVF_DEC_KIND;
+    }
+    let coff = v0_find_nth_chunk(buf, TVF_CHUNK_AUDIO_FRAME, track_id, index);
+    if coff == DEC_OFF_MISS {
+        return TVF_DEC_NO_FRAME;
+    }
+    let ln = v0_chunk_len_at(buf, coff) as usize;
+    let rate = v0_track_rate(buf, ti);
+    let ch = v0_track_ch(buf, ti);
+    let bound = (rate as usize) * (ch as usize) * 2;
+    if ln > bound {
+        return TVF_ERR_CHUNK_PAYLOAD;
+    }
+    if ln < 2 {
+        return TVF_ERR_CHUNK_PAYLOAD;
+    }
+    let odd = ln % 2;
+    if odd != 0 {
+        return TVF_ERR_CHUNK_PAYLOAD;
+    }
+    if dst.len < ln {
+        return TVF_DEC_BAD_DST;
+    }
+    var k : usize = 0;
+    while k < ln {
+        dst[k] = buf[coff + TVF_CHUNK_HEADER_SIZE + k];
+        k += 1;
+    }
+    return TVF_OK;
+}
+
+; === tests ===
+
+test decoder_pins_track_table_reads {
+    let rc = v0_encode_clip(&DEC_MINI, 2, 2, 4, 240, 1, 2);
+    assert rc == TVF_OK;
+    assert v0_parse_header(&DEC_MINI) == TVF_OK;
+    assert v0_parse_table(&DEC_MINI) == TVF_OK;
+    assert v0_table_end(&DEC_MINI) == 54;
+    assert v0_track_index(&DEC_MINI, 1) == 0;
+    assert v0_track_index(&DEC_MINI, 2) == 1;
+    assert v0_track_index(&DEC_MINI, 7) == DEC_TRACK_MISS;
+    assert v0_track_kind(&DEC_MINI, 0) == TVF_KIND_VIDEO;
+    assert v0_track_kind(&DEC_MINI, 1) == TVF_KIND_AUDIO;
+    assert v0_track_w(&DEC_MINI, 0) == 2;
+    assert v0_track_h(&DEC_MINI, 0) == 2;
+    assert v0_track_rate(&DEC_MINI, 1) == 240;
+    assert v0_track_ch(&DEC_MINI, 1) == 1;
+}
+
+test decode_video_frame_round_trip_mini {
+    let rc = v0_encode_clip(&DEC_MINI, 2, 2, 4, 240, 1, 2);
+    assert rc == TVF_OK;
+    assert v0_decode_video_frame(&DEC_MINI, 1, 0, &DEC_F0) == TVF_OK;
+    assert v0_decode_video_frame(&DEC_MINI, 1, 1, &DEC_F1) == TVF_OK;
+    assert v0_decode_video_frame(&DEC_MINI, 1, 2, &DEC_F2) == TVF_OK;
+    assert v0_decode_video_frame(&DEC_MINI, 1, 3, &DEC_F3) == TVF_OK;
+    var x : usize = 0;
+    while x < 2 {
+        var y : usize = 0;
+        while y < 2 {
+            let px = v0_frame_pixel(x as u16, y as u16, 0, 2, 2);
+            let want0 = (px & 255) as u8;
+            let want1 = ((px >> 8) & 255) as u8;
+            let want2 = ((px >> 16) & 255) as u8;
+            let want3 = ((px >> 24) & 255) as u8;
+            let o = (y * 2 + x) * 4;
+            assert DEC_F0[o] == want0;
+            assert DEC_F0[o + 1] == want1;
+            assert DEC_F0[o + 2] == want2;
+            assert DEC_F0[o + 3] == want3;
+            y += 1;
+        }
+        x += 1;
+    }
+    assert !dec_bytes_equal(&DEC_F1, &DEC_F0);
+}
+
+test decode_video_frame_round_trip_real_resolution {
+    let n = v0_encode_size(320, 180, 2, 240, 1, 2) as usize;
+    assert n <= 524288;
+    let rc = v0_encode_clip(&DEC_BIG, 320, 180, 2, 240, 1, 2);
+    assert rc == TVF_OK;
+    assert v0_decode_video_frame(&DEC_BIG, 1, 0, &DEC_PX) == TVF_OK;
+    var y : usize = 0;
+    while y < 180 {
+        var x : usize = 0;
+        while x < 320 {
+            let px = v0_frame_pixel(x as u16, y as u16, 0, 320, 180);
+            let o = (y * 320 + x) * 4;
+            assert DEC_PX[o] == (px & 255) as u8;
+            assert DEC_PX[o + 1] == ((px >> 8) & 255) as u8;
+            assert DEC_PX[o + 2] == ((px >> 16) & 255) as u8;
+            assert DEC_PX[o + 3] == ((px >> 24) & 255) as u8;
+            x += 1;
+        }
+        y += 1;
+    }
+    let h0 = v0_frame_hash(&DEC_PX, 230400);
+    assert v0_decode_video_frame(&DEC_BIG, 1, 1, &DEC_PX) == TVF_OK;
+    let h1 = v0_frame_hash(&DEC_PX, 230400);
+    assert h0 != h1;
+    assert v0_decode_video_frame(&DEC_BIG, 1, 0, &DEC_REF) == TVF_OK;
+    let row90 : usize = 90 * 320 * 4;
+    assert DEC_REF[row90] == 255;
+    assert DEC_PX[row90] == 16;
+    assert DEC_PX[row90 + 32] == 255;
+    assert DEC_REF[row90 + 32] == 16;
+    assert v0_frame_hash(&DEC_REF, 230400) == h0;
+}
+
+test decode_audio_round_trip_mini {
+    let rc = v0_encode_clip(&DEC_MINI, 2, 2, 4, 240, 1, 2);
+    assert rc == TVF_OK;
+    assert v0_decode_audio_chunk(&DEC_MINI, 2, 0, &DEC_A) == TVF_OK;
+    assert v0_decode_audio_chunk(&DEC_MINI, 2, 1, &DEC_B) == TVF_OK;
+    var k : usize = 0;
+    while k < 240 {
+        let s0 = v0_audio_sample(k, 240);
+        let s1 = v0_audio_sample(240 + k, 240);
+        assert get_u16(&DEC_A, k * 2) == s0;
+        assert get_u16(&DEC_B, k * 2) == s1;
+        k += 1;
+    }
+}
+
+test decode_audio_marker_in_chunk_two {
+    let rc = v0_encode_clip(&DEC_MINI3, 2, 2, 4, 240, 1, 3);
+    assert rc == TVF_OK;
+    assert v0_decode_audio_chunk(&DEC_MINI3, 2, 2, &DEC_A) == TVF_OK;
+    assert get_u16(&DEC_A, 0) == 3000;
+    assert get_u16(&DEC_A, 2) == 3000;
+    assert get_u16(&DEC_A, 4) == 62536;
+    assert get_u16(&DEC_A, 6) == 62536;
+    assert get_u16(&DEC_A, 8) == 3000;
+    assert get_u16(&DEC_A, 12) == 62536;
+    assert get_u16(&DEC_A, 16) == 0;
+}
+
+test frame_hash_is_stable_and_sensitive {
+    let rc = v0_encode_clip(&DEC_MINI, 2, 2, 4, 240, 1, 2);
+    assert rc == TVF_OK;
+    assert v0_decode_video_frame(&DEC_MINI, 1, 0, &DEC_F0) == TVF_OK;
+    let h = v0_frame_hash(&DEC_F0, 16);
+    assert v0_frame_hash(&DEC_F0, 16) == h;
+    var flipped : [16]u8 = [0; 16];
+    var k : usize = 0;
+    while k < 16 {
+        flipped[k] = DEC_F0[k];
+        k += 1;
+    }
+    flipped[5] = 255 - flipped[5];
+    assert v0_frame_hash(&flipped, 16) != h;
+    assert v0_decode_video_frame(&DEC_MINI, 1, 1, &DEC_F1) == TVF_OK;
+    assert v0_frame_hash(&DEC_F1, 16) != h;
+}
+
+test decode_is_deterministic {
+    let rc = v0_encode_clip(&DEC_MINI, 2, 2, 4, 240, 1, 2);
+    assert rc == TVF_OK;
+    var i : usize = 0;
+    while i < 4 {
+        assert v0_decode_video_frame(&DEC_MINI, 1, i, &DEC_F0) == TVF_OK;
+        assert v0_decode_video_frame(&DEC_MINI, 1, i, &DEC_F0B) == TVF_OK;
+        assert dec_bytes_equal(&DEC_F0, &DEC_F0B);
+        i += 1;
+    }
+}
+
+test decode_rejects_bad_requests {
+    let rc = v0_encode_clip(&DEC_MINI, 2, 2, 4, 240, 1, 2);
+    assert rc == TVF_OK;
+    assert v0_decode_video_frame(&DEC_MINI, 7, 0, &DEC_F0) == TVF_DEC_NO_TRACK;
+    assert v0_decode_video_frame(&DEC_MINI, 1, 99, &DEC_F0) == TVF_DEC_NO_FRAME;
+    var tiny : [4]u8 = [0; 4];
+    assert v0_decode_video_frame(&DEC_MINI, 1, 0, &tiny) == TVF_DEC_BAD_DST;
+    assert v0_decode_video_frame(&DEC_MINI, 2, 0, &DEC_A) == TVF_DEC_KIND;
+    assert v0_decode_audio_chunk(&DEC_MINI, 1, 0, &DEC_A) == TVF_DEC_KIND;
+    assert v0_decode_audio_chunk(&DEC_MINI, 9, 0, &DEC_A) == TVF_DEC_NO_TRACK;
+    assert v0_decode_audio_chunk(&DEC_MINI, 2, 5, &DEC_A) == TVF_DEC_NO_FRAME;
+}
+
+test decode_reads_scene_frame_count {
+    let rc = v0_encode_clip(&DEC_MINI, 2, 2, 4, 240, 1, 2);
+    assert rc == TVF_OK;
+    assert v0_scene_frames(&DEC_MINI) == 4;
+    let rc2 = v0_encode_clip(&DEC_BIG, 320, 180, 2, 240, 1, 2);
+    assert rc2 == TVF_OK;
+    assert v0_scene_frames(&DEC_BIG) == 2;
+}
+
+test decoder_pins_consts {
+    assert TVF_DEC_NO_TRACK == 24;
+    assert TVF_DEC_NO_FRAME == 25;
+    assert TVF_DEC_BAD_DST == 26;
+    assert TVF_DEC_KIND == 27;
+    assert DEC_TRACK_MISS == 4294967295;
+    assert DEC_OFF_MISS == 4294967295;
+    assert DEC_HASH_PRIME == 4294967291;
+    assert DEC_HASH_SEED == 2166136261;
+    assert DEC_HASH_MUL == 31;
+    assert TVF_HEADER_SIZE == 22;
+    assert TVF_TRACK_SIZE == 16;
+    assert TVF_CHUNK_HEADER_SIZE == 16;
+}

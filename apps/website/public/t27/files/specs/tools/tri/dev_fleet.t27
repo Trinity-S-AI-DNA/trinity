@@ -1,0 +1,347 @@
+module ToolTriDevFleet;
+; tri dev fleet screen: one collected screen of the agent fleet (v1, honest subset).
+; plist_main pattern: built by t27b like the app, run as a program; exits 0 after
+; printing the screen, 2 when the DSH root cannot be resolved, 3 on pipe or spawn failure.
+; The decision laws live in specs/tools/tri/dev.t27 and are imported here; the host
+; I/O (getenv, write, read, spawn) is isolated in thin extern wrappers below.
+use tools::tri::dev::{ST_UNKNOWN, ST_IDLE, JSON_SESSION_FIELDS, worst};
+use tools::tri::dev::{json_field_complete, health_agrees};
+use t27os::pty_sys::{sys_write, sys_read, sys_getenv, sys_strlen, sys_peek};
+use t27os::pty_sys::{sys_addr, sys_exit, sys_spawn, sys_waitpid};
+
+const ROOT_CAP : u64 = 512;
+const BUF_CAP : u64 = 1024;
+const LINE_CAP : u64 = ROOT_CAP + ARG_CAP;
+const ARG_CAP : u64 = 64;
+const OUT_CAP : u64 = 16384;
+const CHUNK_CAP : u64 = 4096;
+const FA_CAP : u64 = 256;
+const SUFFIX_LEN : u64 = 12;
+
+fn ext_pipe(fds: []u32) -> i32 { return @extern("pipe"); }
+fn ext_fa_init(fa: []u8) -> i32 { return @extern("posix_spawn_file_actions_init"); }
+fn ext_fa_adddup2(fa: []u8, fd: i32, to: i32) -> i32 { return @extern("posix_spawn_file_actions_adddup2"); }
+fn ext_fa_addclose(fa: []u8, fd: i32) -> i32 { return @extern("posix_spawn_file_actions_addclose"); }
+fn ext_fa_destroy(fa: []u8) -> i32 { return @extern("posix_spawn_file_actions_destroy"); }
+fn sys_close_fd(fd: i32) -> i32 { return @extern("close"); }
+
+; copy n bytes of src into dst at offset at; returns the end offset. Pure.
+pub fn copy_bytes(dst: []u8, cap: u64, at: u64, src: []const u8, n: u64) -> u64 {
+  var w : u64 = at;
+  var k : u64 = 0;
+  while (k < n) {
+    if (w >= cap) {
+      break;
+    }
+    dst[@as(usize, @intCast(w))] = src[@as(usize, @intCast(k))];
+    w += 1;
+    k += 1;
+  }
+  return w;
+}
+
+; copy n bytes of src starting at offset from into dst at offset at. Pure.
+pub fn copy_at(dst: []u8, cap: u64, at: u64, src: []const u8, from: u64, n: u64) -> u64 {
+  var w : u64 = at;
+  var k : u64 = 0;
+  while (k < n) {
+    if (w >= cap) {
+      break;
+    }
+    dst[@as(usize, @intCast(w))] = src[@as(usize, @intCast(from + k))];
+    w += 1;
+    k += 1;
+  }
+  return w;
+}
+
+; a lock path ends with /session.lock: a separator then the 12-byte suffix. Pure.
+const lock : str = "session.lock";
+pub fn is_lock_path(s: []const u8, len: u64) -> bool {
+  if (len < SUFFIX_LEN + 1) {
+    return false;
+  }
+  const bar : u64 = len - SUFFIX_LEN - 1;
+  if (s[@as(usize, @intCast(bar))] != 47) {
+    return false;
+  }
+  var k : u64 = 0;
+  while (k < SUFFIX_LEN) {
+    if (s[@as(usize, @intCast(len - SUFFIX_LEN + k))] != lock[@as(usize, @intCast(k))]) {
+      return false;
+    }
+    k += 1;
+  }
+  return true;
+}
+
+; the start of the path segment that ends just before offset end (exclusive):
+; scan backward for the separator and answer one past it. Pure.
+pub fn seg_start(s: []const u8, end: u64) -> u64 {
+  var i : u64 = end;
+  while (i > 0) {
+    i -= 1;
+    if (s[@as(usize, @intCast(i))] == 47) {
+      return i + 1;
+    }
+  }
+  return 0;
+}
+
+; the session id is the path segment before /session.lock. Pure.
+pub fn row_sid(out: []u8, path: []const u8, len: u64) -> u64 {
+  if (is_lock_path(path, len) == false) {
+    return 0;
+  }
+  const dir_end : u64 = len - SUFFIX_LEN - 1;
+  const s0 : u64 = seg_start(path, dir_end);
+  return copy_at(out, ARG_CAP, 0, path, s0, dir_end - s0);
+}
+
+; the workspace is the path segment before the session-id segment. Pure.
+pub fn row_ws(out: []u8, path: []const u8, len: u64) -> u64 {
+  if (is_lock_path(path, len) == false) {
+    return 0;
+  }
+  const dir_end : u64 = len - SUFFIX_LEN - 1;
+  const s0 : u64 = seg_start(path, dir_end);
+  const ws_end : u64 = s0 - 1;
+  const w0 : u64 = seg_start(path, ws_end);
+  return copy_at(out, ARG_CAP, 0, path, w0, ws_end - w0);
+}
+
+; the address of a buffer, as the host sees it (import sys_addr). Extern only:
+; never called from a test, which runs without an object.
+pub fn addr_of(buf: []u8) -> u64 {
+  return sys_addr(buf, buf, 0);
+}
+
+
+fn put(dst: []u8, at: usize, src: []const u8) -> usize {
+  var k : usize = 0;
+  while (k < src.len) {
+    dst[at + k] = src[k];
+    k += 1;
+  }
+  return at + src.len;
+}
+
+fn put_n(dst: []u8, at: usize, src: []const u8, from: usize, n: usize) -> usize {
+  var k : usize = 0;
+  while (k < n) {
+    dst[at + k] = src[from + k];
+    k += 1;
+  }
+  return at + n;
+}
+
+; --- the screen ---
+
+pub fn main() -> void {
+  var root : [ROOT_CAP]u8;
+  var root_len : u64 = 0;
+  const dsh : u64 = sys_getenv("DSH_HOME");
+  if (dsh > 0) {
+    const dl : u64 = sys_strlen(dsh);
+    if (dl > ROOT_CAP) {
+      sys_write(2, "tri dev: DSH_HOME is too long\n", 30);
+      sys_exit(2);
+    }
+    sys_peek(root[0..ROOT_CAP], dsh, dl);
+    root_len = dl;
+  } else {
+    const home : u64 = sys_getenv("HOME");
+    if (home == 0) {
+      sys_write(2, "tri dev: neither DSH_HOME nor HOME is set\n", 43);
+      sys_exit(2);
+    }
+    const hl : u64 = sys_strlen(home);
+    if (hl + 6 > ROOT_CAP) {
+      sys_write(2, "tri dev: HOME is too long\n", 26);
+      sys_exit(2);
+    }
+    sys_peek(root[0..ROOT_CAP], home, hl);
+    copy_bytes(root[0..ROOT_CAP], ROOT_CAP, hl, "/.dsh", 5);
+    root_len = hl + 5;
+  }
+
+  var buf : [1024]u8 = undefined;
+  var off : usize = put(buf[0..1024], 0, "/usr/bin/find");
+  buf[off] = 0;
+  off += 1;
+  const p_prog : u64 = sys_addr(buf[0..1024], buf[0..1024], 0);
+  const off_dir : usize = off;
+  off = put_n(buf[0..1024], off, root[0..512], 0, @as(usize, @intCast(root_len)));
+  off = put(buf[0..1024], off, "/sessions");
+  buf[off] = 0;
+  off += 1;
+  const p_dir : u64 = sys_addr(buf[off_dir .. 1024], buf[off_dir .. 1024], 0);
+  const off_md : usize = off;
+  off = put(buf[0..1024], off, "-maxdepth");
+  buf[off] = 0;
+  off += 1;
+  const p_md : u64 = sys_addr(buf[off_md .. 1024], buf[off_md .. 1024], 0);
+  const off_d3 : usize = off;
+  off = put(buf[0..1024], off, "3");
+  buf[off] = 0;
+  off += 1;
+  const p_d3 : u64 = sys_addr(buf[off_d3 .. 1024], buf[off_d3 .. 1024], 0);
+  const off_nm : usize = off;
+  off = put(buf[0..1024], off, "-name");
+  buf[off] = 0;
+  off += 1;
+  const p_nm : u64 = sys_addr(buf[off_nm .. 1024], buf[off_nm .. 1024], 0);
+  const off_lk : usize = off;
+  off = put(buf[0..1024], off, "session.lock");
+  buf[off] = 0;
+  off += 1;
+  const p_lk : u64 = sys_addr(buf[off_lk .. 1024], buf[off_lk .. 1024], 0);
+
+  var av : [8]u64 = undefined;
+  av[0] = p_prog;
+  av[1] = p_dir;
+  av[2] = p_md;
+  av[3] = p_d3;
+  av[4] = p_nm;
+  av[5] = p_lk;
+  av[6] = 0;
+  av[7] = 0;
+
+  var fds : [2]u32 = undefined;
+  const pr : i32 = ext_pipe(fds[0..2]);
+  if (pr != 0) {
+    sys_write(2, "tri dev: pipe failed\n", 21);
+    sys_exit(3);
+  }
+  const fdr : i32 = @as(i32, @intCast(fds[0]));
+  const fdw : i32 = @as(i32, @intCast(fds[1]));
+
+  var fa : [FA_CAP]u8 = undefined;
+  const fi : i32 = ext_fa_init(fa[0..FA_CAP]);
+  if (fi != 0) {
+    sys_write(2, "tri dev: file actions failed\n", 29);
+    sys_exit(3);
+  }
+  ext_fa_adddup2(fa[0..FA_CAP], fdw, 1);
+  ext_fa_addclose(fa[0..FA_CAP], fdr);
+
+  var pid2 : [2]u32 = undefined;
+  pid2[0] = 0;
+  pid2[1] = 0;
+  const fa_ptr : u64 = addr_of(fa[0..FA_CAP]);
+  const sp : i32 = sys_spawn(pid2, buf[0..1024], fa_ptr, 0, av, 0);
+  if (sp != 0) {
+    sys_write(2, "tri dev: spawn failed\n", 22);
+    sys_exit(3);
+  }
+  ext_fa_destroy(fa[0..FA_CAP]);
+  sys_close_fd(fdw);
+
+  var out : [OUT_CAP]u8 = undefined;
+  var on : u64 = 0;
+  var chunk : [CHUNK_CAP]u8 = undefined;
+  while (true) {
+    if (on >= OUT_CAP) {
+      break;
+    }
+    const r : i64 = sys_read(fdr, chunk[0..CHUNK_CAP], CHUNK_CAP);
+    if (r <= 0) {
+      break;
+    }
+    var k : u64 = 0;
+    while (k < @as(u64, @intCast(r))) {
+      if (on >= OUT_CAP) {
+        break;
+      }
+      out[@as(usize, @intCast(on))] = chunk[@as(usize, @intCast(k))];
+      on += 1;
+      k += 1;
+    }
+  }
+  sys_close_fd(fdr);
+
+  var st2 : [2]u32;
+  sys_waitpid(@as(i32, @intCast(pid2[0])), st2, 0);
+
+  sys_write(1, "AGENT FLEET -- tri/dev (dev_fleet/1)\n", 37);
+  sys_write(1, root[0..ROOT_CAP], root_len);
+  sys_write(1, "\n", 1);
+
+  var pos : u64 = 0;
+  while (pos < on) {
+    var llen : u64 = 0;
+    while (pos + llen < on) {
+      if (out[@as(usize, @intCast(pos + llen))] == 10) {
+        break;
+      }
+      llen += 1;
+    }
+    if (llen > 0) {
+      var line : [LINE_CAP]u8 = undefined;
+      var sid : [ARG_CAP]u8 = undefined;
+      var ws : [ARG_CAP]u8 = undefined;
+      copy_at(line[0..LINE_CAP], LINE_CAP, 0, out[0..@as(usize, @intCast(on))], pos, llen);
+      const sn : u64 = row_sid(sid[0..ARG_CAP], line[0..LINE_CAP], llen);
+      const wn : u64 = row_ws(ws[0..ARG_CAP], line[0..LINE_CAP], llen);
+      if (sn > 0) {
+        sys_write(1, "  ", 2);
+        sys_write(1, sid[0..ARG_CAP], sn);
+        sys_write(1, "  ", 2);
+        sys_write(1, ws[0..ARG_CAP], wn);
+        sys_write(1, "  unknown\n", 10);
+      }
+    }
+    pos += llen + 1;
+  }
+  sys_exit(0);
+}
+
+; --- tests (byte-pure only; the host I/O above never runs in a test) ---
+
+test lock_path_law {
+  var p : [64]u8;
+  const n : u64 = copy_bytes(p[0..64], 64, 0, "/r/sessions/w/session-abc/session.lock", 38);
+  assert n == 38;
+  assert is_lock_path(p[0..64], n);
+  var q : [64]u8;
+  const m : u64 = copy_bytes(q[0..64], 64, 0, "/r/sessions/w/session-abc/session.loek", 38);
+  assert is_lock_path(q[0..64], m) == false;
+}
+
+test seg_law {
+  var p : [64]u8;
+  copy_bytes(p[0..64], 64, 0, "/r/sessions/w/session-abc/session.lock", 38);
+  const dir_end : u64 = 38 - 13;
+  assert dir_end == 25;
+  const s0 : u64 = seg_start(p[0..64], dir_end);
+  assert s0 == 14;
+}
+
+test sid_extraction_law {
+  var p : [64]u8;
+  copy_bytes(p[0..64], 64, 0, "/r/sessions/w/session-abc/session.lock", 38);
+  var sid : [64]u8;
+  const dir_end : u64 = 38 - 13;
+  const s0 : u64 = seg_start(p[0..64], dir_end);
+  const sn : u64 = copy_at(sid[0..64], 64, 0, p[0..64], s0, dir_end - s0);
+  assert sn == 11;
+}
+
+test ws_extraction_law {
+  var p : [64]u8;
+  copy_bytes(p[0..64], 64, 0, "/r/sessions/myws/session-abc/session.lock", 41);
+  var ws : [64]u8;
+  const dir_end : u64 = 41 - 13;
+  const s0 : u64 = seg_start(p[0..64], dir_end);
+  const ws_end : u64 = s0 - 1;
+  const w0 : u64 = seg_start(p[0..64], ws_end);
+  const wn : u64 = copy_at(ws[0..64], 64, 0, p[0..64], w0, ws_end - w0);
+  assert wn == 4;
+}
+
+test json_schema_law {
+  assert JSON_SESSION_FIELDS == 15;
+  assert json_field_complete(15);
+  assert health_agrees(3, 3);
+  assert worst(ST_UNKNOWN, ST_IDLE) == ST_UNKNOWN;
+}
