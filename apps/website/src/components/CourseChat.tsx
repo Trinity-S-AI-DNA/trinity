@@ -27,10 +27,26 @@ type LiveCtx = {
   hash: string
 }
 
+const pageIsRu = () => {
+  try {
+    if (/[?&]lang=ru\b/.test(location.search) || /\/ru(?:\/|$)/.test(location.pathname)) return true
+    if (typeof parent !== 'undefined' && parent !== window) {
+      return /\/ru(?:\/|$)/.test(parent.location.pathname) || /[?&]lang=ru\b/.test(parent.location.search)
+    }
+  } catch { /* cross-origin */ }
+  return false
+}
+const t = (en: string, ru: string) => (pageIsRu() ? ru : en)
 const offlineText = (r: number) =>
-  r === G.REASON_LIMIT ? G.CHAT_OFFLINE_LIMIT : r === G.REASON_BUSY ? G.CHAT_OFFLINE_BUSY : r === G.REASON_BAD_REQUEST ? G.CHAT_OFFLINE_BAD : G.CHAT_OFFLINE
+  r === G.REASON_LIMIT ? t(G.CHAT_OFFLINE_LIMIT, G.CHAT_OFFLINE_LIMIT_RU)
+    : r === G.REASON_BUSY ? t(G.CHAT_OFFLINE_BUSY, G.CHAT_OFFLINE_BUSY_RU)
+      : r === G.REASON_BAD_REQUEST ? t(G.CHAT_OFFLINE_BAD, G.CHAT_OFFLINE_BAD_RU)
+        : t(G.CHAT_OFFLINE, G.CHAT_OFFLINE_RU)
 const unansweredText = (r: number) =>
-  r === G.REASON_LIMIT ? G.CHAT_OFFLINE_LIMIT : r === G.REASON_BAD_REQUEST ? G.CHAT_OFFLINE_BAD : r === G.REASON_BUSY ? G.CHAT_OFFLINE_BUSY : G.CHAT_UNANSWERED
+  r === G.REASON_LIMIT ? t(G.CHAT_OFFLINE_LIMIT, G.CHAT_OFFLINE_LIMIT_RU)
+    : r === G.REASON_BAD_REQUEST ? t(G.CHAT_OFFLINE_BAD, G.CHAT_OFFLINE_BAD_RU)
+      : r === G.REASON_BUSY ? t(G.CHAT_OFFLINE_BUSY, G.CHAT_OFFLINE_BUSY_RU)
+        : t(G.CHAT_UNANSWERED, G.CHAT_UNANSWERED_RU)
 const clientReason = (reached: boolean, timedOut: boolean, status: number, len: number) =>
   !reached ? G.REASON_UNREACHABLE : timedOut ? G.REASON_TIMEOUT : status === 429 ? G.REASON_LIMIT : status === 503 ? G.REASON_BUSY : status !== 200 ? G.REASON_STATUS : len === 0 ? G.REASON_EMPTY : G.REASON_NONE
 const probeReason = (r: Reply) => (r.reached && !r.timedOut && r.status === 503 ? G.REASON_OFF : clientReason(r.reached, r.timedOut, r.status, 1))
@@ -405,7 +421,7 @@ export default function CourseChat(p: Props) {
     if (act === G.ACT_IGNORE) return
     setText('')
     setLines((l) => [...l, { who: 'you', text: message }])
-    if (act === G.ACT_WAIT) { setLines((l) => [...l, { who: 'off', text: G.CHAT_WAIT_NOTE }]); return }
+    if (act === G.ACT_WAIT) { setLines((l) => [...l, { who: 'off', text: t(G.CHAT_WAIT_NOTE, G.CHAT_WAIT_NOTE_RU) }]); return }
     if (act === G.ACT_LIMIT) return
     flight.current = true
     const snap = { ...liveRef.current }
@@ -436,29 +452,29 @@ export default function CourseChat(p: Props) {
   return (
     <>
       <style>{G.CHAT_CSS + G.CHAT_CSS_SHEET + G.CHAT_CSS_MOTION + G.CHAT_CSS_GLASS}</style>
-      <aside className={emb || open ? 'cc is-open' : 'cc'} aria-label={G.CHAT_TITLE}>
+      <aside className={emb || open ? 'cc is-open' : 'cc'} aria-label={t(G.CHAT_TITLE, G.CHAT_TITLE_RU)}>
         <div className="cc-head">
-          <button type="button" className="cc-av-btn" onClick={closeChat} aria-label={G.CHAT_CLOSE} title={G.CHAT_CLOSE}>
+          <button type="button" className="cc-av-btn" onClick={closeChat} aria-label={t(G.CHAT_CLOSE, G.CHAT_CLOSE_RU)} title={t(G.CHAT_CLOSE, G.CHAT_CLOSE_RU)}>
             <img className="cc-av" src={`${import.meta.env.BASE_URL}${G.CHAT_AVATAR}`} alt="" width={G.CHAT_HEAD_AVATAR_PX} height={G.CHAT_HEAD_AVATAR_PX} />
           </button>
-          <h2 className="cc-title">{G.CHAT_TITLE}</h2>
+          <h2 className="cc-title">{t(G.CHAT_TITLE, G.CHAT_TITLE_RU)}</h2>
           {ctx && <span key={ctx} className="cc-ctx" title={liveTitle || liveLesson || courseLabel || pageHash}>{ctx}</span>}
-          {!emb && <button type="button" className="cc-x" onClick={closeChat}>{G.CHAT_CLOSE}</button>}
+          {!emb && <button type="button" className="cc-x" onClick={closeChat}>{t(G.CHAT_CLOSE, G.CHAT_CLOSE_RU)}</button>}
         </div>
-        <p className="cc-hint">{G.CHAT_HINT}</p>
+        <p className="cc-hint">{t(G.CHAT_HINT, G.CHAT_HINT_RU)}</p>
         <div className="cc-log" role="log" aria-live="polite">
           {lines.map((l, i) => <p key={i} className={l.who === 'you' ? 'cc-m cc-you' : l.who === 'off' ? 'cc-m cc-off' : 'cc-m'}>{l.text}</p>)}
-          {streamingText !== null ? <p className="cc-m">{streamingText || G.CHAT_WORKING}</p> : busy ? <p className="cc-m cc-off">{G.CHAT_WORKING}</p> : null}
+          {streamingText !== null ? <p className="cc-m">{streamingText || t(G.CHAT_WORKING, G.CHAT_WORKING_RU)}</p> : busy ? <p className="cc-m cc-off">{t(G.CHAT_WORKING, G.CHAT_WORKING_RU)}</p> : null}
           {!up && why > G.REASON_NONE && lines.length === 0 ? <p className="cc-m cc-off">{offlineText(why)}</p> : null}
-          {capped ? <p className="cc-m cc-off">{G.CHAT_OFFLINE_TURN_LIMIT}</p> : null}
+          {capped ? <p className="cc-m cc-off">{t(G.CHAT_OFFLINE_TURN_LIMIT, G.CHAT_OFFLINE_TURN_LIMIT_RU)}</p> : null}
         </div>
         <form className="cc-form" onSubmit={(e) => { e.preventDefault(); void send() }}>
-          <textarea ref={box} className="cc-in" value={text} maxLength={G.CHAT_MSG_MAX} placeholder={G.CHAT_PLACEHOLDER} aria-label={G.CHAT_PLACEHOLDER} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send() } }} />
-          <button type="submit" className="cc-go" disabled={text.trim().length < 1}>{G.CHAT_SEND}</button>
+          <textarea ref={box} className="cc-in" value={text} maxLength={G.CHAT_MSG_MAX} placeholder={t(G.CHAT_PLACEHOLDER, G.CHAT_PLACEHOLDER_RU)} aria-label={t(G.CHAT_PLACEHOLDER, G.CHAT_PLACEHOLDER_RU)} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send() } }} />
+          <button type="submit" className="cc-go" disabled={text.trim().length < 1}>{t(G.CHAT_SEND, G.CHAT_SEND_RU)}</button>
         </form>
       </aside>
       {!emb && (
-        <button type="button" className="cc-open" aria-label={G.CHAT_OPEN} onClick={() => setOpen(true)}>
+        <button type="button" className="cc-open" aria-label={t(G.CHAT_OPEN, G.CHAT_OPEN_RU)} onClick={() => setOpen(true)}>
           <img src={`${import.meta.env.BASE_URL}${G.CHAT_AVATAR}`} alt="" width={G.CHAT_AVATAR_PX} height={G.CHAT_AVATAR_PX} />
         </button>
       )}
