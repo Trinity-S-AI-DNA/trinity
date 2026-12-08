@@ -3,6 +3,9 @@
 // a widget shows comes from that widget's ./logic.js, the fn bodies of a gHashTag/t27 spec compiled
 // to wasm. Every word comes from the widget's spec as a SAY_ constant and every range from a K_
 // constant (window.T27_WIDGET). Inputs stay in this tab and in the URL hash; nothing is sent.
+// Lesson|Spec chrome: specs/theme/lesson_shell.t27 via ./lesson-shell.js (HUD only mounts the iframe).
+
+import { installLessonShell } from './lesson-shell.js'
 
 const css = document.createElement('link')
 css.rel = 'stylesheet'
@@ -10,6 +13,7 @@ css.href = new URL('./dsp-kit.css', import.meta.url).href
 document.head.appendChild(css)
 
 export const W = window.T27_WIDGET || {}
+installLessonShell(W)
 export const root = document.getElementById('widget')
 
 /** A word of the spec (index i of an array word). */

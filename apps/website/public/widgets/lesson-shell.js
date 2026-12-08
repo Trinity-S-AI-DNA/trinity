@@ -1,4 +1,6 @@
 // lesson-shell.js -- Lesson / Spec tabs for every course widget (kits + custom tools).
+// COMPONENT boundary: HUD (landing_ru) only mounts the widget iframe; this module owns
+// Lesson|Spec chrome and play/embed. SSOT: specs/theme/lesson_shell.t27 (+ lesson-shell.css).
 // Spec tab mounts /play/embed.html for the lesson's published .t27 (seven backends).
 // Words: SAY_TAB_LESSON / SAY_TAB_SPEC / SAY_SPEC_CAPTION / SAY_PLAY_SPEC / SAY_LESSON_SPEC_URL.
 // Path also derived from DATA_SOURCES when those fields are absent.

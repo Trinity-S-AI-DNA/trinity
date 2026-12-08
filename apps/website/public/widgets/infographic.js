@@ -9,11 +9,8 @@
 //   SAY_LABEL_CHECK + SAY_CHECK       -> success criteria
 //   SAY_LABEL_NEXT + SAY_NEXT         -> one-step next hint
 //
-// Inner tabs (Lesson / Spec):
-//   SAY_TAB_LESSON / SAY_TAB_SPEC     -> tab labels (defaults: Lesson / Spec)
-//   SAY_PLAY_SPEC                     -> path under t27/files/ for /play/embed.html?spec=
-//   SAY_LESSON_SPEC_URL               -> /t27/files/... form; Spec tab derives play path from it
-//   Spec tab mounts the real play/embed player (source + seven backends), never a source dump.
+// Lesson / Spec tabs: NOT owned here. Install via ./lesson-shell.js (SSOT
+// specs/theme/lesson_shell.t27). This file only fills the Lesson panel. HUD hosts the iframe.
 //
 // Studio mode (course-quality):
 //   SAY_STUDIO_LABEL                  -> enables interactive stage (chips + code + detail cards)
@@ -27,8 +24,10 @@
 //   SAY_TABLE_* + optional SAY_FLOW_* -> static table + SVG flow (legacy)
 //
 // Russian: the page inlines T27_WIDGET_RU. Prefer ?lang=ru; if missing, adopt parent /ru/ path
-// (HUD embeds omit the query today). This file holds no words of its own beyond EN tab defaults.
+// (HUD embeds omit the query today). This file holds no words of its own.
 // phi^2 + 1/phi^2 = 3 | TRINITY
+
+import { installLessonShell } from './lesson-shell.js'
 
 const W0 = window.T27_WIDGET || {}
 if (window.T27_WIDGET_RU) {
@@ -42,18 +41,9 @@ if (window.T27_WIDGET_RU) {
   }
 }
 const W = window.T27_WIDGET || W0
-const root = document.getElementById('widget')
+const { lessonRoot } = installLessonShell(W)
+const root = lessonRoot || document.getElementById('widget')
 const SVG = 'http://www.w3.org/2000/svg'
-const isRu = document.documentElement.lang === 'ru'
-
-// Site B&W slate template (themes.t27 -> theme.css). Tokens already match in widget.css.
-{
-  const themeCss = document.createElement('link')
-  themeCss.rel = 'stylesheet'
-  themeCss.href = new URL('./theme.css', import.meta.url).href
-  document.head.appendChild(themeCss)
-  document.documentElement.classList.add('sb-theme-slate')
-}
 
 const css = document.createElement('link')
 css.rel = 'stylesheet'
@@ -62,13 +52,6 @@ css.rel = 'stylesheet'
   css.href = new URL('./infographic.css', import.meta.url).href + stamp + (stamp.includes('?') ? '&' : '?') + 'cap=7'
 }
 document.head.appendChild(css)
-// Spec-tab host chrome (iframe height, touch tabs, mobile fill): specs/theme/lesson_shell.t27
-{
-  const shell = document.createElement('link')
-  shell.rel = 'stylesheet'
-  shell.href = new URL('./lesson-shell.css', import.meta.url).href
-  document.head.appendChild(shell)
-}
 
 const el = (tag, text, cls) => {
   const n = document.createElement(tag)
@@ -269,11 +252,9 @@ function studio() {
   return stage
 }
 
-function lessonPanel() {
-  const panel = el('div', null, 'ig-panel')
-  panel.id = 'ig-panel-lesson'
-  panel.setAttribute('role', 'tabpanel')
-  panel.setAttribute('aria-labelledby', 'ig-tab-lesson')
+// Fill the Lesson panel owned by lesson-shell (Spec tab + play/embed stay in that component).
+function fillLesson(panel) {
+  if (!panel) return
   const outcome = labeled('SAY_LABEL_OUTCOME', 'SAY_OUTCOME', 'ig-outcome')
   if (outcome) panel.append(outcome)
   const doBlock = labeled('SAY_LABEL_DO', 'SAY_DO', 'ig-do')
@@ -296,115 +277,7 @@ function lessonPanel() {
   const next = labeled('SAY_LABEL_NEXT', 'SAY_NEXT', 'ig-next')
   if (next) panel.append(next)
   if (W.SAY_NOTE) panel.append(el('p', W.SAY_NOTE, 'ig-note'))
-  return panel
-}
-
-/** Path under t27/files/ for the play/embed player (seven backends). */
-function playSpecPath() {
-  if (W.SAY_PLAY_SPEC) return String(W.SAY_PLAY_SPEC).replace(/^\/+/, '')
-  const u = W.SAY_LESSON_SPEC_URL ? String(W.SAY_LESSON_SPEC_URL) : ''
-  const m = u.match(/\/t27\/files\/(specs\/.+\.t27)$/)
-  if (m) return m[1]
-  if (/^specs\/.+\.t27$/.test(u)) return u
-  return null
-}
-
-function playEmbedSrc(path) {
-  const q = new URLSearchParams()
-  q.set('spec', path)
-  // Code tab: emitted backends (TS/Zig/C/Verilog/...). Source pane stays visible beside it.
-  q.set('tab', 'code')
-  return '/play/embed.html?' + q.toString()
-}
-
-function specPanel() {
-  const panel = el('div', null, 'ig-panel')
-  panel.id = 'ig-panel-spec'
-  panel.setAttribute('role', 'tabpanel')
-  panel.setAttribute('aria-labelledby', 'ig-tab-spec')
-  panel.hidden = true
-  const path = playSpecPath()
-  const label = W.SAY_SPEC_CAPTION || (isRu ? 'Спека · семь бэкендов' : 'Spec · seven backends')
-  const head = el('p', label + (path ? ' · ' + path.split('/').pop() : ''), 'ig-spec-head')
-  panel.append(head)
-  const body = el('div', null, 'ig-spec-body')
-  panel.append(body)
-
-  if (!path) {
-    body.append(el('p', isRu ? 'Путь к спеке урока не задан.' : 'No lesson play spec path.', 'ig-spec-err'))
-    return panel
-  }
-
-  // Lazy mount: load the real play/embed player only when Spec is opened.
-  let mounted = false
-  panel._mountPlay = () => {
-    if (mounted) return
-    mounted = true
-    body.textContent = ''
-    const frame = document.createElement('iframe')
-    frame.className = 'ig-play'
-    frame.title = label
-    frame.loading = 'lazy'
-    frame.setAttribute('allow', 'clipboard-write')
-    frame.src = playEmbedSrc(path)
-    body.append(frame)
-  }
-  return panel
-}
-
-function tabsShell(lesson, spec) {
-  const wrap = el('div', null, 'ig')
-  const tablist = el('div', null, 'ig-tabs')
-  tablist.setAttribute('role', 'tablist')
-  tablist.setAttribute('aria-label', isRu ? 'Урок и спека' : 'Lesson and spec')
-
-  const labLesson = W.SAY_TAB_LESSON || (isRu ? 'Урок' : 'Lesson')
-  const labSpec = W.SAY_TAB_SPEC || (isRu ? 'Спека' : 'Spec')
-
-  const tLesson = document.createElement('button')
-  tLesson.type = 'button'
-  tLesson.className = 'ig-tab'
-  tLesson.id = 'ig-tab-lesson'
-  tLesson.setAttribute('role', 'tab')
-  tLesson.setAttribute('aria-controls', 'ig-panel-lesson')
-  tLesson.setAttribute('aria-selected', 'true')
-  tLesson.textContent = labLesson
-
-  const tSpec = document.createElement('button')
-  tSpec.type = 'button'
-  tSpec.className = 'ig-tab'
-  tSpec.id = 'ig-tab-spec'
-  tSpec.setAttribute('role', 'tab')
-  tSpec.setAttribute('aria-controls', 'ig-panel-spec')
-  tSpec.setAttribute('aria-selected', 'false')
-  tSpec.tabIndex = -1
-  tSpec.textContent = labSpec
-
-  function select(which) {
-    const onLesson = which === 'lesson'
-    tLesson.setAttribute('aria-selected', String(onLesson))
-    tSpec.setAttribute('aria-selected', String(!onLesson))
-    tLesson.tabIndex = onLesson ? 0 : -1
-    tSpec.tabIndex = onLesson ? -1 : 0
-    lesson.hidden = !onLesson
-    spec.hidden = onLesson
-    if (!onLesson && typeof spec._mountPlay === 'function') spec._mountPlay()
-  }
-
-  tLesson.addEventListener('click', () => select('lesson'))
-  tSpec.addEventListener('click', () => select('spec'))
-  tablist.addEventListener('keydown', (ev) => {
-    if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft' && ev.key !== 'Home' && ev.key !== 'End') return
-    ev.preventDefault()
-    const next = (ev.key === 'ArrowRight' || ev.key === 'End') ? 'spec' : 'lesson'
-    select(next)
-    ;(next === 'lesson' ? tLesson : tSpec).focus()
-  })
-
-  tablist.append(tLesson, tSpec)
-  wrap.append(tablist, lesson, spec)
-  return wrap
 }
 
 root.textContent = ''
-root.append(tabsShell(lessonPanel(), specPanel()))
+fillLesson(root)
