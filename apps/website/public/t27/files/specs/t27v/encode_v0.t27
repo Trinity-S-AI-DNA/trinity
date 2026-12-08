@@ -1,0 +1,436 @@
+; TVF V0 encoder -- deterministic clip serialization.
+; Part of the TVF V0 vertical stack: specs/t27v/container_v0.t27 (header and
+; track table), specs/t27v/chunks_v0.t27 (chunk walk and payload bounds),
+; specs/t27v/audio_seek_v0.t27 (PCM payload semantics, SEEK index format).
+; 
+; This spec DEFINES the deterministic reference clip and writes a complete,
+; valid .tvf byte stream into a caller-provided buffer.  Every byte is a pure
+; function of the clip parameters (w, h, frames, rate, channels, seconds);
+; encoding the same parameters twice produces byte-identical output.
+; 
+; Reference clip contract (all params, so tests use a miniature and the real
+; 5 s 320x180 30 fps clip runs the same code through the host program):
+;   timebase 1/30 fixed; video track id 1 RGBA8, audio track id 2 PCM_S16LE.
+;   Background pixel: R=16 G=16 B=24 A=255 (opaque dark blue).
+;   Moving object: an 8x8 square that advances 2 pixels per frame along x,
+;     vertically centered (oy = h / 2), color R=255 G=60 B=0, alpha 128 --
+;     the alpha channel is exercised, not a constant.
+;   Text: the glyphs "T27" as 3x5 bitmaps at (4,2) with a 4-pixel advance,
+;     drawn opaque white over anything below them.
+;   Audio marker: samples at t = 2.0 s, length rate/30 samples (one frame
+;     time), a 4-sample-period square wave alternating +3000 and -3000
+;     (s16 two's complement: 3000 and 62536 as the stored u16 pattern);
+;     silence (0) everywhere else.  Decode can locate the marker by position
+;     and amplitude alone.
+;   SCENE payload: u32 frame count, little endian.
+;   SEEK entries: one per video frame (ticks = frame index) and one per
+;     one-second audio chunk (ticks = seconds * ticks-per-second), merged
+;     in non-decreasing tick order (video first on a tie), because the
+;     V0 seek validator checks ticks globally across the whole index.
+; 
+; Refs Trinity-S-AI-DNA/t27#14270, epic Trinity-S-AI-DNA/t27#14267.
+; phi^2 + 1/phi^2 = 3 | TRINITY
+
+module T27vEncodeV0;
+
+use t27v::container_v0::TVF_OK;
+use t27v::container_v0::TVF_ERR_SHORT;
+use t27v::container_v0::TVF_HEADER_SIZE;
+use t27v::container_v0::TVF_TRACK_SIZE;
+use t27v::container_v0::TVF_KIND_VIDEO;
+use t27v::container_v0::TVF_KIND_AUDIO;
+use t27v::container_v0::TVF_CODEC_RGBA8;
+use t27v::container_v0::TVF_CODEC_PCM_S16LE;
+use t27v::container_v0::get_u16;
+use t27v::container_v0::get_u32;
+use t27v::container_v0::put_u16;
+use t27v::container_v0::put_u32;
+use t27v::container_v0::v0_header_write;
+use t27v::container_v0::v0_track_write;
+use t27v::chunks_v0::TVF_CHUNK_SCENE;
+use t27v::chunks_v0::TVF_CHUNK_VIDEO_FRAME;
+use t27v::chunks_v0::TVF_CHUNK_AUDIO_FRAME;
+use t27v::chunks_v0::TVF_CHUNK_SEEK;
+use t27v::chunks_v0::TVF_CHUNK_END;
+use t27v::chunks_v0::TVF_CHUNK_HEADER_SIZE;
+use t27v::chunks_v0::TVF_MAX_SEEK;
+use t27v::chunks_v0::TVF_MAX_CHUNK_PAYLOAD;
+use t27v::chunks_v0::TVF_ERR_TOO_BIG;
+use t27v::chunks_v0::v0_chunk_header_write;
+use t27v::chunks_v0::v0_validate_chunks;
+use t27v::audio_seek_v0::TVF_SEEK_ENTRY_SIZE;
+use t27v::audio_seek_v0::get_u64;
+use t27v::audio_seek_v0::v0_pcm_frame_count;
+use t27v::audio_seek_v0::v0_pcm_chunk_len;
+use t27v::audio_seek_v0::v0_ticks_exact;
+use t27v::audio_seek_v0::v0_ticks_for_pcm;
+use t27v::audio_seek_v0::v0_seek_entry_write;
+use t27v::audio_seek_v0::v0_validate_seek_index;
+
+pub const ENCODE_TB_NUM : u32 = 1;
+pub const ENCODE_TB_DEN : u32 = 30;
+pub const ENCODE_TRACK_VIDEO : u32 = 1;
+pub const ENCODE_TRACK_AUDIO : u32 = 2;
+pub const ENCODE_SCENE_LEN : usize = 4;
+
+pub const OBJ_SIZE : u16 = 8;
+pub const OBJ_STEP : u16 = 2;
+pub const TXT_X : u16 = 4;
+pub const TXT_Y : u16 = 2;
+pub const TXT_STEP : u16 = 4;
+
+; Packed RGBA8 pixels, one u32: R | G<<8 | B<<16 | A<<24.
+; BG  = 16 | 16<<8 | 24<<16 | 255<<24
+; OBJ = 255 | 60<<8 | 0<<16 | 128<<24
+; TXT = 255 | 255<<8 | 255<<16 | 255<<24
+pub const V0_PX_BG : u32 = 4279767056;
+pub const V0_PX_OBJ : u32 = 2147499263;
+pub const V0_PX_TXT : u32 = 4294967295;
+
+; 3x5 bitmaps, one row per line, MSB = leftmost column.
+pub const GLYPH_T : [5]u8 = [7, 2, 2, 2, 2];
+pub const GLYPH_2 : [5]u8 = [7, 1, 7, 4, 7];
+pub const GLYPH_7 : [5]u8 = [7, 1, 1, 1, 1];
+pub const GLYPH_BITS : [3]u8 = [4, 2, 1];
+
+pub const MARK_START_SEC : usize = 2;
+pub const MARK_PERIOD : usize = 4;
+pub const MARK_POS : u16 = 3000;
+pub const MARK_NEG : u16 = 62536;
+
+pub fn v0_glyph_row(g: u8, r: usize) -> u8 {
+    if g == 0 { return GLYPH_T[r]; }
+    if g == 1 { return GLYPH_2[r]; }
+    if g == 2 { return GLYPH_7[r]; }
+    return 0;
+}
+
+pub fn v0_glyph_bit(g: u8, dx: usize, r: usize) -> u8 {
+    if r >= 5 { return 0; }
+    if dx >= 3 { return 0; }
+    let row : u8 = v0_glyph_row(g, r);
+    let w : u8 = GLYPH_BITS[dx];
+    return (row / w) % 2;
+}
+
+pub fn v0_frame_pixel(x: u16, y: u16, t: u32, w: u16, h: u16) -> u32 {
+    var px : u32 = V0_PX_BG;
+    let ox : u16 = ((t as u16) * OBJ_STEP);
+    let oy : u16 = h / 2;
+    if x >= ox {
+        if x < ox + OBJ_SIZE {
+            if y >= oy {
+                if y < oy + OBJ_SIZE {
+                    px = V0_PX_OBJ;
+                }
+            }
+        }
+    }
+    var g : u16 = 0;
+    while g < 3 {
+        let tx : u16 = TXT_X + g * TXT_STEP;
+        if x >= tx {
+            if x < tx + 3 {
+                if y >= TXT_Y {
+                    if y < TXT_Y + 5 {
+                        let dx : u16 = x - tx;
+                        let r : u16 = y - TXT_Y;
+                        if v0_glyph_bit(g as u8, dx as usize, r as usize) == 1 {
+                            px = V0_PX_TXT;
+                        }
+                    }
+                }
+            }
+        }
+        g += 1;
+    }
+    return px;
+}
+
+pub fn v0_audio_sample(i: usize, rate: u32) -> u16 {
+    let start : usize = MARK_START_SEC * (rate as usize);
+    let mlen : usize = (rate as usize) / 30;
+    if i < start { return 0; }
+    if i >= start + mlen { return 0; }
+    let phase : usize = (i - start) % MARK_PERIOD;
+    if phase < 2 { return MARK_POS; }
+    return MARK_NEG;
+}
+
+pub fn v0_frame_payload_len(w: u16, h: u16) -> usize {
+    return (w as usize) * (h as usize) * 4;
+}
+
+pub fn v0_encode_size(w: u16, h: u16, frames: u32, rate: u32, ch: u8, secs: u32) -> u64 {
+    let vid : u64 = (TVF_CHUNK_HEADER_SIZE + v0_frame_payload_len(w, h)) as u64;
+    let aud : u64 = (TVF_CHUNK_HEADER_SIZE + v0_pcm_chunk_len(rate as usize, ch)) as u64;
+    let entries : u64 = (frames as u64) + (secs as u64);
+    let head : u64 = (TVF_HEADER_SIZE + 2 * TVF_TRACK_SIZE + TVF_CHUNK_HEADER_SIZE + ENCODE_SCENE_LEN) as u64;
+    return head + (frames as u64) * vid + (secs as u64) * aud
+        + TVF_CHUNK_HEADER_SIZE as u64 + entries * (TVF_SEEK_ENTRY_SIZE as u64)
+        + TVF_CHUNK_HEADER_SIZE as u64;
+}
+
+pub fn v0_encode_clip(out: []u8, w: u16, h: u16, frames: u32, rate: u32, ch: u8, secs: u32) -> u8 {
+    let entries : u64 = (frames as u64) + (secs as u64);
+    if entries * (TVF_SEEK_ENTRY_SIZE as u64) > TVF_MAX_SEEK as u64 {
+        return TVF_ERR_TOO_BIG;
+    }
+    let plen : usize = v0_frame_payload_len(w, h);
+    if plen > TVF_MAX_CHUNK_PAYLOAD as usize {
+        return TVF_ERR_TOO_BIG;
+    }
+    let need : u64 = v0_encode_size(w, h, frames, rate, ch, secs);
+    if need > out.len as u64 {
+        return TVF_ERR_SHORT;
+    }
+    v0_header_write(out, ENCODE_TB_NUM, ENCODE_TB_DEN, 2);
+    v0_track_write(out, TVF_HEADER_SIZE, ENCODE_TRACK_VIDEO, TVF_KIND_VIDEO, TVF_CODEC_RGBA8, w, h, 0, 0);
+    v0_track_write(out, TVF_HEADER_SIZE + TVF_TRACK_SIZE, ENCODE_TRACK_AUDIO, TVF_KIND_AUDIO, TVF_CODEC_PCM_S16LE, 0, 0, rate, ch);
+    var off : usize = TVF_HEADER_SIZE + 2 * TVF_TRACK_SIZE;
+    v0_chunk_header_write(out, off, TVF_CHUNK_SCENE, 0, ENCODE_SCENE_LEN as u32);
+    put_u32(out, off + TVF_CHUNK_HEADER_SIZE, frames);
+    off = off + TVF_CHUNK_HEADER_SIZE + ENCODE_SCENE_LEN;
+    let vbase : usize = off;
+    var f : u32 = 0;
+    while f < frames {
+        v0_chunk_header_write(out, off, TVF_CHUNK_VIDEO_FRAME, ENCODE_TRACK_VIDEO, plen as u32);
+        var p : usize = off + TVF_CHUNK_HEADER_SIZE;
+        var y : u16 = 0;
+        while y < h {
+            var x : u16 = 0;
+            while x < w {
+                let px : u32 = v0_frame_pixel(x, y, f, w, h);
+                out[p] = (px & 255) as u8;
+                out[p + 1] = ((px >> 8) & 255) as u8;
+                out[p + 2] = ((px >> 16) & 255) as u8;
+                out[p + 3] = ((px >> 24) & 255) as u8;
+                p = p + 4;
+                x += 1;
+            }
+            y += 1;
+        }
+        off = off + TVF_CHUNK_HEADER_SIZE + plen;
+        f += 1;
+    }
+    let abase : usize = off;
+    let alen : usize = v0_pcm_chunk_len(rate as usize, ch);
+    let nsamp : usize = (rate as usize) * (ch as usize);
+    var s : u32 = 0;
+    while s < secs {
+        v0_chunk_header_write(out, off, TVF_CHUNK_AUDIO_FRAME, ENCODE_TRACK_AUDIO, alen as u32);
+        var p : usize = off + TVF_CHUNK_HEADER_SIZE;
+        let basei : usize = (s as usize) * nsamp;
+        var k : usize = 0;
+        while k < nsamp {
+            put_u16(out, p, v0_audio_sample(basei + k, rate));
+            p = p + 2;
+            k += 1;
+        }
+        off = off + TVF_CHUNK_HEADER_SIZE + alen;
+        s += 1;
+    }
+    let slen : usize = (frames as usize + secs as usize) * TVF_SEEK_ENTRY_SIZE;
+    v0_chunk_header_write(out, off, TVF_CHUNK_SEEK, 0, slen as u32);
+    var ep : usize = off + TVF_CHUNK_HEADER_SIZE;
+    let tps : u64 = v0_ticks_for_pcm(rate as usize, rate, ENCODE_TB_NUM, ENCODE_TB_DEN);
+    var vf : u32 = 0;
+    var sa : u32 = 0;
+    var left : usize = (frames as usize) + (secs as usize);
+    while left > 0 {
+        var is_v : bool = false;
+        if sa >= secs {
+            is_v = true;
+        } else {
+            if vf < frames {
+                if (vf as u64) <= ((sa as u64) * tps) {
+                    is_v = true;
+                }
+            }
+        }
+        if is_v {
+            let coff : u64 = (vbase + (vf as usize) * (TVF_CHUNK_HEADER_SIZE + plen)) as u64;
+            v0_seek_entry_write(out, ep, ENCODE_TRACK_VIDEO, coff, vf as u64);
+            vf += 1;
+        } else {
+            let aoff : u64 = (abase + (sa as usize) * (TVF_CHUNK_HEADER_SIZE + alen)) as u64;
+            v0_seek_entry_write(out, ep, ENCODE_TRACK_AUDIO, aoff, (sa as u64) * tps);
+            sa += 1;
+        }
+        ep = ep + TVF_SEEK_ENTRY_SIZE;
+        left -= 1;
+    }
+    off = off + TVF_CHUNK_HEADER_SIZE + slen;
+    v0_chunk_header_write(out, off, TVF_CHUNK_END, 0, 0);
+    return TVF_OK;
+}
+
+; ==== tests ====
+
+test encode_size_is_exact {
+    let mini : u64 = v0_encode_size(2, 2, 4, 240, 1, 2);
+    assert mini == 1346;
+    let real : u64 = v0_encode_size(320, 180, 150, 8000, 1, 5);
+    assert real == 34645686;
+}
+
+test frame_pixel_channels_background {
+    let px : u32 = v0_frame_pixel(9, 9, 0, 320, 180);
+    assert (px & 255) == 16;
+    assert ((px >> 8) & 255) == 16;
+    assert ((px >> 16) & 255) == 24;
+    assert ((px >> 24) & 255) == 255;
+}
+
+test object_moves_and_has_alpha {
+    let a : u32 = v0_frame_pixel(0, 90, 0, 320, 180);
+    assert ((a >> 24) & 255) == 128;
+    assert (a & 255) == 255;
+    let b : u32 = v0_frame_pixel(20, 90, 10, 320, 180);
+    assert ((b >> 8) & 255) == 60;
+    let c : u32 = v0_frame_pixel(0, 90, 10, 320, 180);
+    assert ((c >> 24) & 255) == 255;
+    assert (c & 255) == 16;
+    let d : u32 = v0_frame_pixel(8, 90, 0, 320, 180);
+    assert ((d >> 24) & 255) == 255;
+    let e : u32 = v0_frame_pixel(7, 90, 0, 320, 180);
+    assert ((e >> 24) & 255) == 128;
+}
+
+test text_glyphs_render {
+    let t1 : u32 = v0_frame_pixel(4, 2, 0, 320, 180);
+    assert ((t1 >> 24) & 255) == 255;
+    assert (t1 & 255) == 255;
+    let t2 : u32 = v0_frame_pixel(5, 3, 0, 320, 180);
+    assert ((t2 >> 24) & 255) == 255;
+    let t3 : u32 = v0_frame_pixel(4, 3, 0, 320, 180);
+    assert ((t3 >> 24) & 255) == 255;
+    assert (t3 & 255) == 16;
+    let g2 : u32 = v0_frame_pixel(8, 2, 0, 320, 180);
+    assert ((g2 >> 24) & 255) == 255;
+    let g3 : u32 = v0_frame_pixel(10, 3, 0, 320, 180);
+    assert ((g3 >> 24) & 255) == 255;
+    let g4 : u32 = v0_frame_pixel(13, 4, 0, 320, 180);
+    assert ((g4 >> 24) & 255) == 255;
+    let g5 : u32 = v0_frame_pixel(12, 3, 0, 320, 180);
+    assert ((g5 >> 24) & 255) == 255;
+}
+
+test text_overrides_object {
+    let a : u32 = v0_frame_pixel(5, 4, 0, 32, 8);
+    assert ((a >> 24) & 255) == 255;
+    assert (a & 255) == 255;
+    let b : u32 = v0_frame_pixel(0, 4, 0, 32, 8);
+    assert ((b >> 24) & 255) == 128;
+    assert (b & 255) == 255;
+}
+
+test audio_marker_window {
+    assert v0_audio_sample(479, 240) == 0;
+    assert v0_audio_sample(480, 240) == 3000;
+    assert v0_audio_sample(481, 240) == 3000;
+    assert v0_audio_sample(482, 240) == 62536;
+    assert v0_audio_sample(487, 240) == 62536;
+    assert v0_audio_sample(488, 240) == 0;
+    assert v0_audio_sample(0, 240) == 0;
+}
+
+test encode_clip_walks_and_validates {
+    var out : [1346]u8 = [0; 1346];
+    let rc : u8 = v0_encode_clip(&out, 2, 2, 4, 240, 1, 2);
+    assert rc == TVF_OK;
+    assert v0_validate_chunks(&out) == TVF_OK;
+    assert v0_validate_seek_index(&out, 1210, 120) == TVF_OK;
+}
+
+test scene_and_header_fields {
+    var out : [2048]u8 = [0; 2048];
+    let rc : u8 = v0_encode_clip(&out, 2, 2, 4, 240, 1, 2);
+    assert rc == TVF_OK;
+    assert get_u32(&out, 70) == 4;
+    assert get_u32(&out, 8) == 1;
+    assert get_u32(&out, 12) == 30;
+    assert get_u16(&out, 16) == 2;
+}
+
+test seek_entries_cover_both_tracks {
+    var out : [2048]u8 = [0; 2048];
+    let rc : u8 = v0_encode_clip(&out, 2, 2, 4, 240, 1, 2);
+    assert rc == TVF_OK;
+    assert get_u32(&out, 1210) == 1;
+    assert get_u64(&out, 1214) == 74;
+    assert get_u64(&out, 1222) == 0;
+    assert get_u32(&out, 1230) == 2;
+    assert get_u64(&out, 1234) == 202;
+    assert get_u64(&out, 1242) == 0;
+    assert get_u32(&out, 1290) == 1;
+    assert get_u64(&out, 1294) == 170;
+    assert get_u64(&out, 1302) == 3;
+    assert get_u32(&out, 1310) == 2;
+    assert get_u64(&out, 1314) == 698;
+    assert get_u64(&out, 1322) == 30;
+}
+
+test video_frame_bytes_match_pixel_fn {
+    var out : [2048]u8 = [0; 2048];
+    let rc : u8 = v0_encode_clip(&out, 2, 2, 4, 240, 1, 2);
+    assert rc == TVF_OK;
+    assert out[98] == 255;
+    assert out[99] == 60;
+    assert out[100] == 0;
+    assert out[101] == 128;
+    assert out[194] == 16;
+    assert out[195] == 16;
+    assert out[196] == 24;
+    assert out[197] == 255;
+}
+
+test audio_payload_carries_marker {
+    var out : [2048]u8 = [0; 2048];
+    let rc : u8 = v0_encode_clip(&out, 2, 2, 4, 240, 1, 3);
+    assert rc == TVF_OK;
+    assert out[218] == 0;
+    assert out[219] == 0;
+    assert out[1176] == 0;
+    assert out[1177] == 0;
+    assert out[1210] == 184;
+    assert out[1211] == 11;
+    assert out[1212] == 184;
+    assert out[1213] == 11;
+    assert out[1214] == 72;
+    assert out[1215] == 244;
+    assert out[1222] == 72;
+    assert out[1223] == 244;
+    assert out[1226] == 0;
+    assert out[1227] == 0;
+}
+
+test encode_twice_is_byte_identical {
+    var a : [2048]u8 = [0; 2048];
+    var b : [2048]u8 = [0; 2048];
+    let ra : u8 = v0_encode_clip(&a, 2, 2, 4, 240, 1, 2);
+    let rb : u8 = v0_encode_clip(&b, 2, 2, 4, 240, 1, 2);
+    assert ra == TVF_OK;
+    assert rb == TVF_OK;
+    var diffs : u32 = 0;
+    var i : usize = 0;
+    while i < 1346 {
+        if a[i] != b[i] { diffs += 1; }
+        i += 1;
+    }
+    assert diffs == 0;
+}
+
+test encode_gates_reject_bad_params {
+    var small : [64]u8 = [0; 64];
+    assert v0_encode_clip(&small, 2, 2, 4, 240, 1, 2) == TVF_ERR_SHORT;
+    assert v0_encode_clip(&small, 5000, 5000, 1, 240, 1, 1) == TVF_ERR_TOO_BIG;
+    assert v0_encode_clip(&small, 2, 2, 53000, 240, 1, 0) == TVF_ERR_TOO_BIG;
+}
+
+test pcm_helpers_agree_with_audio_seek {
+    assert v0_pcm_chunk_len(8000, 1) == 16000;
+    assert v0_pcm_frame_count(16000, 1) == 8000;
+    assert v0_ticks_exact(240, 240, 1, 30);
+    assert v0_ticks_for_pcm(8000, 8000, 1, 30) == 30;
+}

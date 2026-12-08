@@ -3,6 +3,38 @@ import type { PostMeta } from './types'
 /** Индекс блога: список и метаданные без тяжёлых тел публикаций. */
 export const postsIndex: PostMeta[] = [
   {
+    slug: "agent-ops-postmortem-2026-12-06",
+    title: "Three root causes in one day: a postmortem of an agent fleet",
+    summary: "[measurable] On 6 December 2026 three independent root causes were found and fixed in the Trinity S³AI agent fleet, each fixable by one config line: (1) chat queue jam cleared by re-pointing automations to fresh sessions, (2) compaction deaths stopped by raising the output token limit from 8192 to 32768, (3) provider key break resolved by re-pointing to a key-free ladder. All numbers come from logs and the run registry; every figure is reproducible by command.",
+    date: "2026-12-06",
+    readingMinutes: 8,
+    tags: ["t27", "agent-ops", "postmortem"],
+    receipts: [
+      { label: "Agent-ops postmortem, 6 December 2026", href: "https://t27.ai/blog/agent-ops-postmortem-2026-12-06" },
+      { label: "Run registry: orca automations list and bug-investigation memory", href: "https://github.com/gHashTag/vasilev-dv/memory" },
+      { label: "t27#8817: godmode queue jam investigation", href: "https://github.com/gHashTag/t27/issues/8817" },
+      { label: "t27#8818: compaction spiral investigation", href: "https://github.com/gHashTag/t27/issues/8818" },
+      { label: "t27#8819: provider key investigation", href: "https://github.com/gHashTag/t27/issues/8819" },
+    ],
+    openQuestions: [
+      "Can the hourly sweep continue to fire indefinitely, or will it need a stop condition?",
+      "Are sibling rungs of the compaction ladder still at 8192 — does the owner need to raise those too?",
+      "Can the old GODMODE chat dead session and backlog be deleted by the owner in the UI?",
+      "Are the NVIDIA and OpenCode Zen keys still 401 — should a key issuance be scheduled?",
+    ],
+    published: true,
+    ru: {
+      title: "Три корневые причины за один день: постмортем по флоту агентов",
+      summary: "[измерено] 6 декабря 2026 года три независимые корневые причины были найдены и исправлены в Trinity S³AI агентном флоте, каждая фиксируется одной строкой конфига: (1) чат-очередь очищена переключением автоматизаций на свежие сессии, (2) смерти от компакции остановлены повышением лимита токенов вывода с 8192 до 32768, (3) сломанный ключ провайдера решен переключением на ключ-фリー лестницу. Все числа взяты из логов и реестра запусков; каждый figure воспроизведен командой.",
+      openQuestions: [
+        "Может ли hourly sweep продолжать стрелять бесконечно, или ему нужно условие остановки?",
+        "Есть ли оставшиеся рёбра лестницы компакции на 8192 — нужно ли владельцу их тоже повышать?",
+        "Может ли старый dead session и бэклог GODMODE удалить владелец в интерфейсе?",
+        "Все ещё ли NVIDIA и OpenCode Zen ключи возвращают 401 — стоит ли назначить издание ключей?",
+      ],
+    },
+  },
+  {
     slug: "golden-ruler-a-calibration-ruler-for-numeric-formats",
     title: "Golden Ruler: a calibration ruler for numeric formats",
     summary: "[software vectors, not hardware measurements; the ml_dtypes cross-validation is as reported in the paper] Golden Ruler (arXiv:2606.09686) is a catalogue of 109 numeric formats in 13 clusters and six bit-exact conformance packs: GF16, MXFP4 element, BF16, FP8 E4M3, FP8 E5M2 and E8M0 block scale. Each pack is a self-contained JSON document with a SHA-256 fingerprint, a single row schema and an anchor vector that encodes 3.0 through the identity phi^2 + 1/phi^2 = 3 as a cross-pack sanity check. The ml_dtypes 0.5.4 cross-validation as reported in the paper covers element-level rounding of the float formats; the block-scale formats were checked separately, their divergences documented as permitted interpretation gaps, not hidden.",

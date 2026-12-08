@@ -1,5 +1,6 @@
 import { body as body_the_queen_and_the_hive_a_course_on_how_the_project_builds_itself, ruBody as ruBody_the_queen_and_the_hive_a_course_on_how_the_project_builds_itself } from './bodies/the-queen-and-the-hive-a-course-on-how-the-project-builds-itself'
 import { body as body_a_wasm_interpreter_ran_on_the_board, ruBody as ruBody_a_wasm_interpreter_ran_on_the_board } from './bodies/a-wasm-interpreter-ran-on-the-board'
+import { body as body_agent_ops_postmortem_2026_12_06, ruBody as ruBody_agent_ops_postmortem_2026_12_06 } from './bodies/agent-ops-postmortem-2026-12-06'
 import { body as body_neural_networks_in_t27_a_widget_per_lesson, ruBody as ruBody_neural_networks_in_t27_a_widget_per_lesson } from './bodies/neural-networks-in-t27-a-widget-per-lesson'
 import { body as body_arithmetic_and_dsp_a_widget_per_lesson, ruBody as ruBody_arithmetic_and_dsp_a_widget_per_lesson } from './bodies/arithmetic-and-dsp-a-widget-per-lesson'
 import { body as body_the_ternary_machine_course, ruBody as ruBody_the_ternary_machine_course } from './bodies/the-ternary-machine-course'
@@ -125,6 +126,7 @@ import { body as body_vibecoding_lesson_texts_fill_chat_budget, ruBody as ruBody
 const bodies: Record<string, PostBody> = {
   'one-spec-five-targets-the-t27-backend-shootout': { body: body_one_spec_five_targets_the_t27_backend_shootout, ruBody: ruBody_one_spec_five_targets_the_t27_backend_shootout },
   'a-wasm-interpreter-ran-on-the-board': { body: body_a_wasm_interpreter_ran_on_the_board, ruBody: ruBody_a_wasm_interpreter_ran_on_the_board },
+  'agent-ops-postmortem-2026-12-06': { body: body_agent_ops_postmortem_2026_12_06, ruBody: ruBody_agent_ops_postmortem_2026_12_06 },
   'a-3-mb-compiler-spec-to-aarch64-in-5-ms': { body: body_a_3_mb_compiler_spec_to_aarch64_in_5_ms, ruBody: ruBody_a_3_mb_compiler_spec_to_aarch64_in_5_ms },
   'actors-beat-the-loop-on-recovery-not-everywhere': { body: body_actors_beat_the_loop_on_recovery_not_everywhere, ruBody: ruBody_actors_beat_the_loop_on_recovery_not_everywhere },
   'from-a-minute-to-a-second': { body: body_from_a_minute_to_a_second, ruBody: ruBody_from_a_minute_to_a_second },
