@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { LADDER } from '../lib/courseLadder.generated'
 import * as G from '../lib/courseChat.gen'
+import { EV, loadSnap, step } from '../lib/ecsmHudApp'
 
 // The helper chat beside a course (trinity#1813). The words, the numbers, the limits and the
 // styles are specs/chat/course-chat.t27, through src/lib/courseChat.gen.ts; the branching below
@@ -351,6 +352,7 @@ export default function CourseChat(p: Props) {
       if (href.startsWith('#v-')) {
         const id = href.slice(3)
         if (courses.includes(id)) {
+          step(loadSnap(), EV.SELECT_COURSE, { course: id })
           window.setTimeout(syncFromParent, 0)
           return
         }
@@ -361,6 +363,7 @@ export default function CourseChat(p: Props) {
       const course = readParentCourseId(parent) || liveRef.current.course
       const zr = a.closest('.zr')
       const label = zr?.getAttribute('aria-label') || liveRef.current.courseLabel || course
+      step(loadSnap(), EV.SELECT_LESSON, { course, lessonNo: n })
       applyCtx({
         course,
         lessonNo: n,
@@ -411,6 +414,8 @@ export default function CourseChat(p: Props) {
 
   if (!allowed) return null
   const closeChat = () => {
+    // ECSM: close_chat is the only legal way to dismiss the drawer (hud_app.ecsm.t27).
+    step(loadSnap(), EV.CLOSE_CHAT)
     if (emb && closeHostDrawer()) return
     setOpen(false)
   }

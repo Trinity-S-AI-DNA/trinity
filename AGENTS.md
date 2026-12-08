@@ -1,5 +1,15 @@
 # AGENTS.md — Trinity 27-Agent Alphabet
 
+## ECSM core (menu and app state)
+
+Site shell transitions (course / lesson / chat) are an **ECSM**, not HUD layout hacks.
+
+- **Method + core repo:** [Trinity-S-AI-DNA/t27-ecsm-core](https://github.com/Trinity-S-AI-DNA/t27-ecsm-core)
+- **Website machine:** `apps/website/specs/site/hud_app.ecsm.t27`
+- **Browser host:** `apps/website/src/lib/ecsmHudApp.ts`
+- **Map:** `apps/website/specs/ecsm/README.md`
+- HUD **layout** stays frozen (`landing_ru.t27` + skill `hud-shell-frozen`); ECSM owns **state** only.
+
 ## Mandatory work report → blog (all PRs)
 
 Before requesting review or claiming completion, every agent MUST add the

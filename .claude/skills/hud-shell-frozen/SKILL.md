@@ -27,6 +27,7 @@ Companion Cursor rule (always on): `.cursor/rules/hud-shell-frozen.mdc`.
 - **NEVER restructure** the HUD shell (grid, rail positions) without explicit owner order
 - **NEVER remove or hide** courses «to simplify» or for mobile by deleting entries — mobile = CSS overflow/scroll, not fewer courses
 - New features = **separate components**, not landing HTML surgery
+- **Menu / app state** = ECSM (`specs/site/hud_app.ecsm.t27` + `src/lib/ecsmHudApp.ts`); method from [t27-ecsm-core](https://github.com/Trinity-S-AI-DNA/t27-ecsm-core) — never encode navigation law as HUD grid CSS
 - XYZ chip + chat host wiring are sacred
 - Before editing `landing_ru.t27` / public ru|en index HUD markup: diff course-count vs main; refuse if count drops
 
@@ -36,7 +37,7 @@ Companion Cursor rule (always on): `.cursor/rules/hud-shell-frozen.mdc`.
 |------|--------|-----------|
 | Top | Y `.rail` | All section tabs |
 | Left | X `.x` / `#s-lessons` | **All `N_LESSONS` courses** (`#v-t27-basics` … 12th), `grid-area:2/1/3/2` |
-| Right | `.side` | **ЧАТ control first** + social/stats; drawer `.chat` at `grid-area:2/3/3/4` (opens beside panel, opener stays on the RIGHT — never move ЧАТ to the left rail) |
+| Right | `.side` | **ЧАТ control first** + social/stats; drawer `.chat` at `grid-area:2/3/3/4` (opens beside panel, opener stays on the RIGHT — never move ЧАТ to the left rail). **NEVER** change `.chat` to `grid-area:2/1` on phone — that opens chat over the left course rail. Phone = same column + `width:calc(100vw - 2 * var(--tile) - 14px)` and hide `.panel` while open (origin/main). |
 | Bottom | Z `.zr` | Full lesson rail for the open course |
 | Center | `.panel` | Widget host `2/2/3/3` |
 
