@@ -10,10 +10,22 @@ import * as G from '../lib/courseChat.gen'
 // shows offline it probes again every CHAT_PROBE_RETRY_MS.
 // The reader's message is never dropped (trinity#1824): the box and Send work in every state, and
 // send_plan decides what follows the reader's line (send, probe once more, a note, the turn cap).
+// HUD embed (owner 2026-12-08): parent hash + Z-rail drive live course/lesson into the chip AND
+// into every assistant request (title/lessonText/course). Chip alone is not enough.
 
 type Line = { who: 'you' | 'bot' | 'off'; text: string }
-type Props = { course: string; lesson?: string; title?: string; ckey?: string; goal?: string; lessonText?: string; embed?: boolean }
+type Props = { course: string; lesson?: string; lessonNo?: number; title?: string; ckey?: string; goal?: string; lessonText?: string; embed?: boolean }
 type Reply = { reached: boolean; timedOut: boolean; status: number; answer: string }
+type LiveCtx = {
+  course: string
+  lesson: string
+  lessonNo: number
+  title: string
+  goal: string
+  lessonText: string
+  courseLabel: string
+  hash: string
+}
 
 const offlineText = (r: number) =>
   r === G.REASON_LIMIT ? G.CHAT_OFFLINE_LIMIT : r === G.REASON_BUSY ? G.CHAT_OFFLINE_BUSY : r === G.REASON_BAD_REQUEST ? G.CHAT_OFFLINE_BAD : G.CHAT_OFFLINE
@@ -26,7 +38,56 @@ const turnReason = (turn: number) => (turn >= G.CHAT_TURNS_MAX ? G.REASON_LIMIT 
 const sendPlan = (len: number, up: boolean, flight: boolean, turn: number) =>
   len < 1 || len > G.CHAT_MSG_MAX ? G.ACT_IGNORE : turnReason(turn) !== G.REASON_NONE ? G.ACT_LIMIT : flight ? G.ACT_WAIT : !up ? G.ACT_REPROBE : G.ACT_SEND
 
-async function call(p: Props, extra: Record<string, unknown>): Promise<Reply> {
+const courses = G.CHAT_COURSES as readonly string[]
+const ctxY = (course: string) => {
+  const i = courses.indexOf(course)
+  return i >= 0 ? i + 1 : 0
+}
+const ctxText = (course: string, n: number) => {
+  const y = ctxY(course)
+  if (!y || n < 1 || n > G.CHAT_CTX_LESSONS_MAX) return ''
+  const x = Math.floor((n - 1) / G.CHAT_CTX_PER_MODULE) + 1
+  const z = ((n - 1) % G.CHAT_CTX_PER_MODULE) + 1
+  return `Y${y} X${x} Z${z}`
+}
+
+const promptTitle = (ctx: LiveCtx) => {
+  const chip = ctxText(ctx.course, ctx.lessonNo)
+  const label = ctx.courseLabel || ctx.course
+  const lesson = ctx.title || ctx.lesson || (ctx.lessonNo > 0 ? `lesson ${ctx.lessonNo}` : '')
+  const raw = [chip, label, lesson ? `L${String(ctx.lessonNo).padStart(2, '0')} ${lesson}` : '']
+    .filter(Boolean)
+    .join(' · ')
+  return raw.slice(0, G.CHAT_TITLE_MAX)
+}
+
+const promptBody = (ctx: LiveCtx) => {
+  const parts = [
+    ctx.courseLabel && `Course: ${ctx.courseLabel}`,
+    ctx.course && `Course id: ${ctx.course}`,
+    ctx.lessonNo > 0 && `Lesson number: ${ctx.lessonNo}`,
+    ctxText(ctx.course, ctx.lessonNo) && `Coordinates: ${ctxText(ctx.course, ctx.lessonNo)}`,
+    ctx.title && `Lesson title: ${ctx.title}`,
+    ctx.goal && `Goal: ${ctx.goal}`,
+    ctx.hash && `Page hash: ${ctx.hash}`,
+    ctx.lessonText,
+  ].filter(Boolean)
+  return parts.join('\n').slice(0, G.CHAT_BODY_MAX)
+}
+
+function payloadFrom(ctx: LiveCtx, ckey: string | undefined, extra: Record<string, unknown>) {
+  return {
+    course: ctx.course,
+    lesson: ctx.lesson || (ctx.lessonNo > 0 ? String(ctx.lessonNo) : ''),
+    title: promptTitle(ctx),
+    goal: (ctx.goal || ctx.courseLabel || '').slice(0, 300),
+    lessonText: promptBody(ctx),
+    key: ckey,
+    ...extra,
+  }
+}
+
+async function call(ctx: LiveCtx, ckey: string | undefined, extra: Record<string, unknown>): Promise<Reply> {
   const ctl = new AbortController()
   let timedOut = false
   const timer = setTimeout(() => { timedOut = true; ctl.abort() }, G.CHAT_TIMEOUT_MS)
@@ -35,7 +96,7 @@ async function call(p: Props, extra: Record<string, unknown>): Promise<Reply> {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       signal: ctl.signal,
-      body: JSON.stringify({ course: p.course, lesson: p.lesson ?? '', title: (p.title ?? '').slice(0, G.CHAT_TITLE_MAX), goal: (p.goal ?? '').slice(0, 300), lessonText: (p.lessonText ?? '').slice(0, G.CHAT_BODY_MAX), key: p.ckey, ...extra }),
+      body: JSON.stringify(payloadFrom(ctx, ckey, extra)),
     })
     const body = r.status === 200 ? await r.json().catch(() => null) : null
     const answer = typeof body?.answer === 'string' ? body.answer.slice(0, G.CHAT_ANSWER_MAX) : ''
@@ -48,7 +109,7 @@ async function call(p: Props, extra: Record<string, unknown>): Promise<Reply> {
 }
 
 // Message calls stream NDJSON: {"delta":"tok"}\n lines then {"ok":true}\n or {"ok":false,...}\n
-async function callStream(p: Props, extra: Record<string, unknown>, onDelta: (token: string) => void): Promise<Reply> {
+async function callStream(ctx: LiveCtx, ckey: string | undefined, extra: Record<string, unknown>, onDelta: (token: string) => void): Promise<Reply> {
   const ctl = new AbortController()
   let timedOut = false
   const timer = setTimeout(() => { timedOut = true; ctl.abort() }, G.CHAT_TIMEOUT_MS)
@@ -57,7 +118,7 @@ async function callStream(p: Props, extra: Record<string, unknown>, onDelta: (to
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       signal: ctl.signal,
-      body: JSON.stringify({ course: p.course, lesson: p.lesson ?? '', title: (p.title ?? '').slice(0, G.CHAT_TITLE_MAX), goal: (p.goal ?? '').slice(0, 300), lessonText: (p.lessonText ?? '').slice(0, G.CHAT_BODY_MAX), key: p.ckey, ...extra }),
+      body: JSON.stringify(payloadFrom(ctx, ckey, extra)),
     })
     if (r.status !== 200) return { reached: true, timedOut, status: r.status, answer: '' }
     const reader = r.body?.getReader()
@@ -99,12 +160,80 @@ async function callStream(p: Props, extra: Record<string, unknown>, onDelta: (to
   }
 }
 
+function readParentCourseId(parent: Window): string {
+  try {
+    const h = parent.location.hash || ''
+    const m = h.match(/^#v-([a-z0-9-]+)/i)
+    if (m && courses.includes(m[1])) return m[1]
+    const on = parent.document.querySelector('.x a[href^="#v-"].on, .x a[href^="#v-"][aria-current="true"]') as HTMLAnchorElement | null
+    if (on) {
+      const id = (on.getAttribute('href') || '').replace(/^#v-/, '')
+      if (courses.includes(id)) return id
+    }
+  } catch { /* cross-origin */ }
+  return ''
+}
+
+// HUD drawer (landing_ru): host listens for G.CHAT_MSG_CLOSE and unchecks #chatbox; same-origin may also uncheck directly.
+function closeHostDrawer(): boolean {
+  if (window.parent === window) return false
+  const msg = { type: G.CHAT_MSG_CLOSE }
+  try {
+    window.parent.postMessage(msg, window.parent.location.origin)
+  } catch {
+    try { window.parent.postMessage(msg, '*') } catch { /* ignore */ }
+  }
+  try {
+    const doc = window.parent.document
+    const box = doc.getElementById('chatbox') as HTMLInputElement | null
+    if (box?.checked) {
+      box.checked = false
+      return true
+    }
+    const shut = doc.querySelector('label.chat-shut') as HTMLElement | null
+    if (shut) {
+      shut.click()
+      return true
+    }
+  } catch { /* host script handles postMessage */ }
+  return true
+}
+
+function lessonFromAnchor(a: Element): { n: number; title: string } {
+  const key = a.querySelector('.key')?.textContent?.trim() ?? ''
+  const n = Number.parseInt(key, 10)
+  const title = a.querySelector('span')?.getAttribute('title') || a.querySelector('span')?.textContent?.trim() || key
+  return { n: n > 0 && n <= G.CHAT_CTX_LESSONS_MAX ? n : 0, title }
+}
+
+function readParentLesson(parent: Window, course: string): { n: number; title: string; label: string; hash: string } {
+  const empty = { n: 0, title: '', label: '', hash: '' }
+  try {
+    const hash = parent.location.hash || ''
+    const zr = parent.document.getElementById(`z-${course}`)
+    const label = zr?.getAttribute('aria-label') || course
+    if (!zr) return { ...empty, label, hash }
+    const active = zr.querySelector('a.on, a[aria-current="true"], a[aria-selected="true"]') as Element | null
+    const first = zr.querySelector('a') as Element | null
+    const pick = active || first
+    if (!pick) return { ...empty, label, hash }
+    const { n, title } = lessonFromAnchor(pick)
+    return { n, title, label, hash }
+  } catch {
+    return empty
+  }
+}
+
 export default function CourseChat(p: Props) {
   // Embed (trinity#1919): the frame route renders only the panel, open, so the
   // sheet starts open and the floating bubble and the close cross stay hidden
   // (a closed embed is an empty frame); the input takes focus on mount.
   const emb = p.embed === true
-  const [open, setOpen] = useState(emb)
+  // Persist open state across lesson navigations (trinity#1959): the embed always starts open; otherwise the reader's last choice comes back.
+  const [open, setOpen] = useState(() => {
+    if (emb) return true
+    try { return localStorage.getItem('course-chat-open') === '1' } catch { return false }
+  })
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [lines, setLines] = useState<Line[]>([])
@@ -115,10 +244,125 @@ export default function CourseChat(p: Props) {
   const [streamingText, setStreamingText] = useState<string | null>(null)
   const flight = useRef(false)
   const box = useRef<HTMLTextAreaElement | null>(null)
-  const allowed = (G.CHAT_COURSES as readonly string[]).includes(p.course)
+  const initCourse = courses.includes(p.course) ? p.course : courses[0]
+  const [liveCourse, setLiveCourse] = useState(initCourse)
+  const [liveLessonNo, setLiveLessonNo] = useState(() => p.lessonNo && p.lessonNo > 0 ? p.lessonNo : emb ? 1 : 0)
+  const [liveLesson, setLiveLesson] = useState(p.lesson ?? '')
+  const [liveTitle, setLiveTitle] = useState(p.title ?? '')
+  const [liveGoal, setLiveGoal] = useState(p.goal ?? '')
+  const [liveLessonText, setLiveLessonText] = useState(p.lessonText ?? '')
+  const [courseLabel, setCourseLabel] = useState(p.goal || p.course)
+  const [pageHash, setPageHash] = useState('')
+  const liveRef = useRef<LiveCtx>({
+    course: initCourse,
+    lesson: p.lesson ?? '',
+    lessonNo: p.lessonNo && p.lessonNo > 0 ? p.lessonNo : emb ? 1 : 0,
+    title: p.title ?? '',
+    goal: p.goal ?? '',
+    lessonText: p.lessonText ?? '',
+    courseLabel: p.goal || p.course,
+    hash: '',
+  })
+  const allowed = courses.includes(liveCourse)
+  const ctx = ctxText(liveCourse, liveLessonNo)
+
+  const applyCtx = (next: Partial<LiveCtx>) => {
+    const merged: LiveCtx = { ...liveRef.current, ...next }
+    liveRef.current = merged
+    setLiveCourse(merged.course)
+    setLiveLesson(merged.lesson)
+    setLiveLessonNo(merged.lessonNo)
+    setLiveTitle(merged.title)
+    setLiveGoal(merged.goal)
+    setLiveLessonText(merged.lessonText)
+    setCourseLabel(merged.courseLabel)
+    setPageHash(merged.hash)
+    if (emb) {
+      try {
+        const q = new URLSearchParams()
+        q.set('course', merged.course)
+        if (merged.lessonNo > 0) q.set('lessonNo', String(merged.lessonNo))
+        if (merged.lesson) q.set('lesson', merged.lesson)
+        if (merged.title) q.set('title', merged.title.slice(0, G.CHAT_TITLE_MAX))
+        window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#/course-chat?${q.toString()}`)
+      } catch { /* ignore */ }
+    }
+  }
 
   useEffect(() => {
     if (emb) box.current?.focus()
+  }, [emb])
+
+  useEffect(() => {
+    if (!emb) {
+      applyCtx({
+        course: courses.includes(p.course) ? p.course : liveRef.current.course,
+        lesson: p.lesson ?? '',
+        lessonNo: p.lessonNo && p.lessonNo > 0 ? p.lessonNo : 0,
+        title: p.title ?? '',
+        goal: p.goal ?? '',
+        lessonText: p.lessonText ?? '',
+        courseLabel: p.goal || p.course,
+      })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [emb, p.course, p.lesson, p.lessonNo, p.title, p.goal, p.lessonText])
+
+  useEffect(() => {
+    if (!emb || window.parent === window) return
+    const parent = window.parent
+    const syncFromParent = () => {
+      const course = readParentCourseId(parent) || liveRef.current.course
+      const les = readParentLesson(parent, course)
+      applyCtx({
+        course,
+        lessonNo: les.n || liveRef.current.lessonNo || 1,
+        title: les.title || liveRef.current.title,
+        lesson: les.title || liveRef.current.lesson,
+        courseLabel: les.label || course,
+        goal: les.label || liveRef.current.goal,
+        hash: les.hash || parent.location.hash || '',
+      })
+    }
+    syncFromParent()
+    const onClick = (ev: Event) => {
+      const t = ev.target as Node | null
+      if (!t || t.nodeType !== 1) return
+      const el = t as Element
+      const a = el.closest('a')
+      if (!a || !parent.document.contains(a)) return
+      const href = a.getAttribute('href') || ''
+      if (href.startsWith('#v-')) {
+        const id = href.slice(3)
+        if (courses.includes(id)) {
+          window.setTimeout(syncFromParent, 0)
+          return
+        }
+      }
+      if (!a.closest('.zr')) return
+      const { n, title } = lessonFromAnchor(a)
+      if (!n) return
+      const course = readParentCourseId(parent) || liveRef.current.course
+      const zr = a.closest('.zr')
+      const label = zr?.getAttribute('aria-label') || liveRef.current.courseLabel || course
+      applyCtx({
+        course,
+        lessonNo: n,
+        title,
+        lesson: title,
+        courseLabel: label,
+        goal: label,
+        hash: parent.location.hash || '',
+      })
+    }
+    const onHash = () => syncFromParent()
+    parent.document.addEventListener('click', onClick, true)
+    parent.addEventListener('hashchange', onHash)
+    return () => {
+      parent.document.removeEventListener('click', onClick, true)
+      parent.removeEventListener('hashchange', onHash)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [emb])
 
   useEffect(() => {
@@ -134,7 +378,7 @@ export default function CourseChat(p: Props) {
     let dead = false
     let timer: ReturnType<typeof setTimeout> | undefined
     const run = async () => {
-      const reason = probeReason(await call(p, { probe: true }))
+      const reason = probeReason(await call(liveRef.current, p.ckey, { probe: true }))
       if (dead) return
       if (reason === G.REASON_NONE) { setWhy(G.REASON_NONE); setUp(true); return }
       setWhy(reason)
@@ -143,9 +387,17 @@ export default function CourseChat(p: Props) {
     void run()
     return () => { dead = true; if (timer) clearTimeout(timer) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [allowed, open, wide, up, p.course])
+  }, [allowed, open, wide, up, liveCourse])
+
+  useEffect(() => {
+    try { localStorage.setItem('course-chat-open', open ? '1' : '0') } catch { /* private mode */ }
+  }, [open])
 
   if (!allowed) return null
+  const closeChat = () => {
+    if (emb && closeHostDrawer()) return
+    setOpen(false)
+  }
   const capped = turnReason(sent) !== G.REASON_NONE
   const send = async () => {
     const message = text.trim()
@@ -156,8 +408,9 @@ export default function CourseChat(p: Props) {
     if (act === G.ACT_WAIT) { setLines((l) => [...l, { who: 'off', text: G.CHAT_WAIT_NOTE }]); return }
     if (act === G.ACT_LIMIT) return
     flight.current = true
+    const snap = { ...liveRef.current }
     if (act === G.ACT_REPROBE) {
-      const gone = probeReason(await call(p, { probe: true }))
+      const gone = probeReason(await call(snap, p.ckey, { probe: true }))
       if (gone !== G.REASON_NONE) {
         setWhy(gone)
         setLines((l) => [...l, { who: 'off', text: unansweredText(gone) }])
@@ -170,7 +423,7 @@ export default function CourseChat(p: Props) {
     setBusy(true)
     setSent(sent + 1)
     setStreamingText('')
-    const r = await callStream(p, { message, turn: sent }, (token) => {
+    const r = await callStream(snap, p.ckey, { message, turn: sent }, (token) => {
       setStreamingText((prev) => (prev ?? '') + token)
     })
     setStreamingText(null)
@@ -185,9 +438,12 @@ export default function CourseChat(p: Props) {
       <style>{G.CHAT_CSS + G.CHAT_CSS_SHEET + G.CHAT_CSS_MOTION + G.CHAT_CSS_GLASS}</style>
       <aside className={emb || open ? 'cc is-open' : 'cc'} aria-label={G.CHAT_TITLE}>
         <div className="cc-head">
-          <img className="cc-av" src={`${import.meta.env.BASE_URL}${G.CHAT_AVATAR}`} alt="" width={G.CHAT_HEAD_AVATAR_PX} height={G.CHAT_HEAD_AVATAR_PX} />
+          <button type="button" className="cc-av-btn" onClick={closeChat} aria-label={G.CHAT_CLOSE} title={G.CHAT_CLOSE}>
+            <img className="cc-av" src={`${import.meta.env.BASE_URL}${G.CHAT_AVATAR}`} alt="" width={G.CHAT_HEAD_AVATAR_PX} height={G.CHAT_HEAD_AVATAR_PX} />
+          </button>
           <h2 className="cc-title">{G.CHAT_TITLE}</h2>
-          {!emb && <button type="button" className="cc-x" onClick={() => setOpen(false)}>{G.CHAT_CLOSE}</button>}
+          {ctx && <span key={ctx} className="cc-ctx" title={liveTitle || liveLesson || courseLabel || pageHash}>{ctx}</span>}
+          {!emb && <button type="button" className="cc-x" onClick={closeChat}>{G.CHAT_CLOSE}</button>}
         </div>
         <p className="cc-hint">{G.CHAT_HINT}</p>
         <div className="cc-log" role="log" aria-live="polite">

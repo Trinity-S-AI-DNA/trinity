@@ -249,7 +249,7 @@ export function renderPage(f, g, { specSha, toolSha, cardSha, shared = [], ru = 
 <p><a href="./${esc(f.ID)}.t27" target="_blank" rel="noopener">${esc(g.TOOL_SOURCE_LINK)}</a> &middot; <a href="../../#/queen?tab=widgets" target="_top">${esc(g.TOOL_GALLERY_LINK)}</a></p>
 </footer>
 <script>window.T27_WIDGET=${inlineJson(words)}</script>${ru ? `
-<script>window.T27_WIDGET_RU=${inlineJson(ru)};if(/[?&]lang=ru\\b/.test(location.search)){Object.assign(window.T27_WIDGET,window.T27_WIDGET_RU);document.documentElement.lang='ru'}</script>` : ''}
+<script>window.T27_WIDGET_RU=${inlineJson(ru)};(function(){var r=/[?&]lang=ru\\b/.test(location.search);if(!r){try{r=/\\/ru(?:\\/|$)/.test(parent.location.pathname)}catch(e){}}if(r){Object.assign(window.T27_WIDGET,window.T27_WIDGET_RU);document.documentElement.lang='ru'}})()</script>` : ''}
 <script type="module" src="./tool.js?v=${toolSha.slice(0, 12)}"></script>
 </body>
 </html>
@@ -425,6 +425,23 @@ async function main() {
       return `  ${tok}: ${v};`
     }).join('\n') + '\n}\n'
     targets = [...targets, ['public/widgets/theme.css', header + blocks + '\n' + metricBlock]]
+  }
+  // Spec-tab host chrome (Lesson / Spec + play iframe sizes): specs/theme/lesson_shell.t27
+  {
+    const shellFile = 'specs/theme/lesson_shell.t27'
+    const shellConsts = Object.fromEntries(Object.entries(constsOf(analyze(readFileSync(join(SITE, shellFile), 'utf8')))).map(([k, v]) => [k, v.value]))
+    const fill = (s) => String(s ?? '')
+      .replaceAll('{narrow}', String(shellConsts.NARROW_MAX_PX))
+      .replaceAll('{touch}', String(shellConsts.TOUCH_TARGET_MIN_PX))
+      .replaceAll('{desk_vh}', String(shellConsts.PLAY_IFRAME_MIN_VH))
+      .replaceAll('{desk_max}', String(shellConsts.PLAY_IFRAME_MAX_PX))
+      .replaceAll('{desk_min}', String(shellConsts.PLAY_BODY_MIN_PX))
+      .replaceAll('{mob_vh}', String(shellConsts.PLAY_IFRAME_MOBILE_MIN_VH))
+      .replaceAll('{mob_min}', String(shellConsts.PLAY_IFRAME_MOBILE_MIN_PX))
+    if (!shellConsts.CSS_SHELL || !shellConsts.CSS_SHELL_MOBILE) problems.push(`${shellFile}: CSS_SHELL and CSS_SHELL_MOBILE are required`)
+    if (shellConsts.TOUCH_TARGET_MIN_PX < 36 || shellConsts.TOUCH_TARGET_MIN_PX > 40) problems.push(`${shellFile}: TOUCH_TARGET_MIN_PX must be 36..40`)
+    const shellHeader = `/* lesson-shell.css -- GENERATED from ${shellFile} by scripts/widget-pages-from-spec.mjs; do not edit. */\n`
+    targets = [...targets, ['public/widgets/lesson-shell.css', shellHeader + fill(shellConsts.CSS_SHELL) + '\n' + fill(shellConsts.CSS_SHELL_MOBILE) + '\n']]
   }
   // The index and flow extracts are deterministic scripts over the same pinned
   // compiler; run them here so the explorer's data is as fresh as the pages.

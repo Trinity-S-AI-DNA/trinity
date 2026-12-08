@@ -15,7 +15,7 @@ import { triIdentity } from './lib/triIdentity'
 import { installBotLinkCarry, reportArrival } from './lib/trafficArrival'
 import { COURSE_ROUTES } from './lib/courseRoutes.generated'
 import CourseChat from './components/CourseChat'
-import { CHAT_COURSES } from './lib/courseChat.gen'
+import { CHAT_COURSES, CHAT_CSS_EMBED } from './lib/courseChat.gen'
 
 // THE QUEEN MOVED to https://app.t27.ai/queen/, which now builds this same
 // bundle and serves the board on the app's own origin. #/queen here is the old
@@ -134,17 +134,16 @@ const RouteFallback = () => (
 // column. No state is needed to open: embed starts the sheet open and hides the
 // floating bubble and the close cross, and the input takes focus on mount. The
 // frame overrides the sheet and dock placement so the panel is the whole viewport.
-const CC_EMBED_CSS = '.cc-embed-frame{position:fixed;inset:0;background:#000}'
-  + '.cc-embed-frame .cc{position:absolute;inset:0;width:100%;max-width:none;height:100%;max-height:none;visibility:visible;pointer-events:auto;opacity:1;clip-path:none;border:0}'
-  + '.cc-embed-frame .cc-x,.cc-embed-frame .cc-open{display:none}'
-  + '.cc-embed-frame .cc-in:focus,.cc-embed-frame .cc-in:focus-visible{outline:2px solid #fff;outline-offset:2px}'
+// Matte glass HARD LOCK (owner 2026-12-08): CHAT_CSS_EMBED keeps iframe chrome
+// transparent; host .chat (landing_ru --glass/--blur) is the frost. Never paint
+// background:#000 on .cc-embed-frame — that made the opaque black wall.
 function CourseChatEmbed() {
   const [sp] = useSearchParams()
   const course = sp.get('course') ?? (CHAT_COURSES as readonly string[])[0]
   return (
     <div className="cc-embed-frame">
-      <style>{CC_EMBED_CSS}</style>
-      <CourseChat embed course={course} lesson={sp.get('lesson') ?? undefined} title={sp.get('title') ?? undefined} ckey={sp.get('ckey') ?? undefined} />
+      <style>{CHAT_CSS_EMBED}</style>
+      <CourseChat embed course={course} lesson={sp.get('lesson') ?? undefined} lessonNo={sp.get('lessonNo') ? Number(sp.get('lessonNo')) : undefined} title={sp.get('title') ?? undefined} ckey={sp.get('ckey') ?? undefined} />
     </div>
   )
 }
