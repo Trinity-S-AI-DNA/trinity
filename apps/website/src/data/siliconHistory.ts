@@ -237,7 +237,6 @@ export const EXCLUDED: Record<string, string> = {
   // tt-trinity-gamma's gf16_to_fp16 is byte-identical to tt-trinity-euler's now, so the corpus keeps one.
   'tt-trinity-gamma/specs/fpga/gf16_to_posit16.t27': 'a converter between two formats',
   'tt-trinity-gamma/specs/fpga/gf32_to_fp32.t27': 'a converter between two formats',
-  'tt-trinity-phi/specs/fpga/gf16_to_posit16.t27': 'a converter between two formats',
   // Vivado ports brought in by the 1737-spec catalog refresh (#1176).
   'specs/port/fpga/vivado/gf16_dot4.t27': 'a dot-product unit that consumes GF16, not a declaration of the format',
   'specs/port/fpga/vivado/gf16_matmul_top.t27': 'a board top (LED counter around gf16_dot4), not a declaration of the format',
@@ -255,6 +254,20 @@ export const EXCLUDED: Record<string, string> = {
   'specs/tri/t27b/conformance/scoped_gf16.t27': 'a t27b conformance file for the scoped type name gf16::GF16, not a declaration of the format',
   'dmitrii-f-t27/trinity-memory/specs/memory/gf16_ffn_board_evidence.t27': 'retained AX7203 captures of the GF16 FFN replayed offline (Memory #127), not a declaration of the format',
   'dmitrii-f-t27/trinity-memory/specs/memory/gf16_ffn_performance_evidence.t27': 'retained GF16 FFN performance captures replayed offline (Memory #127), not a declaration of the format',
+  // Brought in by the corpus sync of 2026-12 (2298c91a). Each header says what
+  // it is; none declares the format -- every one consumes or measures GF16.
+  'bootstrap/tests/fixtures/core_selfhost/refuse/e5_struct_named_gf16.t27': 'a selfhost refuse fixture whose name merely contains gf16, not a declaration of the format',
+  'specs/benchmarks/gf16_bfloat16_nmse_run.t27': 'a run record of the excluded gf16_bfloat16_nmse benchmark, not a declaration of the format',
+  'specs/port/fpga/vivado/gf16_add.t27': 'a GF16 adder that consumes the format, not a declaration of the format',
+  'specs/port/fpga/vivado/gf16_matmul4x4_top.t27': 'a board top around the excluded gf16_matmul4x4, not a declaration of the format',
+  'specs/port/fpga/vivado/gf16_mul.t27': 'a GF16 multiplier that consumes the format, not a declaration of the format',
+  'specs/port/trinity/fpga/gf16-pipelined/gf16_dot4_p.t27': 'a pipelined dot-product unit that consumes GF16, not a declaration of the format',
+  'specs/port/trinity/fpga/openxc7-synth/gf16_add.t27': 'an openXC7 synthesis port of the GF16 adder, not a declaration of the format',
+  'specs/port/trinity/fpga/openxc7-synth/gf16_add_top.t27': 'an openXC7 board top around the GF16 adder, not a declaration of the format',
+  'specs/port/trinity/fpga/openxc7-synth/gf16_adder.t27': 'an openXC7 GF16 adder that consumes the format, not a declaration of the format',
+  'specs/port/trinity/fpga/openxc7-synth/gf16_alu.t27': 'an openXC7 ALU that computes in GF16, not a declaration of the format',
+  'specs/t27f/reel_gf16_nmse.t27': 'a T27F reel widget over the excluded NMSE benchmark, not a declaration of the format',
+  'specs/widgets/gf16_calc.t27': 'a widget calculator over GF16 values, not a declaration of the format',
 }
 
 /**
