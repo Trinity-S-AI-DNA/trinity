@@ -8,6 +8,21 @@ function prefersReducedMotion() {
   catch (_) { return false }
 }
 
+// Living assistant: the approved portrait stays. A recorded clip of the owner's
+// voice (owner_voice_reel.t27) plays only when that file is already on disk.
+function postOwnerLipsync(which) {
+  const id = (window.T27_WIDGET && window.T27_WIDGET.ID) || ''
+  const src = id ? '/media/owner-lipsync/' + id + '/' + which + '.webm' : ''
+  const msg = { type: 'course-avatar-lipsync', lesson: id, tab: which, src: '', poster: '/ghashtag-avatar.jpg', reduced: prefersReducedMotion() }
+  const send = () => { try { parent.postMessage(msg, location.origin) } catch (_) {} }
+  if (msg.reduced || !src) { send(); return }
+  fetch(src, { method: 'HEAD' }).then((res) => {
+    const ct = res.headers.get('content-type') || ''
+    if (res.ok && ct.indexOf('text/html') < 0) msg.src = src
+    send()
+  }).catch(send)
+}
+
 function applyRu(W0) {
   if (!window.T27_WIDGET_RU) return W0
   let ru = /[?&]lang=ru\b/.test(location.search)
@@ -939,6 +954,7 @@ export function installLessonShell(Wraw) {
     }
     if (which === 'triptych') ensureTriptych()
     if (which === 'lesson' && lesson._t27LessonBegin) lesson._t27LessonBegin()
+    postOwnerLipsync(which)
   }
 
   if (tTrip) tTrip.addEventListener('click', () => select('triptych'))
