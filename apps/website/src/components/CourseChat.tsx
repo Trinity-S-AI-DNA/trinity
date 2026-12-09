@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { LADDER } from '../lib/courseLadder.generated'
 import * as G from '../lib/courseChat.gen'
 import { EV, loadSnap, step } from '../lib/ecsmHudApp'
+import { CourseChatComposer } from './CourseChatComposer'
 
 // The helper chat beside a course (trinity#1813). The words, the numbers, the limits and the
 // styles are specs/chat/course-chat.t27, through src/lib/courseChat.gen.ts; the branching below
@@ -497,10 +498,16 @@ export default function CourseChat(p: Props) {
           {!up && why > G.REASON_NONE && lines.length === 0 ? <p className="cc-m cc-off">{offlineText(why)}</p> : null}
           {capped ? <p className="cc-m cc-off">{t(G.CHAT_OFFLINE_TURN_LIMIT, G.CHAT_OFFLINE_TURN_LIMIT_RU)}</p> : null}
         </div>
-        <form className="cc-form" onSubmit={(e) => { e.preventDefault(); void send() }}>
-          <textarea ref={box} className="cc-in" value={text} maxLength={G.CHAT_MSG_MAX} placeholder={t(G.CHAT_PLACEHOLDER, G.CHAT_PLACEHOLDER_RU)} aria-label={t(G.CHAT_PLACEHOLDER, G.CHAT_PLACEHOLDER_RU)} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send() } }} />
-          <button type="submit" className="cc-go" disabled={text.trim().length < 1}>{t(G.CHAT_SEND, G.CHAT_SEND_RU)}</button>
-        </form>
+        <CourseChatComposer
+          text={text}
+          maxLength={G.CHAT_MSG_MAX}
+          placeholder={t(G.CHAT_PLACEHOLDER, G.CHAT_PLACEHOLDER_RU)}
+          label={t(G.CHAT_PLACEHOLDER, G.CHAT_PLACEHOLDER_RU)}
+          sendLabel={t(G.CHAT_SEND, G.CHAT_SEND_RU)}
+          box={box}
+          onText={setText}
+          onSubmit={() => { void send() }}
+        />
       </aside>
       {!emb && (
         <button type="button" className="cc-open" aria-label={t(G.CHAT_OPEN, G.CHAT_OPEN_RU)} onClick={() => setOpen(true)}>
