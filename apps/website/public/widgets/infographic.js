@@ -27,7 +27,7 @@
 // (HUD embeds omit the query today). This file holds no words of its own.
 // phi^2 + 1/phi^2 = 3 | TRINITY
 
-import { installLessonShell } from './lesson-shell.js'
+import { installLessonShell } from '/widgets/lesson-shell.js'
 
 const W0 = window.T27_WIDGET || {}
 if (window.T27_WIDGET_RU) {
@@ -252,7 +252,9 @@ function studio() {
   return stage
 }
 
-// Fill the Lesson panel owned by lesson-shell (Spec tab + play/embed stay in that component).
+// Triptych lives on its own first tab in lesson-shell.js when SAY_TRIPTYCH_SRC is set.
+
+// Fill the Lesson panel owned by lesson-shell (Triptych + Spec tabs stay in that component).
 function fillLesson(panel) {
   if (!panel) return
   const outcome = labeled('SAY_LABEL_OUTCOME', 'SAY_OUTCOME', 'ig-outcome')
