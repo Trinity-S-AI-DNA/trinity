@@ -18,36 +18,37 @@ Companion Cursor rule (always on): `.cursor/rules/hud-shell-frozen.mdc`.
 
 - Touching `apps/website/specs/site/landing_ru.t27`
 - Touching `apps/website/public/{ru,en}/index.html` HUD markup/CSS
-- Changing `CSS_FRAME`, `CSS_PHONE`, `CSS_ITEM`, `:target` panel pins, `.x` / `.zr` / `.rail` / `.side`
-- Any request that sounds like "simplify mobile", "hide courses", "new HUD", "move the left menu"
+- Changing `CSS_FRAME`, `CSS_PHONE`, `CSS_ITEM`, `:target` panel pins, `.x` / `.zr` / `.rail` / `.hudmeta` / `.chat-float`
+- Any request that sounds like "simplify mobile", "hide courses", "new HUD", "move the left menu", "put the square rail back"
 
 ## Non-negotiables (verbatim owner law)
 
 - **NEVER truncate** the HUD course list / Y-rail / Z-rail / top nav items — if main has N courses, keep N
-- **NEVER restructure** the left course rail, the right `.side` tile rail, or the bottom Z rail without explicit owner order
-- **NEVER remove or hide** courses «to simplify» or for mobile by deleting entries — mobile = CSS overflow/scroll, not fewer courses
-- **NEVER delete** the classic right `.side` square tiles (ЧАТ / GitHub / Telegram / X / СПЕКА / counters / EN) — owner 2026-12-09 correction after a bad header-only rewrite
+- **NEVER restructure** the left course rail or the bottom Z rail without explicit owner order
+- **NEVER remove or hide** courses to simplify or for mobile by deleting entries — mobile = CSS overflow/scroll, not fewer courses
+- **Owner GO 2026-12-09 (later correction):** the old right-rail actions (GitHub / Telegram / X / spec / counters / EN) live in the **header** as `.hudmeta`, added beside the Y tabs. Do **not** put that cluster back as a square `.side` column. That restore is what the owner rejected.
+- **Chat** is the floating face `.chat-float` (`@keyframes avDrift`), Telegram-style, with no side chrome around it. Click toggles `#chatbox`. The open panel is `.chat` at `grid-area:2/3/3/4`. **NEVER** `grid-area:2/1`. **NEVER** a mobile FAB sheet that covers Ask/Send.
 - New features = **separate components**, not landing HTML surgery
 - **Menu / app state** = ECSM (`specs/site/hud_app.ecsm.t27` + `src/lib/ecsmHudApp.ts`); method from [t27-ecsm-core](https://github.com/Trinity-S-AI-DNA/t27-ecsm-core) — never encode navigation law as HUD grid CSS
 - XYZ chip + chat host wiring (`#chatbox`) are sacred
 - Before editing `landing_ru.t27` / public ru|en index HUD markup: diff course-count vs main; refuse if count drops
 
-## HUD shell (4-sided — restored)
+## HUD shell (header cluster + floating chat)
 
-Classic 4-sided HUD. Do not truncate the course list. Do not replace `.side` tiles with header-only text links.
+Do not truncate the course list. Do not rebuild a right square-tile rail.
 
 | Side | Place | Must keep |
 |------|--------|-----------|
-| Top | Y `.rail` | All section tabs |
+| Top | Y `.rail` + `.hudmeta` | All section tabs, plus the former right-menu actions as compact header controls |
 | Left | X `.x` / `#s-lessons` | **All `N_LESSONS` courses** (`#v-t27-basics` … 12th), `grid-area:2/1/3/2`. **Do not truncate.** |
-| Right | `.side` | Square tiles: chat avatar + GitHub / Telegram / X / СПЕКА / counters / EN. `grid-area:2/4/3/5`. Chat open/close labels stay on this rail. |
-| Chat drawer | `.chat` | `#chatbox` drawer at `grid-area:2/3/3/4` beside the panel. **NEVER** `grid-area:2/1` — that opens chat over the left courses. |
+| Chat face | `.chat-float` | Fixed circle, `avDrift` while closed. Not a left-rail item. Not a `.side` tile. |
+| Chat panel | `.chat` | `#chatbox` drawer at `grid-area:2/3/3/4` beside the panel. **NEVER** `grid-area:2/1`. Ask/Send stay usable (no FAB over the field). |
 | Bottom | Z `.zr` | Full lesson rail for the open course |
 | Center | `.panel` | Widget host `2/2/3/3` |
 
-Zero-g motion is `@keyframes avDrift` on `.side .chat-open .chat-av` only (click still toggles `#chatbox`). `prefers-reduced-motion` sets `animation:none`. It must not delete the rail or add `.hudmeta` / `.chat-float`.
+`prefers-reduced-motion` sets `animation:none` on the float and the open panel. Do not wrap the face in `.side` chrome.
 
-Chat host: black glass + `chat.src` + avatar close.
+Chat host: black glass + `chat.src` + avatar close. Embed skips `CHAT_CSS_SHEET` so a 360px frame does not arm the mobile FAB.
 
 ## Pre-edit gate (mandatory)
 
