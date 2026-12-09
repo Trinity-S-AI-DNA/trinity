@@ -13,6 +13,7 @@ import { EV, loadSnap, step } from '../lib/ecsmHudApp'
 // send_plan decides what follows the reader's line (send, probe once more, a note, the turn cap).
 // HUD embed (owner 2026-12-08): parent hash + Z-rail drive live course/lesson into the chip AND
 // into every assistant request (title/lessonText/course). Chip alone is not enough.
+// Owner 2026-12-09 axes: X = header main menu, Y = left course rail, Z = bottom lesson rail.
 
 type Line = { who: 'you' | 'bot' | 'off'; text: string }
 type Props = { course: string; lesson?: string; lessonNo?: number; title?: string; ckey?: string; goal?: string; lessonText?: string; embed?: boolean }
@@ -60,16 +61,36 @@ const ctxY = (course: string) => {
   const i = courses.indexOf(course)
   return i >= 0 ? i + 1 : 0
 }
-const ctxText = (course: string, n: number) => {
+const ctxZ = (n: number) => (n >= 1 && n <= G.CHAT_CTX_LESSONS_MAX ? n : 0)
+const ctxX = (slot: number) => (slot >= 1 && slot <= G.CHAT_CTX_HEADERS_N ? slot : 0)
+/** Map parent hash / lit rail to header slot X (Courses = 1). */
+const headerSlotFromHash = (hash: string, course: string) => {
+  const h = (hash || '').replace(/^#/, '').toLowerCase()
+  if (!h || h === 'v-courses' || h === 'lessons' || h === 'v-t27-basics') return 1
+  if (h.startsWith('v-')) {
+    const id = h.slice(2)
+    if (courses.includes(id)) return 1
+    if (id === 'q-specs') return 5
+    if (id === 'q-feed') return 6
+    if (id === 'q-factory') return 7
+    if (id === 'q-leaderboard') return 8
+    if (id === 'queen') return 9
+  }
+  if (h === 'h-articles' || h === 'articles') return 2
+  if (h === 'h-results' || h === 'results') return 3
+  if (h === 'h-about' || h === 'about') return 4
+  return course ? 1 : 0
+}
+const ctxText = (course: string, n: number, headerSlot = 1) => {
+  const x = ctxX(headerSlot)
   const y = ctxY(course)
-  if (!y || n < 1 || n > G.CHAT_CTX_LESSONS_MAX) return ''
-  const x = Math.floor((n - 1) / G.CHAT_CTX_PER_MODULE) + 1
-  const z = ((n - 1) % G.CHAT_CTX_PER_MODULE) + 1
-  return `Y${y} X${x} Z${z}`
+  const z = ctxZ(n)
+  if (!x || !y || !z) return ''
+  return `X${x} Y${y} Z${z}`
 }
 
 const promptTitle = (ctx: LiveCtx) => {
-  const chip = ctxText(ctx.course, ctx.lessonNo)
+  const chip = ctxText(ctx.course, ctx.lessonNo, headerSlotFromHash(ctx.hash, ctx.course))
   const label = ctx.courseLabel || ctx.course
   const lesson = ctx.title || ctx.lesson || (ctx.lessonNo > 0 ? `lesson ${ctx.lessonNo}` : '')
   const raw = [chip, label, lesson ? `L${String(ctx.lessonNo).padStart(2, '0')} ${lesson}` : '']
@@ -79,11 +100,12 @@ const promptTitle = (ctx: LiveCtx) => {
 }
 
 const promptBody = (ctx: LiveCtx) => {
+  const chip = ctxText(ctx.course, ctx.lessonNo, headerSlotFromHash(ctx.hash, ctx.course))
   const parts = [
     ctx.courseLabel && `Course: ${ctx.courseLabel}`,
     ctx.course && `Course id: ${ctx.course}`,
     ctx.lessonNo > 0 && `Lesson number: ${ctx.lessonNo}`,
-    ctxText(ctx.course, ctx.lessonNo) && `Coordinates: ${ctxText(ctx.course, ctx.lessonNo)}`,
+    chip && `Coordinates: ${chip} (X=header Y=left Z=bottom)`,
     ctx.title && `Lesson title: ${ctx.title}`,
     ctx.goal && `Goal: ${ctx.goal}`,
     ctx.hash && `Page hash: ${ctx.hash}`,
@@ -281,7 +303,7 @@ export default function CourseChat(p: Props) {
     hash: '',
   })
   const allowed = courses.includes(liveCourse)
-  const ctx = ctxText(liveCourse, liveLessonNo)
+  const ctx = ctxText(liveCourse, liveLessonNo, headerSlotFromHash(pageHash, liveCourse))
 
   const applyCtx = (next: Partial<LiveCtx>) => {
     const merged: LiveCtx = { ...liveRef.current, ...next }
@@ -456,7 +478,9 @@ export default function CourseChat(p: Props) {
   }
   return (
     <>
-      <style>{G.CHAT_CSS + G.CHAT_CSS_SHEET + G.CHAT_CSS_MOTION + G.CHAT_CSS_GLASS}</style>
+      {/* HUD iframe is ~360px wide, so CHAT_CSS_SHEET would arm the mobile FAB/clip-path
+          and paint a circular avatar over Ask/Send. Embed never loads the sheet. */}
+      <style>{emb ? G.CHAT_CSS + G.CHAT_CSS_GLASS : G.CHAT_CSS + G.CHAT_CSS_SHEET + G.CHAT_CSS_MOTION + G.CHAT_CSS_GLASS}</style>
       <aside className={emb || open ? 'cc is-open' : 'cc'} aria-label={t(G.CHAT_TITLE, G.CHAT_TITLE_RU)}>
         <div className="cc-head">
           <button type="button" className="cc-av-btn" onClick={closeChat} aria-label={t(G.CHAT_CLOSE, G.CHAT_CLOSE_RU)} title={t(G.CHAT_CLOSE, G.CHAT_CLOSE_RU)}>

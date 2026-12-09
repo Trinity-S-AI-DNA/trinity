@@ -5,7 +5,7 @@
 // constant (window.T27_WIDGET). Inputs stay in this tab and in the URL hash; nothing is sent.
 // Lesson|Spec chrome: specs/theme/lesson_shell.t27 via ./lesson-shell.js (HUD only mounts the iframe).
 
-import { installLessonShell } from './lesson-shell.js'
+import { installLessonShell } from '/widgets/lesson-shell.js'
 
 const css = document.createElement('link')
 css.rel = 'stylesheet'
@@ -151,13 +151,17 @@ export function plot(svg, o) {
   const g = svgEl('g', { class: 'dk-axes' })
   g.append(svgEl('rect', { x: left, y: top, width: o.w - left - right, height: o.h - top - bottom, class: 'dk-plotbg' }))
   for (const t of o.xticks ?? []) {
-    g.append(svgEl('line', { x1: px(t), x2: px(t), y1: top, y2: o.h - bottom, class: 'dk-grid' }))
+    if (Number(t) !== 0) g.append(svgEl('line', { x1: px(t), x2: px(t), y1: top, y2: o.h - bottom, class: 'dk-grid ls-grid' }))
     g.append(svgEl('text', { x: px(t), y: o.h - bottom + 16, class: 'dk-tick', 'text-anchor': 'middle' }, o.xfmt ? o.xfmt(t) : t))
   }
   for (const t of o.yticks ?? []) {
-    g.append(svgEl('line', { x1: left, x2: o.w - right, y1: py(t), y2: py(t), class: 'dk-grid' }))
+    if (Number(t) !== 0) g.append(svgEl('line', { x1: left, x2: o.w - right, y1: py(t), y2: py(t), class: 'dk-grid ls-grid' }))
     g.append(svgEl('text', { x: left - 6, y: py(t) + 4, class: 'dk-tick', 'text-anchor': 'end' }, o.yfmt ? o.yfmt(t) : t))
   }
+  const yAxis = (o.y0 <= 0 && o.y1 >= 0) ? py(0) : (o.h - bottom)
+  const xAxis = (o.x0 <= 0 && o.x1 >= 0) ? px(0) : left
+  g.append(svgEl('path', { d: `M${left},${yAxis.toFixed(1)} H${o.w - right}`, class: 'dk-grid ls-axis ls-axis-x', pathLength: 1, fill: 'none' }))
+  g.append(svgEl('path', { d: `M${xAxis.toFixed(1)},${top} V${o.h - bottom}`, class: 'dk-grid ls-axis ls-axis-y', pathLength: 1, fill: 'none' }))
   if (o.xlabel) g.append(svgEl('text', { x: (left + o.w - right) / 2, y: o.h - 6, class: 'dk-axis-label', 'text-anchor': 'middle' }, o.xlabel))
   if (o.ylabel) g.append(svgEl('text', { x: 12, y: top + (o.h - top - bottom) / 2, class: 'dk-axis-label', 'text-anchor': 'middle', transform: `rotate(-90 12 ${top + (o.h - top - bottom) / 2})` }, o.ylabel))
   svg.append(g)
@@ -167,7 +171,9 @@ export function plot(svg, o) {
     /** A polyline through [[x, y], ...] in data units, clipped to the plot's height. */
     line(points, color, width = 2, extra = {}) {
       const d = points.map(([a, b], i) => `${i ? 'L' : 'M'}${px(a).toFixed(1)},${clampY(b).toFixed(1)}`).join('')
-      const p = svgEl('path', { d, fill: 'none', stroke: color, 'stroke-width': width, 'stroke-linejoin': 'round', ...extra })
+      const role = extra['stroke-dasharray'] != null ? 'ls-slope' : 'ls-curve'
+      const cls = extra.class ? `${role} ${extra.class}` : role
+      const p = svgEl('path', { d, fill: 'none', stroke: color, 'stroke-width': width, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', pathLength: 1, ...extra, class: cls, pathLength: 1 })
       svg.append(p)
       return p
     },

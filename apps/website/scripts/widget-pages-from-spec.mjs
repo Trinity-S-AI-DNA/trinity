@@ -18,6 +18,7 @@
 // Run:      node scripts/widget-pages-from-spec.mjs            (write)
 //           node scripts/widget-pages-from-spec.mjs --check    (fail if the committed files are stale)
 //           node scripts/widget-pages-from-spec.mjs --json     (print every tool's constants)
+import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -84,8 +85,10 @@ function toolFiles(root, id) {
   return out
 }
 
-// Relative files a script or stylesheet loads: import '...', from '...', new URL('...', import.meta.url), url(...).
-const REF_RE = /(?:\bimport\s*\(?\s*|\bfrom\s*|new URL\(\s*)['"](\.{1,2}\/[^'"]+)['"]|url\(\s*['"]?(\.{1,2}\/[^'")]+)/g
+// Relative or absolute-/widgets files a script or stylesheet loads: import '...', from '...',
+// new URL('...', import.meta.url), url(...). Absolute /widgets/X lets kit→kit imports share one
+// cache-busted importmap key (relative ./X from a kit never matched ../X map entries).
+const REF_RE = /(?:\bimport\s*\(?\s*|\bfrom\s*|new URL\(\s*)['"](\.{1,2}\/[^'"]+|\/widgets\/[^'"]+)['"]|url\(\s*['"]?(\.{1,2}\/[^'")]+|\/widgets\/[^'")]+)/g
 
 /**
  * Every file the page loads, as paths under public/widgets: the widget's own files, the shared
@@ -100,7 +103,10 @@ export function pageFiles(root, id) {
     const rel = queue.shift()
     if (!/\.(m?js|css)$/.test(rel) || !existsSync(join(base, rel))) continue
     for (const m of readFileSync(join(base, rel), 'utf8').matchAll(REF_RE)) {
-      const target = join(dirname(rel), m[1] ?? m[2]).replace(/[?#].*$/, '')
+      const raw = String(m[1] ?? m[2]).replace(/[?#].*$/, '')
+      const target = raw.startsWith('/widgets/')
+        ? raw.slice('/widgets/'.length)
+        : join(dirname(rel), raw)
       if (target.startsWith('..') || seen.has(target) || !existsSync(join(base, target))) continue
       seen.add(target)
       queue.push(target)
@@ -177,8 +183,16 @@ export function toolProblems(f, file, root = SITE) {
       const src = existsSync(path) ? readFileSync(path, 'utf8') : null
       if (src == null) { p.push(`${file}: ${label} is imported but missing`); continue }
       if (!LEGACY_SVG_TOOLS.has(f.ID) && /\b(createElementNS|innerHTML|insertAdjacentHTML)\b/.test(src)) p.push(`${file}: ${label} draws or writes markup itself; a widget renders through the shared kit it imports, never its own SVG or DOM writer`)
-      for (const m of src.matchAll(/\b(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g)) {
+      for (const m of src.matchAll(/\b(?:from|import)\s*\(?\s*['"](\.[^'"]+|\/widgets\/[^'"]+)['"]/g)) {
         const target = m[1].replace(/[?#].*$/, '')
+        if (target.startsWith('/widgets/')) {
+          const name = target.split('/').pop()
+          if (!TRUSTED_KITS.has(name)) p.push(`${file}: ${label} imports ${target}; a widget imports only its own files and the shared kits (${[...TRUSTED_KITS].sort().join(', ')})`)
+          const resolved = join(widgetsRoot, target.slice('/widgets/'.length))
+          if (!resolved.startsWith(widgetsRoot)) { p.push(`${file}: ${label} imports ${target}, outside public/widgets`); continue }
+          queue.push([resolved, `public/widgets/${resolved.slice(widgetsRoot.length + 1)}`])
+          continue
+        }
         if (!target.startsWith('./')) {
           if (!TRUSTED_KITS.has(target.split('/').pop())) p.push(`${file}: ${label} imports ${target}; a widget imports only its own files and the shared kits (${[...TRUSTED_KITS].sort().join(', ')})`)
           continue
@@ -232,7 +246,13 @@ export function renderPage(f, g, { specSha, toolSha, cardSha, shared = [], ru = 
 <meta name="twitter:image" content="${esc(image)}">
 <meta name="twitter:image:alt" content="${esc(f.IMAGE_ALT)}">
 <link rel="stylesheet" href="../widget.css?v=${toolSha.slice(0, 12)}">${shared.length ? `
-<script type="importmap">${inlineJson({ imports: Object.fromEntries(shared.map((r) => [`../${r}`, `../${r}?v=${toolSha.slice(0, 12)}`])) })}</script>` : ''}
+<script type="importmap">${inlineJson({ imports: Object.fromEntries(shared.flatMap((r) => {
+  const v = `?v=${toolSha.slice(0, 12)}`
+  // Map both the page-relative ../kit.js (tool.js) and absolute /widgets/kit.js (kit→kit)
+  // so nested imports like dsp-kit → lesson-shell are cache-busted. Relative ./kit.js from a
+  // kit file does NOT match ../kit.js importmap keys -- that stale path was Triptych/Spec drift.
+  return [[`../${r}`, `../${r}${v}`], [`/widgets/${r}`, `/widgets/${r}${v}`]]
+})) })}</script>` : ''}
 <script>if(/[?&]embed=1\\b/.test(location.search))document.documentElement.classList.add('embed')</script>
 </head>
 <body class="t27-widget-page t27-widget-${esc(f.CATEGORY)}">
@@ -326,11 +346,35 @@ export async function buildAll({ analyze, root = SITE }) {
   return { problems, tools }
 }
 
+function walkCss(dir, out = []) {
+  if (!existsSync(dir)) return out
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name)
+    if (statSync(p).isDirectory()) walkCss(p, out)
+    else if (name.endsWith('.css') || name.endsWith('.html')) out.push(p)
+  }
+  return out
+}
+
+/** Lesson panes must not ship a vh floor. Rejects the substring 72vh. */
+export function reject72vh(text, label) {
+  if (String(text).includes('72vh')) {
+    throw new Error(`FAIL 72vh in ${label}. The lesson is a share-frame scene, not a vh floor.`)
+  }
+}
+
 async function main() {
   const check = process.argv.includes('--check')
   const json = process.argv.includes('--json')
+  const shellOnly = process.argv.includes('--shell-only')
   const analyze = await loadCompiler(readFileSync(join(SITE, WASM)))
-  const { problems, tools } = await buildAll({ analyze })
+  let problems = []
+  let tools = []
+  if (!shellOnly) {
+    const built = await buildAll({ analyze })
+    problems = built.problems
+    tools = built.tools
+  }
   // The app-level theme templates: specs/theme/themes.t27 owns the token values; this emits
   // public/widgets/theme.css from them and --check guards it like every generated file. A missing
   // constant or a failing test in the spec fails the run here, not in a hand-edited stylesheet.
@@ -430,22 +474,53 @@ async function main() {
   {
     const shellFile = 'specs/theme/lesson_shell.t27'
     const shellConsts = Object.fromEntries(Object.entries(constsOf(analyze(readFileSync(join(SITE, shellFile), 'utf8')))).map(([k, v]) => [k, v.value]))
+    const milli = (key, fallback) => {
+      const n = Number(shellConsts[key])
+      return Number.isFinite(n) ? n : fallback
+    }
+    // Mille ints -> CSS unitless ratios (PHI2_INV_MILLI 382 -> 0.382).
+    const ratio = (key, fallbackMilli) => String(milli(key, fallbackMilli) / 1000)
     const fill = (s) => String(s ?? '')
       .replaceAll('{narrow}', String(shellConsts.NARROW_MAX_PX))
+      .replaceAll('{narrow_plus}', String(Number(shellConsts.NARROW_MAX_PX) + 1))
+      .replaceAll('{tablet}', String(shellConsts.TABLET_MAX_PX ?? 1024))
       .replaceAll('{touch}', String(shellConsts.TOUCH_TARGET_MIN_PX))
       .replaceAll('{desk_vh}', String(shellConsts.PLAY_IFRAME_MIN_VH))
       .replaceAll('{desk_max}', String(shellConsts.PLAY_IFRAME_MAX_PX))
       .replaceAll('{desk_min}', String(shellConsts.PLAY_BODY_MIN_PX))
       .replaceAll('{mob_vh}', String(shellConsts.PLAY_IFRAME_MOBILE_MIN_VH))
       .replaceAll('{mob_min}', String(shellConsts.PLAY_IFRAME_MOBILE_MIN_PX))
+      .replaceAll('{phi2_inv}', ratio('PHI2_INV_MILLI', 382))
+      .replaceAll('{phi3_inv}', ratio('PHI3_INV_MILLI', 236))
+      .replaceAll('{phi4_inv}', ratio('PHI4_INV_MILLI', 146))
+      .replaceAll('{gap_px}', String(shellConsts.GAP_PX ?? 8))
+      .replaceAll('{share_w}', String(shellConsts.SHARE_SCENE_W ?? 1080))
+      .replaceAll('{share_h}', String(shellConsts.SHARE_SCENE_H ?? 1350))
+      .replaceAll('{desk_div}', ratio('DESK_ROW_DIV_MILLI', 3292))
+      .replaceAll('{stack_div}', ratio('STACK_DIV_MILLI', 3292))
+      .replaceAll('{split_h_div}', ratio('SPLIT_H_DIV_MILLI', 2146))
     if (!shellConsts.CSS_SHELL || !shellConsts.CSS_SHELL_MOBILE) problems.push(`${shellFile}: CSS_SHELL and CSS_SHELL_MOBILE are required`)
+    if (!shellConsts.CSS_TRIPTYCH_MOTION || !shellConsts.CSS_REDUCED_MOTION) problems.push(`${shellFile}: CSS_TRIPTYCH_MOTION and CSS_REDUCED_MOTION are required`)
+    if (!shellConsts.CSS_LESSON_MOTION) problems.push(`${shellFile}: CSS_LESSON_MOTION is required`)
+    if (!String(shellConsts.CSS_LESSON_MOTION || '').includes('12s') || !String(shellConsts.CSS_LESSON_MOTION || '').includes('stroke-dashoffset')) problems.push(`${shellFile}: CSS_LESSON_MOTION must be a 12s pathLength draw`)
+    if (Number(shellConsts.LESSON_INTRO_MS) !== 12000) problems.push(`${shellFile}: LESSON_INTRO_MS must be 12000`)
+    if (!shellConsts.CSS_LESSON_CARD) problems.push(`${shellFile}: CSS_LESSON_CARD is required (Lesson Spec-card harmony)`)
+    if (!String(shellConsts.CSS_REDUCED_MOTION).includes('prefers-reduced-motion')) problems.push(`${shellFile}: CSS_REDUCED_MOTION must contain prefers-reduced-motion`)
+    if (!String(shellConsts.CSS_LESSON_CARD).includes('ls-lesson-card')) problems.push(`${shellFile}: CSS_LESSON_CARD must style .ls-lesson-card`)
     if (shellConsts.TOUCH_TARGET_MIN_PX < 36 || shellConsts.TOUCH_TARGET_MIN_PX > 40) problems.push(`${shellFile}: TOUCH_TARGET_MIN_PX must be 36..40`)
+    if (Number(shellConsts.TABLET_MAX_PX ?? 0) <= Number(shellConsts.NARROW_MAX_PX ?? 0)) problems.push(`${shellFile}: TABLET_MAX_PX must be > NARROW_MAX_PX`)
+    if (!String(shellConsts.CSS_SHELL).includes('ig-triptych-cubes')) problems.push(`${shellFile}: CSS_SHELL must assemble ig-triptych-cubes`)
+    if (!String(shellConsts.CSS_SHELL).includes('--board-w')) problems.push(`${shellFile}: CSS_SHELL must define --board-w for fit-no-scroll`)
+    if (!shellConsts.CSS_SHARE_FRAME) problems.push(`${shellFile}: CSS_SHARE_FRAME is required`)
+    if (Number(shellConsts.SHARE_SCENE_W) !== 1080 || Number(shellConsts.SHARE_SCENE_H) !== 1350) problems.push(`${shellFile}: share scene must be 1080x1350`)
     const shellHeader = `/* lesson-shell.css -- GENERATED from ${shellFile} by scripts/widget-pages-from-spec.mjs; do not edit. */\n`
-    targets = [...targets, ['public/widgets/lesson-shell.css', shellHeader + fill(shellConsts.CSS_SHELL) + '\n' + fill(shellConsts.CSS_SHELL_MOBILE) + '\n']]
+    const shellCss = shellHeader + fill(shellConsts.CSS_SHELL) + '\n' + fill(shellConsts.CSS_SHELL_MOBILE) + '\n' + fill(shellConsts.CSS_TRIPTYCH_MOTION) + '\n' + fill(shellConsts.CSS_REDUCED_MOTION) + '\n' + fill(shellConsts.CSS_LESSON_CARD) + '\n' + fill(shellConsts.CSS_LESSON_MOTION) + '\n' + fill(shellConsts.CSS_SHARE_FRAME) + '\n'
+    try { reject72vh(shellCss, 'lesson-shell.css') } catch (e) { problems.push(e.message) }
+    targets = [...targets, ['public/widgets/lesson-shell.css', shellCss]]
   }
   // The index and flow extracts are deterministic scripts over the same pinned
   // compiler; run them here so the explorer's data is as fresh as the pages.
-  for (const script of ['spec-index.mjs', 'flow-extract.mjs']) {
+  if (!shellOnly) for (const script of ['spec-index.mjs', 'flow-extract.mjs']) {
     try {
       execFileSync(process.execPath, [join(SITE, 'scripts', script)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
     } catch (e) {
@@ -465,9 +540,37 @@ async function main() {
     }
   } else {
     for (const [rel, text] of targets) {
+      reject72vh(text, rel)
       mkdirSync(dirname(join(SITE, rel)), { recursive: true })
       writeFileSync(join(SITE, rel), text)
+      if (rel.startsWith('public/')) {
+        const distRel = rel.replace(/^public\//, 'dist/')
+        mkdirSync(dirname(join(SITE, distRel)), { recursive: true })
+        writeFileSync(join(SITE, distRel), text)
+      }
     }
+    const jsRel = 'public/widgets/lesson-shell.js'
+    const jsText = readFileSync(join(SITE, jsRel), 'utf8')
+    reject72vh(jsText, jsRel)
+    mkdirSync(join(SITE, 'dist/widgets'), { recursive: true })
+    writeFileSync(join(SITE, 'dist/widgets/lesson-shell.js'), jsText)
+    const cssText = readFileSync(join(SITE, 'public/widgets/lesson-shell.css'), 'utf8')
+    const hash = createHash('sha256').update(cssText).update('\n').update(jsText).digest('hex')
+    const stamp = JSON.stringify({ hash, scene: '1080x1350', files: ['widgets/lesson-shell.css', 'widgets/lesson-shell.js'] }) + '\n'
+    writeFileSync(join(SITE, 'dist/BUILD.json'), stamp)
+    writeFileSync(join(SITE, 'public/BUILD.json'), stamp)
+    for (const root of ['public/widgets', 'dist/widgets', 'dist/ru', 'dist/en']) {
+      for (const file of walkCss(join(SITE, root))) {
+        reject72vh(readFileSync(file, 'utf8'), file)
+      }
+    }
+  }
+  try {
+    reject72vh('injected 72vh token', 'self-test')
+    console.error('FAIL gate did not reject injected 72vh')
+    process.exit(1)
+  } catch (e) {
+    console.log('PASS gate rejects injected 72vh')
   }
   const tests = tools.reduce((n, t) => n + t.tests.tests, 0)
   const asserts = tools.reduce((n, t) => n + t.tests.asserts, 0)

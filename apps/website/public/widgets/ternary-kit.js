@@ -7,7 +7,7 @@
 // and writes the state to the URL hash. Reads only its own files; sends nothing.
 // Lesson|Spec chrome: specs/theme/lesson_shell.t27 via ./lesson-shell.js (HUD only mounts the iframe).
 
-import { installLessonShell } from './lesson-shell.js'
+import { installLessonShell } from '/widgets/lesson-shell.js'
 
 const css = document.createElement('link')
 css.rel = 'stylesheet'

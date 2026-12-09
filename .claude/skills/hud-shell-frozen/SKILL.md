@@ -24,24 +24,30 @@ Companion Cursor rule (always on): `.cursor/rules/hud-shell-frozen.mdc`.
 ## Non-negotiables (verbatim owner law)
 
 - **NEVER truncate** the HUD course list / Y-rail / Z-rail / top nav items — if main has N courses, keep N
-- **NEVER restructure** the HUD shell (grid, rail positions) without explicit owner order
+- **NEVER restructure** the left course rail, the right `.side` tile rail, or the bottom Z rail without explicit owner order
 - **NEVER remove or hide** courses «to simplify» or for mobile by deleting entries — mobile = CSS overflow/scroll, not fewer courses
+- **NEVER delete** the classic right `.side` square tiles (ЧАТ / GitHub / Telegram / X / СПЕКА / counters / EN) — owner 2026-12-09 correction after a bad header-only rewrite
 - New features = **separate components**, not landing HTML surgery
 - **Menu / app state** = ECSM (`specs/site/hud_app.ecsm.t27` + `src/lib/ecsmHudApp.ts`); method from [t27-ecsm-core](https://github.com/Trinity-S-AI-DNA/t27-ecsm-core) — never encode navigation law as HUD grid CSS
-- XYZ chip + chat host wiring are sacred
+- XYZ chip + chat host wiring (`#chatbox`) are sacred
 - Before editing `landing_ru.t27` / public ru|en index HUD markup: diff course-count vs main; refuse if count drops
 
-## Classic 4-sided HUD (locked)
+## HUD shell (4-sided — restored)
+
+Classic 4-sided HUD. Do not truncate the course list. Do not replace `.side` tiles with header-only text links.
 
 | Side | Place | Must keep |
 |------|--------|-----------|
 | Top | Y `.rail` | All section tabs |
-| Left | X `.x` / `#s-lessons` | **All `N_LESSONS` courses** (`#v-t27-basics` … 12th), `grid-area:2/1/3/2` |
-| Right | `.side` | **ЧАТ control first** + social/stats; drawer `.chat` at `grid-area:2/3/3/4` (opens beside panel, opener stays on the RIGHT — never move ЧАТ to the left rail). **NEVER** change `.chat` to `grid-area:2/1` on phone — that opens chat over the left course rail. Phone = same column + `width:calc(100vw - 2 * var(--tile) - 14px)` and hide `.panel` while open (origin/main). |
+| Left | X `.x` / `#s-lessons` | **All `N_LESSONS` courses** (`#v-t27-basics` … 12th), `grid-area:2/1/3/2`. **Do not truncate.** |
+| Right | `.side` | Square tiles: chat avatar + GitHub / Telegram / X / СПЕКА / counters / EN. `grid-area:2/4/3/5`. Chat open/close labels stay on this rail. |
+| Chat drawer | `.chat` | `#chatbox` drawer at `grid-area:2/3/3/4` beside the panel. **NEVER** `grid-area:2/1` — that opens chat over the left courses. |
 | Bottom | Z `.zr` | Full lesson rail for the open course |
 | Center | `.panel` | Widget host `2/2/3/3` |
 
-Chat host: black glass + `chat.src` + avatar close. Do not relocate the opener off `.side`.
+Zero-g motion is `@keyframes avDrift` on `.side .chat-open .chat-av` only (click still toggles `#chatbox`). `prefers-reduced-motion` sets `animation:none`. It must not delete the rail or add `.hudmeta` / `.chat-float`.
+
+Chat host: black glass + `chat.src` + avatar close.
 
 ## Pre-edit gate (mandatory)
 

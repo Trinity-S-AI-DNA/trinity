@@ -1,12 +1,5 @@
-// lesson-shell.js -- Triptych / Lesson / Spec tabs for every course widget (kits + custom tools).
-// COMPONENT boundary: HUD (landing_ru) only mounts the widget iframe; this module owns
-// tab chrome and play/embed. SSOT: specs/theme/lesson_shell.t27 (+ lesson-shell.css).
-// When SAY_TRIPTYCH_SRC is set: tabs are Triptych | Lesson | Spec (Triptych first).
-// TRIPTYCH: SVG beat choreography (NEGATIVE -> THRESHOLD -> POSITIVE -> assemble) via CSS.
-// SAY_TRIPTYCH_WASM hooks the future TVF player (#14267); absent = SVG. Reduce = static SVG.
-// Spec tab mounts /play/embed.html. Words: SAY_TAB_* / SAY_SPEC_CAPTION / SAY_PLAY_SPEC.
-// Path also derived from DATA_SOURCES when those fields are absent.
-// phi^2 + 1/phi^2 = 3 | TRINITY
+// lesson-shell.js -- Triptych / Lesson / Spec. SSOT: specs/theme/lesson_shell.t27.
+// nn-relu mounts one 16:9 tv.svg. Other lessons keep cube parts. Reduce = static SVG.
 
 const SPEC_PATH_RE = /^specs\/[A-Za-z0-9_\-/.]+\.t27$/
 
@@ -132,12 +125,12 @@ function fitTriptychBoard(fig) {
     const h = Math.max(1, Math.floor(r.height))
     fig.style.setProperty('--board-w', w + 'px')
     fig.style.setProperty('--board-h', h + 'px')
-    // Horizontal row of squares by default (desk). Stack only on tall narrow portrait.
-    // Square / landscape / tablet panes stay horizontal (owner 2026-12-09).
     const portraitMin = 1.25
     let mode = 'desk'
     if (w <= 640 && h / w >= portraitMin) mode = 'phone'
     fig.dataset.tripMode = mode
+    const tv = fig.querySelector('svg.nn-tv')
+    if (tv) tv.setAttribute('viewBox', mode === 'phone' ? '0 0 900 1900' : '0 0 1600 900')
   }
   apply()
   if (fig.dataset.fitBound === '1') return
@@ -156,7 +149,6 @@ function triptychPartHrefs(W, plateHref) {
   if (Array.isArray(custom) && custom.length >= 3) {
     return [String(custom[0]), String(custom[1]), String(custom[2])]
   }
-  // Prefer square panel SVGs beside the plate (panel-a/b/c.svg).
   if (plateHref && /\.(jpe?g|png|webp|svg)(\?|#|$)/i.test(String(plateHref))) {
     return DEFAULT_PART_FILES.slice()
   }
@@ -172,20 +164,13 @@ function applyPlateFallback(cell, plateHref, index) {
 }
 
 function mountPartIntoCell(cell, href, label, plateHref, index) {
-  // Square parts are authored with light ink (#e8e4d8) for dark HUD; paper theme
-  // inverts via .ig-triptych--dark rules. Use <img> (reliable vs inline parse).
   const img = document.createElement('img')
   img.className = 'ig-triptych-part'
   img.src = href
   img.alt = label
-  img.loading = 'eager'
-  img.decoding = 'async'
   img.width = 400
   img.height = 400
-  img.addEventListener('error', () => {
-    img.remove()
-    applyPlateFallback(cell, plateHref, index)
-  }, { once: true })
+  img.addEventListener('error', () => { img.remove(); applyPlateFallback(cell, plateHref, index) }, { once: true })
   cell.append(img)
 }
 
@@ -220,7 +205,6 @@ function mountRasterTriptych(fig, href, alt, dark, W) {
   img.decoding = 'async'
   img.width = 1280
   img.height = 720
-  // Plate stays sr-only; square parts paint. Sprite fallback if parts 404.
   fig.append(img)
   mountCubeParts(fig, triptychPartHrefs(W || {}, href), alt, dark, href)
   return img
@@ -253,7 +237,6 @@ function fetchMountSvg(fig, svgHref, alt, motion, W) {
 }
 
 function mountSvgTriptych(fig, svg, alt, motion, W) {
-  // Prefer dedicated square parts when present; SVG plate becomes sr-only.
   const parts = triptychPartHrefs(W || {}, './triptych.svg')
   fig.classList.add('ig-triptych--svg')
   if (motion) fig.classList.add('ig-triptych--motion')
@@ -264,10 +247,23 @@ function mountSvgTriptych(fig, svg, alt, motion, W) {
   svg.removeAttribute('height')
   fig.append(svg)
   mountCubeParts(fig, parts, alt, false, null)
-  // Beat choreography still targets #panel-* on the sr-only plate when motion is on.
-  if (motion && fig.classList.contains('ig-triptych--motion')) {
-    // Parts are the visible bricks; plate motion is decorative/sr-only.
-  }
+}
+
+function mountTvCanvas(fig, href, alt, onFail) {
+  let url = String(href)
+  if (url.indexOf('v=tv14') < 0) url += (url.indexOf('?') < 0 ? '?' : '&') + 'v=tv14'
+  fig.classList.add('ig-triptych--tv')
+  fetch(url).then(r => r.ok ? r.text() : Promise.reject()).then(txt => {
+    const svg = new DOMParser().parseFromString(txt, 'image/svg+xml').documentElement
+    if (!svg || svg.localName !== 'svg' || svg.querySelector('parsererror')) throw 0
+    const node = document.importNode(svg, true)
+    node.classList.add('nn-tv')
+    node.setAttribute('role', 'img')
+    node.setAttribute('preserveAspectRatio', 'xMidYMid meet')
+    if (alt) node.setAttribute('aria-label', alt)
+    node.removeAttribute('width'); node.removeAttribute('height')
+    fig.append(node); fitTriptychBoard(fig)
+  }).catch(() => { fig.classList.remove('ig-triptych--tv'); if (onFail) onFail() })
 }
 
 function mountTriptych(panel, W, reduce) {
@@ -281,8 +277,13 @@ function mountTriptych(panel, W, reduce) {
   const dark = Boolean(W.K_TRIPTYCH_DARK || W.SAY_TRIPTYCH_DARK)
   const svgHref = svgFallbackHref(href, W.SAY_TRIPTYCH_SVG)
   panel.append(fig)
-  // Square constructor parts first (panel-a/b/c.svg). Reduce keeps parts, no motion.
   const motion = !reduce
+  if (motion) fig.classList.add('ig-triptych--motion')
+  if (W.ID === 'nn-relu' || W.SAY_TRIPTYCH_TV) {
+    if (dark) fig.classList.add('ig-triptych--dark')
+    mountTvCanvas(fig, W.SAY_TRIPTYCH_TV || './tv.svg', alt, () => mountRasterTriptych(fig, href, alt, dark, W))
+    return
+  }
   const parts = triptychPartHrefs(W, href)
   if (parts && parts.length >= 3) {
     if (dark) fig.classList.add('ig-triptych--dark')
@@ -324,6 +325,276 @@ function mountTriptych(panel, W, reduce) {
  * Tools that call getElementById('widget') write into the Lesson panel.
  * Returns { lessonRoot, host }.
  */
+const SHARE_VARIANTS = ['plate', 'numbers', 'takeaway']
+const SHARE_SIZES = [[1080, 1350], [1080, 1080], [1080, 1920], [1200, 630]]
+
+function xmlText(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
+function wrapLines(text, max) {
+  const words = String(text || '').split(/\s+/).filter(Boolean)
+  const out = []
+  let cur = ''
+  for (const w of words) {
+    const next = cur ? cur + ' ' + w : w
+    if (next.length > max && cur) { out.push(cur); cur = w }
+    else cur = next
+  }
+  if (cur) out.push(cur)
+  return out.slice(0, 4)
+}
+
+function shareSvg(variant, w, h, model) {
+  const pad = Math.round(Math.min(w, h) * 0.055)
+  const og = w === 1200 && h === 630
+  const titleSize = og ? 30 : (variant === 'takeaway' ? Math.round(w * 0.046) : Math.round(w * 0.058))
+  const valueSize = og ? (variant === 'numbers' ? 34 : 24) : (variant === 'numbers' ? Math.round(w * 0.052) : Math.round(w * 0.04))
+  const takeSize = og ? (variant === 'takeaway' ? 26 : 20) : (variant === 'takeaway' ? Math.round(w * 0.046) : Math.round(w * 0.034))
+  const boxX = og ? Math.round((w - 630) / 2) : pad
+  const boxW = og ? 630 - pad : w - pad * 2
+  const titleY = og ? 36 : pad
+  const titleLines = wrapLines(model.title, og ? 28 : 24)
+  const titleBlock = titleLines.map((line, i) =>
+    `<text x="${boxX}" y="${titleY + titleSize + i * Math.round(titleSize * 1.15)}" fill="#fff" font-size="${titleSize}" font-family="ui-monospace,monospace" font-weight="700">${xmlText(line.toUpperCase())}</text>`
+  ).join('')
+  const labsY = titleY + titleSize + titleLines.length * Math.round(titleSize * 1.15) + 18
+  const col = Math.floor(boxW / 3)
+  const labs = model.labels.slice(0, 3).map((lb, i) => {
+    const x = boxX + i * col
+    return `<text x="${x}" y="${labsY}" fill="#b3b3b3" font-size="${Math.max(18, Math.round(valueSize * 0.55))}" font-family="ui-monospace,monospace">${xmlText(lb.k.toUpperCase())}</text>`
+      + `<text x="${x}" y="${labsY + valueSize + 8}" fill="#fff" font-size="${valueSize}" font-family="ui-monospace,monospace" font-weight="700">${xmlText(lb.v)}</text>`
+  }).join('')
+  const chartY = labsY + valueSize + 36
+  const chartH = Math.max(120, (og ? 300 : h - chartY - takeSize * 3 - pad))
+  const chart = model.chart
+    ? model.chart.replace(/^<svg\b/, `<svg x="${boxX}" y="${chartY}" width="${boxW}" height="${chartH}"`)
+    : ''
+  const takeY = Math.min(h - pad - takeSize, chartY + chartH + takeSize)
+  const takeLines = wrapLines(model.take, og ? 42 : 36).slice(0, 2)
+  const take = takeLines.map((line, i) =>
+    `<text x="${boxX}" y="${takeY + i * Math.round(takeSize * 1.2)}" fill="#fff" font-size="${takeSize}" font-family="ui-monospace,monospace">${xmlText(line)}</text>`
+  ).join('')
+  const markY = h - Math.round(pad * 0.45)
+  return `<?xml version="1.0" encoding="UTF-8"?>`
+    + `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`
+    + `<rect width="${w}" height="${h}" fill="#000"/>`
+    + titleBlock + labs + chart + take
+    + `<text x="${boxX}" y="${markY}" fill="#b3b3b3" font-size="${og ? 16 : 22}" font-family="ui-monospace,monospace">${xmlText(model.mark)}</text>`
+    + `</svg>`
+}
+
+function finishLessonIntro(svg) {
+  if (!svg || svg.classList.contains('ls-drawn')) return
+  svg.classList.remove('ls-intro')
+  svg.classList.add('ls-drawn')
+  svg.querySelectorAll('.ls-cursor').forEach((n) => n.removeAttribute('pathLength'))
+}
+
+function shareModel(scene) {
+  const svg = scene.querySelector('svg')
+  let chart = ''
+  if (svg) {
+    finishLessonIntro(svg)
+    const clone = svg.cloneNode(true)
+    clone.classList.remove('ls-intro')
+    clone.classList.add('ls-drawn')
+    clone.querySelectorAll('.ls-slope,.ls-cursor').forEach((n) => n.removeAttribute('pathLength'))
+    const style = document.createElementNS('http://www.w3.org/2000/svg', 'style')
+    style.textContent = '.dk-plotbg{fill:#020403;stroke:#333}.dk-grid{stroke:rgba(173,201,192,.35);stroke-width:1}.dk-tick,.dk-axis-label{fill:#ddd;font:18px ui-monospace,monospace;opacity:1}.ls-axis,.ls-curve,.ls-slope,.ls-cursor,.ls-grid,.ls-dot{animation:none;stroke-dashoffset:0}.nn-cursor{stroke:#fff;stroke-width:1.5;stroke-dasharray:4 4;opacity:.7}.ls-dot-halo{opacity:.25}'
+    clone.insertBefore(style, clone.firstChild)
+    clone.setAttribute('preserveAspectRatio', 'xMidYMid meet')
+    chart = clone.outerHTML
+  }
+  return {
+    title: scene.querySelector('.nn-ask')?.textContent || '',
+    labels: [...scene.querySelectorAll('.ls-share-label')].slice(0, 3).map((n) => ({
+      k: n.querySelector('.ls-k')?.textContent || '',
+      v: n.querySelector('.ls-share-value')?.textContent || '',
+    })),
+    chart,
+    take: scene.querySelector('.ls-takeaway')?.textContent || '',
+    mark: scene.querySelector('.ls-mark')?.textContent || 't27.ai/widgets/nn-relu',
+  }
+}
+
+function rasterShare(svg, w, h, mime, quality) {
+  return new Promise((resolve, reject) => {
+    const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const img = new Image()
+    img.onload = () => {
+      const c = document.createElement('canvas')
+      c.width = w
+      c.height = h
+      const ctx = c.getContext('2d')
+      ctx.fillStyle = '#000'
+      ctx.fillRect(0, 0, w, h)
+      ctx.drawImage(img, 0, 0, w, h)
+      URL.revokeObjectURL(url)
+      c.toBlob((b) => (b ? resolve(b) : reject(new Error('encode'))), mime, quality)
+    }
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('svg')) }
+    img.src = url
+  })
+}
+
+async function renderShareBlob(scene, variant, w, h, mime) {
+  const prev = scene.dataset.variant
+  scene.dataset.variant = variant
+  const model = shareModel(scene)
+  scene.dataset.variant = prev
+  let q = mime === 'image/jpeg' ? 0.82 : undefined
+  let blob = await rasterShare(shareSvg(variant, w, h, model), w, h, mime, q)
+  if (mime === 'image/jpeg') {
+    while (blob.size > 600 * 1024 && q > 0.4) {
+      q -= 0.08
+      blob = await rasterShare(shareSvg(variant, w, h, model), w, h, mime, q)
+    }
+  }
+  return blob
+}
+
+function saveBlob(blob, name) {
+  const a = document.createElement('a')
+  const url = URL.createObjectURL(blob)
+  a.href = url
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1500)
+}
+
+function mountShareFrame(lesson, card, W) {
+  if (!W || W.ID !== 'nn-relu' || lesson.querySelector('.ls-scene')) return
+  const scene = document.createElement('div')
+  scene.className = 'ls-scene'
+  scene.dataset.variant = 'plate'
+  const ask = card.querySelector('.nn-ask')
+  if (ask) scene.appendChild(ask)
+  const labels = document.createElement('div')
+  labels.className = 'ls-share-labels'
+  const chart = document.createElement('div')
+  chart.className = 'ls-chart'
+  const svg = card.querySelector('svg')
+  if (svg) {
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet')
+    svg.style.width = '100%'
+    svg.style.height = '100%'
+    chart.appendChild(svg)
+  }
+  const take = document.createElement('p')
+  take.className = 'ls-takeaway'
+  take.textContent = W.SAY_TAKEAWAY || 'A slope of 0 stops learning. The leaky slope is the fix.'
+  const mark = document.createElement('p')
+  mark.className = 'ls-mark'
+  mark.textContent = 't27.ai/widgets/nn-relu'
+  scene.append(labels, chart, take, mark)
+  const stage = document.createElement('div')
+  stage.className = 'ls-stage'
+  stage.append(scene)
+  const bar = document.createElement('div')
+  bar.className = 'ls-share-bar'
+  const setVariant = (name) => {
+    scene.dataset.variant = name
+    for (const b of bar.querySelectorAll('[data-variant]')) {
+      b.setAttribute('aria-pressed', String(b.dataset.variant === name))
+    }
+  }
+  for (const name of SHARE_VARIANTS) {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.dataset.variant = name
+    b.textContent = name
+    b.setAttribute('aria-pressed', String(name === 'plate'))
+    b.addEventListener('click', () => setVariant(name))
+    bar.append(b)
+  }
+  const share = document.createElement('button')
+  share.type = 'button'
+  share.textContent = 'Share'
+  share.addEventListener('click', async () => {
+    const v = scene.dataset.variant || 'plate'
+    for (const [w, h] of SHARE_SIZES) {
+      const png = await renderShareBlob(scene, v, w, h, 'image/png')
+      saveBlob(png, `nn-relu-${v}-${w}x${h}.png`)
+      if (w === 1200) {
+        const jpg = await renderShareBlob(scene, v, w, h, 'image/jpeg')
+        saveBlob(jpg, `nn-relu-${v}-${w}x${h}.jpg`)
+      }
+    }
+  })
+  bar.append(share)
+  lesson.append(stage, bar)
+  const sync = () => {
+    const tiles = [...card.querySelectorAll('.dk-tile')].slice(0, 3)
+    labels.replaceChildren(...tiles.map((t) => {
+      const d = document.createElement('div')
+      d.className = 'ls-share-label'
+      const k = document.createElement('span')
+      k.className = 'ls-k'
+      k.textContent = t.querySelector('.dk-tile-label')?.textContent || ''
+      const val = document.createElement('span')
+      val.className = 'ls-share-value'
+      val.textContent = t.querySelector('.dk-tile-value')?.textContent || ''
+      d.append(k, val)
+      return d
+    }))
+  }
+  sync()
+  const mo = new MutationObserver(sync)
+  mo.observe(card, { childList: true, subtree: true, characterData: true })
+  window.__t27ShareRender = (variant, w, h, mime) => renderShareBlob(scene, variant, w, h, mime || 'image/png')
+}
+
+function armLessonChartMotion(lesson) {
+  // LESSON_INTRO_MS in specs/theme/lesson_shell.t27. One 12s clock, then hold.
+  const arm = () => {
+    const svg = lesson.querySelector('svg.dk-svg')
+    if (!svg || svg.dataset.lsIntro) return !!svg?.dataset.lsIntro
+    if (!svg.querySelector('.ls-curve,.ls-axis')) return false
+    svg.dataset.lsIntro = '1'
+    if (prefersReducedMotion()) { svg.classList.add('ls-drawn'); return true }
+    const begin = () => {
+      if (svg.classList.contains('ls-intro') || svg.classList.contains('ls-drawn')) return
+      svg.classList.add('ls-intro')
+      svg.querySelectorAll('.ls-cursor').forEach((n) => n.setAttribute('pathLength', '1'))
+      let timer = 0
+      const stop = () => { clearTimeout(timer); finishLessonIntro(svg) }
+      timer = setTimeout(stop, 12000)
+      svg.addEventListener('pointerdown', stop, { capture: true, once: true })
+      lesson.addEventListener('pointerdown', (ev) => {
+        if (ev.target.closest('.dk-preset,.dk-range,.dk-controls')) stop()
+      }, { capture: true, once: true })
+      lesson.addEventListener('input', stop, { capture: true, once: true })
+    }
+    if (!lesson.hidden) begin()
+    else {
+      const watch = new MutationObserver(() => {
+        if (!lesson.hidden) { watch.disconnect(); begin() }
+      })
+      watch.observe(lesson, { attributes: true, attributeFilter: ['hidden'] })
+    }
+    return true
+  }
+  if (!arm()) {
+    const mo = new MutationObserver(() => { if (arm()) mo.disconnect() })
+    mo.observe(lesson, { childList: true, subtree: true })
+  }
+}
+
+function armShareFrame(lesson, card, W) {
+  if (!W || W.ID !== 'nn-relu') return
+  const go = () => {
+    if (lesson.querySelector('.ls-scene')) return true
+    if (!card.querySelector('svg') || !card.querySelector('.nn-ask')) return false
+    mountShareFrame(lesson, card, W)
+    return true
+  }
+  if (go()) return
+  const mo = new MutationObserver(() => { if (go()) mo.disconnect() })
+  mo.observe(card, { childList: true, subtree: true })
+}
+
 export function installLessonShell(Wraw) {
   applySlate()
   ensureCss()
@@ -347,10 +618,11 @@ export function installLessonShell(Wraw) {
   const labTrip = W.SAY_TAB_TRIPTYCH || (isRu ? 'Триптих' : 'Triptych')
   const labLesson = W.SAY_TAB_LESSON || (isRu ? 'Урок' : 'Lesson')
   const labSpec = W.SAY_TAB_SPEC || (isRu ? 'Спека' : 'Spec')
-  const caption = W.SAY_SPEC_CAPTION || (isRu ? 'Спека · семь бэкендов' : 'Spec · seven backends')
+  // Spec path/title live INSIDE the play embed widget -- no outer breadcrumb
+  // (owner 2026-12-09: "butter on butter"; tabs already name the surface).
+  const caption = W.SAY_SPEC_CAPTION || (isRu ? 'Спека' : 'Spec')
   const lessonCaption = W.SAY_LESSON_CAPTION || (isRu ? 'Урок · виджет' : 'Lesson · widget')
   const cands = playSpecCandidates(W)
-  // Tab strip: Triptych | Lesson | Spec. Default = Triptych when present, else Lesson.
   const order = hasTrip ? ['triptych', 'lesson', 'spec'] : ['lesson', 'spec']
   const initial = hasTrip ? 'triptych' : 'lesson'
 
@@ -424,12 +696,9 @@ export function installLessonShell(Wraw) {
   spec.setAttribute('aria-labelledby', 'ls-tab-spec')
   spec.hidden = true
 
-  const head = document.createElement('p')
-  head.className = 'ls-spec-head'
-  head.textContent = caption
   const body = document.createElement('div')
   body.className = 'ls-spec-body'
-  spec.append(head, body)
+  spec.append(body)
 
   let mounted = false
   let tripMounted = false
@@ -450,7 +719,6 @@ export function installLessonShell(Wraw) {
     loading.textContent = isRu ? 'Загрузка спеки…' : 'Loading spec…'
     body.append(loading)
     playPath = await firstPublished(cands)
-    head.textContent = caption + (playPath ? ' · ' + playPath.split('/').pop() : '')
     body.textContent = ''
     if (!playPath) {
       const err = document.createElement('p')
@@ -461,7 +729,7 @@ export function installLessonShell(Wraw) {
     }
     const frame = document.createElement('iframe')
     frame.className = 'ls-play'
-    frame.title = caption
+    frame.title = caption + (playPath ? ' · ' + playPath.split('/').pop() : '')
     frame.loading = 'eager'
     frame.setAttribute('allow', 'clipboard-write')
     frame.src = playEmbedSrc(playPath)
@@ -521,6 +789,8 @@ export function installLessonShell(Wraw) {
 
   // First paint: Triptych (or Lesson); Spec mounts when its tab is selected.
   select(initial)
+  armShareFrame(lesson, lessonCard, W)
+  armLessonChartMotion(lesson)
 
   return { lessonRoot: lessonCard, host: wrap }
 }
