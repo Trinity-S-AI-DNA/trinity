@@ -506,7 +506,10 @@ async function main() {
     if (!shellConsts.CSS_TRIPTYCH_MOTION || !shellConsts.CSS_REDUCED_MOTION) problems.push(`${shellFile}: CSS_TRIPTYCH_MOTION and CSS_REDUCED_MOTION are required`)
     if (!shellConsts.CSS_LESSON_MOTION) problems.push(`${shellFile}: CSS_LESSON_MOTION is required`)
     if (!String(shellConsts.CSS_LESSON_MOTION || '').includes('12s') || !String(shellConsts.CSS_LESSON_MOTION || '').includes('stroke-dashoffset')) problems.push(`${shellFile}: CSS_LESSON_MOTION must be a 12s pathLength draw`)
-    if (!String(shellConsts.CSS_LESSON_MOTION || '').includes('ls-spec-intro') || !String(shellConsts.CSS_LESSON_MOTION || '').includes('lsInkY')) problems.push(`${shellFile}: Spec intro must reuse the 12s lesson ink clock`)
+    if (!String(shellConsts.CSS_LESSON_MOTION || '').includes('lsInkY')) problems.push(`${shellFile}: Lesson ink clock must stay a pathLength draw`)
+    if (String(shellConsts.CSS_LESSON_MOTION || '').includes('ls-spec-intro') || String(shellConsts.CSS_LESSON_MOTION || '').includes('lsSpecIn')) problems.push(`${shellFile}: Spec panel must not fade in`)
+    if (!String(shellConsts.CSS_LESSON_MOTION || '').includes('.ls-spec .ls-play{opacity:1}')) problems.push(`${shellFile}: Spec player must be opaque at once`)
+    if (shellConsts.SPEC_EMBED_AUTOPLAY !== '1') problems.push(`${shellFile}: SPEC_EMBED_AUTOPLAY must be 1`)
     if (!String(shellConsts.CSS_REDUCED_MOTION || '').includes('ls-spec-veil')) problems.push(`${shellFile}: reduced motion must hold the Spec final frame`)
     if (Number(shellConsts.LESSON_INTRO_MS) !== 12000) problems.push(`${shellFile}: LESSON_INTRO_MS must be 12000`)
     if (!shellConsts.CSS_LESSON_CARD) problems.push(`${shellFile}: CSS_LESSON_CARD is required (Lesson Spec-card harmony)`)
@@ -546,6 +549,8 @@ async function main() {
     if (!shellJs.includes(host)) problems.push(`lesson-shell.js missing ${host}`)
   }
   if (!shellJs.includes('navigator.share')) problems.push('lesson-shell.js missing navigator.share')
+  if (!shellJs.includes("q.set('autoplay', '1')")) problems.push('lesson-shell.js must autoplay the Spec embed')
+  if (!shellJs.includes('data-k="again"')) problems.push('lesson-shell.js must replay Spec via the player Replay control')
   if (!shellJs.includes('Save PNG/JPG') || !shellJs.includes('copy-link')) problems.push('lesson-shell.js missing copy or save')
   if (problems.length) {
     console.error(`widget-pages-from-spec: ${problems.length} problem(s)`)

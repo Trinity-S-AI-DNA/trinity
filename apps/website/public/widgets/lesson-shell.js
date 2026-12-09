@@ -93,7 +93,22 @@ export function playEmbedSrc(path) {
   // Cmp/compile: SOURCE/LEXER/PARSER + icicle + backends + load animation (player FIRST_TAB).
   // Do not force tab=code -- that is the wrong Spec surface (owner 2026-12-09).
   q.set('tab', 'compile')
+  // SPEC_EMBED_AUTOPLAY in specs/theme/lesson_shell.t27. player.t27 AUTOPLAY_PARAMS.
+  // The compile timeline (stages, syntax tree, backend bars) runs without Play.
+  q.set('autoplay', '1')
   return '/play/embed.html?' + q.toString()
+}
+
+/** Restart the compile timeline already on screen. First open uses ?autoplay=1. */
+function kickSpecPlay(frame) {
+  if (!frame || prefersReducedMotion()) return
+  let doc
+  try { doc = frame.contentDocument } catch (_) { return }
+  if (!doc) return
+  const tab = doc.querySelector('#tabs button[data-tab="compile"]')
+  if (tab && tab.getAttribute('aria-selected') !== 'true') tab.click()
+  const again = doc.querySelector('[data-k="again"]')
+  if (again) again.click()
 }
 
 async function firstPublished(cands) {
@@ -716,55 +731,6 @@ function mountShareFrame(lesson, card, W) {
   window.__t27ShareRender = (variant, w, h, mime) => renderShareBlob(scene, variant, w, h, mime || 'image/png')
 }
 
-function mountSpecVeil(body) {
-  if (!body || body.querySelector('.ls-spec-veil')) return
-  const veil = document.createElement('div')
-  veil.className = 'ls-spec-veil'
-  veil.setAttribute('aria-hidden', 'true')
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  svg.setAttribute('viewBox', '0 0 1000 620')
-  svg.setAttribute('preserveAspectRatio', 'none')
-  const edges = [
-    ['ls-axis ls-axis-y', 18, 16, 18, 604],
-    ['ls-axis ls-axis-x', 18, 604, 982, 604],
-    ['ls-spec-rule', 982, 604, 982, 16],
-    ['ls-spec-rule ls-spec-rule-t', 982, 16, 18, 16],
-  ]
-  for (const [cls, x1, y1, x2, y2] of edges) {
-    const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line')
-    ln.setAttribute('class', cls)
-    ln.setAttribute('x1', String(x1))
-    ln.setAttribute('y1', String(y1))
-    ln.setAttribute('x2', String(x2))
-    ln.setAttribute('y2', String(y2))
-    ln.setAttribute('pathLength', '1')
-    svg.append(ln)
-  }
-  veil.append(svg)
-  body.append(veil)
-}
-
-function armSpecIntro(spec) {
-  // Same 12000 clock as LESSON_INTRO_MS. Replay once each time Spec opens.
-  const body = spec.querySelector('.ls-spec-body')
-  mountSpecVeil(body)
-  const stop = () => {
-    clearTimeout(spec._t27SpecTimer)
-    spec.classList.add('ls-spec-drawn')
-    spec.classList.remove('ls-spec-intro')
-  }
-  const begin = () => {
-    clearTimeout(spec._t27SpecTimer)
-    if (prefersReducedMotion()) { stop(); return }
-    spec.classList.remove('ls-spec-drawn', 'ls-spec-intro')
-    void spec.offsetWidth
-    spec.classList.add('ls-spec-intro')
-    spec._t27SpecTimer = setTimeout(stop, 12000)
-  }
-  spec._t27SpecBegin = begin
-  body.querySelector('.ls-spec-veil')?.addEventListener('pointerdown', stop)
-}
-
 function armLessonChartMotion(lesson) {
   // LESSON_INTRO_MS in specs/theme/lesson_shell.t27. One 12s clock, then hold.
   const arm = () => {
@@ -946,6 +912,7 @@ export function installLessonShell(Wraw) {
     frame.title = caption + (playPath ? ' · ' + playPath.split('/').pop() : '')
     frame.loading = 'eager'
     frame.setAttribute('allow', 'clipboard-write')
+    frame.addEventListener('load', () => { frame.dataset.lsReady = '1' })
     frame.src = playEmbedSrc(playPath)
     body.append(frame)
   }
@@ -966,7 +933,9 @@ export function installLessonShell(Wraw) {
     spec.hidden = which !== 'spec'
     if (which === 'spec') {
       mountPlay()
-      if (spec._t27SpecBegin) spec._t27SpecBegin()
+      const frame = body.querySelector('iframe.ls-play')
+      // First load autoplays from the query. A return visit restarts in place.
+      if (frame && frame.dataset.lsReady === '1') kickSpecPlay(frame)
     }
     if (which === 'triptych') ensureTriptych()
     if (which === 'lesson' && lesson._t27LessonBegin) lesson._t27LessonBegin()
@@ -1006,7 +975,6 @@ export function installLessonShell(Wraw) {
   }
 
   // First paint: Triptych (or Lesson); Spec mounts when its tab is selected.
-  armSpecIntro(spec)
   select(initial)
   armShareFrame(lesson, lessonCard, W)
   armLessonChartMotion(lesson)
