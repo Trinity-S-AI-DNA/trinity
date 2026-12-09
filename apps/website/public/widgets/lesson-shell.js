@@ -567,13 +567,8 @@ function armLessonChartMotion(lesson) {
       }, { capture: true, once: true })
       lesson.addEventListener('input', stop, { capture: true, once: true })
     }
+    lesson._t27LessonBegin = begin
     if (!lesson.hidden) begin()
-    else {
-      const watch = new MutationObserver(() => {
-        if (!lesson.hidden) { watch.disconnect(); begin() }
-      })
-      watch.observe(lesson, { attributes: true, attributeFilter: ['hidden'] })
-    }
     return true
   }
   if (!arm()) {
@@ -752,6 +747,7 @@ export function installLessonShell(Wraw) {
     spec.hidden = which !== 'spec'
     if (which === 'spec') mountPlay()
     if (which === 'triptych') ensureTriptych()
+    if (which === 'lesson' && lesson._t27LessonBegin) lesson._t27LessonBegin()
   }
 
   if (tTrip) tTrip.addEventListener('click', () => select('triptych'))
