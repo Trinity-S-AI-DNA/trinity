@@ -526,7 +526,8 @@ async function main() {
       if (!shellConsts[key]) problems.push(`${shellFile}: ${key} is required`)
     }
     const shellHeader = `/* lesson-shell.css -- GENERATED from ${shellFile} by scripts/widget-pages-from-spec.mjs; do not edit. */\n`
-    const shellCss = shellHeader + fill(shellConsts.CSS_SHELL) + '\n' + fill(shellConsts.CSS_SHELL_MOBILE) + '\n' + fill(shellConsts.CSS_TRIPTYCH_MOTION) + '\n' + fill(shellConsts.CSS_REDUCED_MOTION) + '\n' + fill(shellConsts.CSS_LESSON_CARD) + '\n' + fill(shellConsts.CSS_LESSON_MOTION) + '\n' + fill(shellConsts.CSS_SHARE_FRAME) + '\n'
+    if (!shellConsts.CSS_TUTORIAL || !String(shellConsts.CSS_TUTORIAL).includes('ls-tutorial')) problems.push(`${shellFile}: CSS_TUTORIAL must style .ls-tutorial`)
+    const shellCss = shellHeader + fill(shellConsts.CSS_SHELL) + '\n' + fill(shellConsts.CSS_SHELL_MOBILE) + '\n' + fill(shellConsts.CSS_TRIPTYCH_MOTION) + '\n' + fill(shellConsts.CSS_REDUCED_MOTION) + '\n' + fill(shellConsts.CSS_LESSON_CARD) + '\n' + fill(shellConsts.CSS_LESSON_MOTION) + '\n' + fill(shellConsts.CSS_SHARE_FRAME) + '\n' + fill(shellConsts.CSS_TUTORIAL) + '\n'
     try { reject72vh(shellCss, 'lesson-shell.css') } catch (e) { problems.push(e.message) }
     targets = [...targets, ['public/widgets/lesson-shell.css', shellCss]]
   }
@@ -550,6 +551,7 @@ async function main() {
   }
   if (!shellJs.includes('navigator.share')) problems.push('lesson-shell.js missing navigator.share')
   if (!shellJs.includes("q.set('autoplay', '1')")) problems.push('lesson-shell.js must autoplay the Spec embed')
+  if (!shellJs.includes('SAY_TUTORIAL_VIDEO_16X9') || !shellJs.includes('SAY_TUTORIAL_VIDEO_9X16')) problems.push('lesson-shell.js must mount both tutorial aspects')
   if (!shellJs.includes('data-k="again"')) problems.push('lesson-shell.js must replay Spec via the player Replay control')
   if (!shellJs.includes('Save PNG/JPG') || !shellJs.includes('copy-link')) problems.push('lesson-shell.js missing copy or save')
   if (problems.length) {

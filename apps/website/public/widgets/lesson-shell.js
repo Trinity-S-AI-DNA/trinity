@@ -1,4 +1,8 @@
-// lesson-shell.js -- Triptych / Lesson / Spec. SSOT: specs/theme/lesson_shell.t27.
+// lesson-shell.js -- Triptych / Lesson / Spec / Tutorial.
+// SSOT: specs/theme/lesson_shell.t27.
+// Tutorial mounts only when both SAY_TUTORIAL_VIDEO_16X9 and
+// SAY_TUTORIAL_VIDEO_9X16 are set. Viewport picks 9:16 on a tall phone;
+// the bar still offers both. Autoplay on select, like Spec.
 // nn-relu mounts one 16:9 tv.svg. Other lessons keep cube parts. Reduce = static SVG.
 
 const SPEC_PATH_RE = /^specs\/[A-Za-z0-9_\-/.]+\.t27$/
@@ -790,6 +794,32 @@ function armShareFrame(lesson, card, W) {
   mo.observe(card, { childList: true, subtree: true })
 }
 
+function tutorialFilms(W) {
+  const land = W && W.SAY_TUTORIAL_VIDEO_16X9
+  const port = W && W.SAY_TUTORIAL_VIDEO_9X16
+  if (!land || !port) return null
+  return { land: String(land), port: String(port) }
+}
+
+function tutorialPoster(W, aspect) {
+  if (!W) return ''
+  const key = aspect === '9x16' ? 'K_TUTORIAL_POSTER_9X16' : 'K_TUTORIAL_POSTER_16X9'
+  const say = aspect === '9x16' ? 'SAY_TUTORIAL_POSTER_9X16' : 'SAY_TUTORIAL_POSTER_16X9'
+  return String(W[key] || W[say] || '')
+}
+
+function viewportTutorialAspect() {
+  const w = window.innerWidth || 1280
+  const h = window.innerHeight || 720
+  if (w <= 640 && h / Math.max(w, 1) >= 1.25) return '9x16'
+  if (h > w) return '9x16'
+  return '16x9'
+}
+
+function mp4Twin(url) {
+  return String(url).replace(/\.webm(?=$|\?)/, '.mp4')
+}
+
 export function installLessonShell(Wraw) {
   applySlate()
   ensureCss()
@@ -809,16 +839,22 @@ export function installLessonShell(Wraw) {
     if (isRu) document.documentElement.lang = 'ru'
   }
   const hasTrip = Boolean(W.SAY_TRIPTYCH_SRC)
+  const films = tutorialFilms(W)
+  const hasFilm = Boolean(films)
   const reduce = prefersReducedMotion()
   const labTrip = W.SAY_TAB_TRIPTYCH || (isRu ? 'Триптих' : 'Triptych')
   const labLesson = W.SAY_TAB_LESSON || (isRu ? 'Урок' : 'Lesson')
   const labSpec = W.SAY_TAB_SPEC || (isRu ? 'Спека' : 'Spec')
+  const labTutorial = (W.SAY_TAB_TUTORIAL && W.SAY_TAB_TUTORIAL !== 'Tutorial')
+    ? W.SAY_TAB_TUTORIAL
+    : (isRu ? 'Урок-фильм' : (W.SAY_TAB_TUTORIAL || 'Tutorial'))
   // Spec path/title live INSIDE the play embed widget -- no outer breadcrumb
   // (owner 2026-12-09: "butter on butter"; tabs already name the surface).
   const caption = W.SAY_SPEC_CAPTION || (isRu ? 'Спека' : 'Spec')
   const lessonCaption = W.SAY_LESSON_CAPTION || (isRu ? 'Урок · виджет' : 'Lesson · widget')
   const cands = playSpecCandidates(W)
   const order = hasTrip ? ['triptych', 'lesson', 'spec'] : ['lesson', 'spec']
+  if (hasFilm) order.push('tutorial')
   const initial = hasTrip ? 'triptych' : 'lesson'
 
   const wrap = document.createElement('div')
@@ -829,7 +865,9 @@ export function installLessonShell(Wraw) {
   const tablist = document.createElement('div')
   tablist.className = 'ls-tabs'
   tablist.setAttribute('role', 'tablist')
-  tablist.setAttribute('aria-label', isRu ? 'Триптих, урок и спека' : 'Triptych, lesson and spec')
+  tablist.setAttribute('aria-label', isRu
+    ? (hasFilm ? 'Триптих, урок, спека и урок-фильм' : 'Триптих, урок и спека')
+    : (hasFilm ? 'Triptych, lesson, spec and tutorial' : 'Triptych, lesson and spec'))
 
   const mkTab = (id, label, selected) => {
     const b = document.createElement('button')
@@ -847,6 +885,7 @@ export function installLessonShell(Wraw) {
   const tTrip = hasTrip ? mkTab('triptych', labTrip, initial === 'triptych') : null
   const tLesson = mkTab('lesson', labLesson, initial === 'lesson')
   const tSpec = mkTab('spec', labSpec, false)
+  const tFilm = hasFilm ? mkTab('tutorial', labTutorial, false) : null
 
   const trip = hasTrip ? document.createElement('div') : null
   if (trip) {
@@ -932,7 +971,94 @@ export function installLessonShell(Wraw) {
     body.append(frame)
   }
 
-  const tabBtn = (id) => (id === 'triptych' ? tTrip : id === 'lesson' ? tLesson : tSpec)
+  let film = null
+  let pinnedAspect = null
+  let currentAspect = ''
+  if (hasFilm) {
+    film = document.createElement('div')
+    film.className = 'ls-panel ls-tutorial'
+    film.id = 'ls-panel-tutorial'
+    film.setAttribute('role', 'tabpanel')
+    film.setAttribute('aria-labelledby', 'ls-tab-tutorial')
+    film.hidden = true
+    const bar = document.createElement('div')
+    bar.className = 'ls-tutorial-bar'
+    bar.setAttribute('role', 'group')
+    bar.setAttribute('aria-label', isRu ? 'Формат кадра' : 'Frame aspect')
+    const stage = document.createElement('div')
+    stage.className = 'ls-tutorial-stage'
+    const video = document.createElement('video')
+    video.className = 'ls-tutorial-video'
+    video.controls = true
+    video.playsInline = true
+    video.setAttribute('playsinline', '')
+    video.preload = 'metadata'
+    video.setAttribute('aria-label', labTutorial)
+    stage.append(video)
+    const mkAspect = (aspect, label) => {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.dataset.aspect = aspect
+      b.textContent = label
+      b.setAttribute('aria-pressed', 'false')
+      b.addEventListener('click', () => {
+        pinnedAspect = aspect
+        loadTutorial(aspect, !reduce)
+      })
+      return b
+    }
+    bar.append(mkAspect('16x9', '16:9'), mkAspect('9x16', '9:16'))
+    film.append(bar, stage)
+  }
+
+  function loadTutorial(aspect, autoplay) {
+    if (!film || !films) return
+    const video = film.querySelector('video')
+    const poster = tutorialPoster(W, aspect)
+    if (poster) video.poster = poster
+    for (const b of film.querySelectorAll('[data-aspect]')) {
+      b.setAttribute('aria-pressed', String(b.dataset.aspect === aspect))
+    }
+    const primary = aspect === '9x16' ? films.port : films.land
+    if (currentAspect !== aspect) {
+      currentAspect = aspect
+      video.pause()
+      video.replaceChildren()
+      const webm = document.createElement('source')
+      webm.src = primary
+      webm.type = 'video/webm'
+      const mp4 = document.createElement('source')
+      mp4.src = mp4Twin(primary)
+      mp4.type = 'video/mp4'
+      video.append(webm, mp4)
+      video.load()
+    }
+    video.dataset.aspect = aspect
+    if (!autoplay || reduce) {
+      video.pause()
+      return
+    }
+    const start = () => {
+      try { video.currentTime = 0 } catch (_) { /* metadata still loading */ }
+      video.muted = false
+      const p = video.play()
+      if (p && p.catch) p.catch(() => {
+        video.muted = true
+        video.play().catch(() => {})
+      })
+    }
+    if (video.readyState >= 2) start()
+    else video.addEventListener('loadeddata', start, { once: true })
+  }
+
+  function pauseTutorial() {
+    const video = film && film.querySelector('video')
+    if (video && !video.paused) video.pause()
+  }
+
+  const tabBtn = (id) => (
+    id === 'triptych' ? tTrip : id === 'lesson' ? tLesson : id === 'spec' ? tSpec : tFilm
+  )
 
   function select(which) {
     for (const id of order) {
@@ -946,6 +1072,9 @@ export function installLessonShell(Wraw) {
     if (trip) trip.hidden = which !== 'triptych'
     lesson.hidden = which !== 'lesson'
     spec.hidden = which !== 'spec'
+    if (film) film.hidden = which !== 'tutorial'
+    if (which === 'tutorial') loadTutorial(pinnedAspect || viewportTutorialAspect(), !reduce)
+    else pauseTutorial()
     if (which === 'spec') {
       mountPlay()
       const frame = body.querySelector('iframe.ls-play')
@@ -960,13 +1089,15 @@ export function installLessonShell(Wraw) {
   if (tTrip) tTrip.addEventListener('click', () => select('triptych'))
   tLesson.addEventListener('click', () => select('lesson'))
   tSpec.addEventListener('click', () => select('spec'))
+  if (tFilm) tFilm.addEventListener('click', () => select('tutorial'))
   tablist.addEventListener('keydown', (ev) => {
     if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft' && ev.key !== 'Home' && ev.key !== 'End') return
     ev.preventDefault()
-    const i = order.indexOf(
-      tTrip && tTrip.getAttribute('aria-selected') === 'true' ? 'triptych'
-        : tLesson.getAttribute('aria-selected') === 'true' ? 'lesson' : 'spec'
-    )
+    const current = order.find((id) => {
+      const btn = tabBtn(id)
+      return btn && btn.getAttribute('aria-selected') === 'true'
+    }) || order[0]
+    const i = Math.max(0, order.indexOf(current))
     let nextTab = order[i]
     if (ev.key === 'Home') nextTab = order[0]
     else if (ev.key === 'End') nextTab = order[order.length - 1]
@@ -978,9 +1109,11 @@ export function installLessonShell(Wraw) {
 
   if (tTrip) tablist.append(tTrip)
   tablist.append(tLesson, tSpec)
+  if (tFilm) tablist.append(tFilm)
   wrap.append(tablist)
   if (trip) wrap.append(trip)
   wrap.append(lesson, spec)
+  if (film) wrap.append(film)
 
   if (host.parentNode === parent) {
     parent.replaceChild(wrap, host)

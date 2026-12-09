@@ -14,3 +14,5 @@ CHAT DESIGN FROZEN 2026-12-09 — do not restyle composer/host card without owne
 FACE LOCK 2026-12-10 — portrait stays `ghashtag-avatar.jpg`. Lipsync animates that still with his voice (`owner_voice_reel.t27`). Human **144022504** `@t27_dev`. Bot **8527452024** `@t27ai_bot` is not the face. Desk 75px, phone 62px.
 
 Course lessons that already import lesson-shell share one stamp: `v=shell2` on `LZ_HREFS` in `apps/website/specs/site/landing_ru.t27`. Do not force that shell onto FPGA or `vc-*` gallery tools. Keep `dist/t27/t27_compiler.wasm` present so the Spec tab does not 404.
+
+Tutorial (fourth tab, owner 2026-12-10) appears only when both aspect films exist. Gold is `nn-relu`: 16:9 and 9:16 under `/media/lesson-film/nn-relu/`. Other lessons stay three tabs until a later batch. Do not restamp shell2 for this tab.

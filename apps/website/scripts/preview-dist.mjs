@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 const SITE = dirname(dirname(fileURLToPath(import.meta.url)))
 const ROOT = join(SITE, 'dist')
 const PORT = 8934
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.webm': 'video/webm', '.woff2': 'font/woff2', '.wasm': 'application/wasm' }
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.webm': 'video/webm', '.mp4': 'video/mp4', '.woff2': 'font/woff2', '.wasm': 'application/wasm' }
 
 // The Spec tab's player (public/play/embed.js) fetches /t27/t27_compiler.wasm.
 // Preview serves dist. A shell-only emit does not copy that file, so a fresh
