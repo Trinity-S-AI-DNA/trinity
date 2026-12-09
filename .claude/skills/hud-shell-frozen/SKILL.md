@@ -18,31 +18,34 @@ Companion Cursor rule (always on): `.cursor/rules/hud-shell-frozen.mdc`.
 
 - Touching `apps/website/specs/site/landing_ru.t27`
 - Touching `apps/website/public/{ru,en}/index.html` HUD markup/CSS
-- Changing `CSS_FRAME`, `CSS_PHONE`, `CSS_ITEM`, `:target` panel pins, `.x` / `.zr` / `.rail` / `.hudmeta` / `.chat-float`
-- Any request that sounds like "simplify mobile", "hide courses", "new HUD", "move the left menu", "put the square rail back"
+- Changing `CSS_FRAME`, `CSS_PHONE`, `CSS_ITEM`, `:target` panel pins, `.x` / `.zr` / `.rail` / `.side` / `.hudmeta` / `.chat-float`
+- Any request that sounds like "simplify mobile", "hide courses", "new HUD", "move the left menu", "delete the right menu", "header only"
 
 ## Non-negotiables (verbatim owner law)
 
 - **NEVER truncate** the HUD course list / Y-rail / Z-rail / top nav items — if main has N courses, keep N
 - **NEVER restructure** the left course rail or the bottom Z rail without explicit owner order
 - **NEVER remove or hide** courses to simplify or for mobile by deleting entries — mobile = CSS overflow/scroll, not fewer courses
-- **Owner GO 2026-12-09 (later correction):** the old right-rail actions (GitHub / Telegram / X / spec / counters / EN) live in the **header** as `.hudmeta`, added beside the Y tabs. Do **not** put that cluster back as a square `.side` column. That restore is what the owner rejected.
-- **Chat** is the floating face `.chat-float` (`@keyframes avDrift`), Telegram-style, with no side chrome around it. Click toggles `#chatbox`. The open panel is `.chat` at `grid-area:2/3/3/4`. **NEVER** `grid-area:2/1`. **NEVER** a mobile FAB sheet that covers Ask/Send.
+- **Owner 2026-12-09 (addition, not a replacement):** the header main menu is the square rail `.top .rail` (Courses through Map). The right square column `<nav class="side">` stays (GitHub / Telegram / X / spec / counters / EN). `.hudmeta` **adds** those same links in the header. Deleting `.side` because the links also sit in the header is the bug the owner rejected (add to the menu, do not remake it).
+- **NEVER** shrink `.top .rail` (`flex:1 1 auto; min-width:0`) so `.hudmeta` eats the main menu.
+- **Chat** is the floating face `.chat-float` (`@keyframes avDrift`), Telegram-style. It is not a tile inside `.side` and not the only home of the menu. Click toggles `#chatbox`. The open panel is `.chat` at `grid-area:2/3/3/4`. **NEVER** `grid-area:2/1`. **NEVER** a circle that covers Ask/Send while the panel is open.
 - New features = **separate components**, not landing HTML surgery
 - **Menu / app state** = ECSM (`specs/site/hud_app.ecsm.t27` + `src/lib/ecsmHudApp.ts`); method from [t27-ecsm-core](https://github.com/Trinity-S-AI-DNA/t27-ecsm-core) — never encode navigation law as HUD grid CSS
 - XYZ chip + chat host wiring (`#chatbox`) are sacred
 - Before editing `landing_ru.t27` / public ru|en index HUD markup: diff course-count vs main; refuse if count drops
 
-## HUD shell (header cluster + floating chat)
+## HUD shell (menus stay, header adds, chat floats)
 
-Do not truncate the course list. Do not rebuild a right square-tile rail.
+Do not truncate the course list. Do not delete the right square menu to "move" it into the header.
 
 | Side | Place | Must keep |
 |------|--------|-----------|
-| Top | Y `.rail` + `.hudmeta` | All section tabs, plus the former right-menu actions as compact header controls |
+| Top | Y `.rail` | **Main menu.** All square tabs (Courses … Map). Do not shrink this rail away. |
+| Top extra | `.hudmeta` | Compact **copies** of the right-menu links. An addition. Not a replacement. |
 | Left | X `.x` / `#s-lessons` | **All `N_LESSONS` courses** (`#v-t27-basics` … 12th), `grid-area:2/1/3/2`. **Do not truncate.** |
-| Chat face | `.chat-float` | Fixed circle, `avDrift` while closed. Not a left-rail item. Not a `.side` tile. |
-| Chat panel | `.chat` | `#chatbox` drawer at `grid-area:2/3/3/4` beside the panel. **NEVER** `grid-area:2/1`. Ask/Send stay usable (no FAB over the field). |
+| Right | `.side` | Square link menu, `grid-area:2/4/3/5`. GitHub, Telegram, X, spec, counters, EN. **Do not delete.** |
+| Chat face | `.chat-float` | Fixed circle, `avDrift` while closed, clear of the right menu. Not a `.side` tile. Hidden while the panel is open so Ask/Send stay clickable. |
+| Chat panel | `.chat` | `#chatbox` drawer at `grid-area:2/3/3/4` beside the panel. **NEVER** `grid-area:2/1`. |
 | Bottom | Z `.zr` | Full lesson rail for the open course |
 | Center | `.panel` | Widget host `2/2/3/3` |
 
