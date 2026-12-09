@@ -3,7 +3,7 @@
 //   node scripts/preview-dist.mjs
 // Health: curl -s http://127.0.0.1:8934/health
 import { spawn } from 'node:child_process'
-import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
+import { copyFileSync, createReadStream, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { dirname, extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -11,7 +11,25 @@ import { fileURLToPath } from 'node:url'
 const SITE = dirname(dirname(fileURLToPath(import.meta.url)))
 const ROOT = join(SITE, 'dist')
 const PORT = 8934
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2' }
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.wasm': 'application/wasm' }
+
+// The Spec tab's player (public/play/embed.js) fetches /t27/t27_compiler.wasm.
+// Preview serves dist. A shell-only emit does not copy that file, so a fresh
+// dist answers HTTP 404 and the player stops.
+function syncCompilerWasm() {
+  const src = join(SITE, 'public/t27/t27_compiler.wasm')
+  const dst = join(ROOT, 't27/t27_compiler.wasm')
+  if (!existsSync(src)) {
+    console.error('preview: public/t27/t27_compiler.wasm is missing')
+    return
+  }
+  const srcSize = statSync(src).size
+  const stale = !existsSync(dst) || statSync(dst).size !== srcSize
+  if (!stale) return
+  mkdirSync(dirname(dst), { recursive: true })
+  copyFileSync(src, dst)
+  console.log(`preview: copied t27_compiler.wasm (${srcSize} bytes) public -> dist`)
+}
 
 function emit() {
   return new Promise((resolve, reject) => {
@@ -57,4 +75,5 @@ function start() {
 }
 
 await emit()
+syncCompilerWasm()
 start()
