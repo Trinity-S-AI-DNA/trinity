@@ -173,7 +173,8 @@ export function plot(svg, o) {
       const d = points.map(([a, b], i) => `${i ? 'L' : 'M'}${px(a).toFixed(1)},${clampY(b).toFixed(1)}`).join('')
       const role = extra['stroke-dasharray'] != null ? 'ls-slope' : 'ls-curve'
       const cls = extra.class ? `${role} ${extra.class}` : role
-      const p = svgEl('path', { d, fill: 'none', stroke: color, 'stroke-width': width, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', pathLength: 1, ...extra, class: cls, pathLength: 1 })
+      const len = role === 'ls-curve' || svg.classList.contains('ls-intro') ? 1 : null
+      const p = svgEl('path', { d, fill: 'none', stroke: color, 'stroke-width': width, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', pathLength: len, ...extra, class: cls, pathLength: len })
       svg.append(p)
       return p
     },

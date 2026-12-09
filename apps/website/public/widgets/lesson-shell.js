@@ -388,7 +388,7 @@ function finishLessonIntro(svg) {
   if (!svg || svg.classList.contains('ls-drawn')) return
   svg.classList.remove('ls-intro')
   svg.classList.add('ls-drawn')
-  svg.querySelectorAll('.ls-cursor').forEach((n) => n.removeAttribute('pathLength'))
+  svg.querySelectorAll('.ls-cursor,.ls-slope').forEach((n) => n.removeAttribute('pathLength'))
 }
 
 function shareModel(scene) {
@@ -557,7 +557,7 @@ function armLessonChartMotion(lesson) {
     const begin = () => {
       if (svg.classList.contains('ls-intro') || svg.classList.contains('ls-drawn')) return
       svg.classList.add('ls-intro')
-      svg.querySelectorAll('.ls-cursor').forEach((n) => n.setAttribute('pathLength', '1'))
+      svg.querySelectorAll('.ls-cursor,.ls-slope').forEach((n) => n.setAttribute('pathLength', '1'))
       let timer = 0
       const stop = () => { clearTimeout(timer); finishLessonIntro(svg) }
       timer = setTimeout(stop, 12000)
