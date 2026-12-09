@@ -473,7 +473,10 @@ async function main() {
   // Spec-tab host chrome (Lesson / Spec + play iframe sizes): specs/theme/lesson_shell.t27
   {
     const shellFile = 'specs/theme/lesson_shell.t27'
-    const shellConsts = Object.fromEntries(Object.entries(constsOf(analyze(readFileSync(join(SITE, shellFile), 'utf8')))).map(([k, v]) => [k, v.value]))
+    const shellAnalysis = analyze(readFileSync(join(SITE, shellFile), 'utf8'))
+    const shellConsts = Object.fromEntries(Object.entries(constsOf(shellAnalysis)).map(([k, v]) => [k, v.value]))
+    const shellTests = runSpecTests(shellAnalysis, shellConsts)
+    problems.push(...shellTests.failures.map((m) => `${shellFile}: ${m}`))
     const milli = (key, fallback) => {
       const n = Number(shellConsts[key])
       return Number.isFinite(n) ? n : fallback
@@ -503,6 +506,8 @@ async function main() {
     if (!shellConsts.CSS_TRIPTYCH_MOTION || !shellConsts.CSS_REDUCED_MOTION) problems.push(`${shellFile}: CSS_TRIPTYCH_MOTION and CSS_REDUCED_MOTION are required`)
     if (!shellConsts.CSS_LESSON_MOTION) problems.push(`${shellFile}: CSS_LESSON_MOTION is required`)
     if (!String(shellConsts.CSS_LESSON_MOTION || '').includes('12s') || !String(shellConsts.CSS_LESSON_MOTION || '').includes('stroke-dashoffset')) problems.push(`${shellFile}: CSS_LESSON_MOTION must be a 12s pathLength draw`)
+    if (!String(shellConsts.CSS_LESSON_MOTION || '').includes('ls-spec-intro') || !String(shellConsts.CSS_LESSON_MOTION || '').includes('lsInkY')) problems.push(`${shellFile}: Spec intro must reuse the 12s lesson ink clock`)
+    if (!String(shellConsts.CSS_REDUCED_MOTION || '').includes('ls-spec-veil')) problems.push(`${shellFile}: reduced motion must hold the Spec final frame`)
     if (Number(shellConsts.LESSON_INTRO_MS) !== 12000) problems.push(`${shellFile}: LESSON_INTRO_MS must be 12000`)
     if (!shellConsts.CSS_LESSON_CARD) problems.push(`${shellFile}: CSS_LESSON_CARD is required (Lesson Spec-card harmony)`)
     if (!String(shellConsts.CSS_REDUCED_MOTION).includes('prefers-reduced-motion')) problems.push(`${shellFile}: CSS_REDUCED_MOTION must contain prefers-reduced-motion`)
@@ -512,7 +517,11 @@ async function main() {
     if (!String(shellConsts.CSS_SHELL).includes('ig-triptych-cubes')) problems.push(`${shellFile}: CSS_SHELL must assemble ig-triptych-cubes`)
     if (!String(shellConsts.CSS_SHELL).includes('--board-w')) problems.push(`${shellFile}: CSS_SHELL must define --board-w for fit-no-scroll`)
     if (!shellConsts.CSS_SHARE_FRAME) problems.push(`${shellFile}: CSS_SHARE_FRAME is required`)
+    if (!String(shellConsts.CSS_SHARE_FRAME).includes('ls-share-menu')) problems.push(`${shellFile}: CSS_SHARE_FRAME must style .ls-share-menu`)
     if (Number(shellConsts.SHARE_SCENE_W) !== 1080 || Number(shellConsts.SHARE_SCENE_H) !== 1350) problems.push(`${shellFile}: share scene must be 1080x1350`)
+    for (const key of ['SHARE_NET_X', 'SHARE_NET_TG', 'SHARE_NET_LI', 'SHARE_NET_FB', 'SHARE_ACT_COPY', 'SHARE_ACT_SAVE']) {
+      if (!shellConsts[key]) problems.push(`${shellFile}: ${key} is required`)
+    }
     const shellHeader = `/* lesson-shell.css -- GENERATED from ${shellFile} by scripts/widget-pages-from-spec.mjs; do not edit. */\n`
     const shellCss = shellHeader + fill(shellConsts.CSS_SHELL) + '\n' + fill(shellConsts.CSS_SHELL_MOBILE) + '\n' + fill(shellConsts.CSS_TRIPTYCH_MOTION) + '\n' + fill(shellConsts.CSS_REDUCED_MOTION) + '\n' + fill(shellConsts.CSS_LESSON_CARD) + '\n' + fill(shellConsts.CSS_LESSON_MOTION) + '\n' + fill(shellConsts.CSS_SHARE_FRAME) + '\n'
     try { reject72vh(shellCss, 'lesson-shell.css') } catch (e) { problems.push(e.message) }
@@ -527,6 +536,17 @@ async function main() {
       problems.push(`scripts/${script} failed: ${String(e.message).split('\n')[0]}`)
     }
   }
+  const shellJs = readFileSync(join(SITE, 'public/widgets/lesson-shell.js'), 'utf8')
+  for (const host of [
+    'https://x.com/intent/post',
+    'https://t.me/share/url',
+    'https://www.linkedin.com/sharing/share-offsite/',
+    'https://www.facebook.com/sharer/sharer.php',
+  ]) {
+    if (!shellJs.includes(host)) problems.push(`lesson-shell.js missing ${host}`)
+  }
+  if (!shellJs.includes('navigator.share')) problems.push('lesson-shell.js missing navigator.share')
+  if (!shellJs.includes('Save PNG/JPG') || !shellJs.includes('copy-link')) problems.push('lesson-shell.js missing copy or save')
   if (problems.length) {
     console.error(`widget-pages-from-spec: ${problems.length} problem(s)`)
     for (const p of problems) console.error('  ' + p)

@@ -327,6 +327,13 @@ function mountTriptych(panel, W, reduce) {
  */
 const SHARE_VARIANTS = ['plate', 'numbers', 'takeaway']
 const SHARE_SIZES = [[1080, 1350], [1080, 1080], [1080, 1920], [1200, 630]]
+// Intent prefixes are SHARE_NET_* in specs/theme/lesson_shell.t27.
+const SHARE_NETS = [
+  ['x', 'Post to X', 'https://x.com/intent/post'],
+  ['tg', 'Post to Telegram', 'https://t.me/share/url'],
+  ['li', 'Post to LinkedIn', 'https://www.linkedin.com/sharing/share-offsite/'],
+  ['fb', 'Post to Facebook', 'https://www.facebook.com/sharer/sharer.php'],
+]
 
 function xmlText(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -464,6 +471,66 @@ function saveBlob(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 1500)
 }
 
+function sharePageUrl() {
+  let href = location.href
+  try {
+    if (window.parent && window.parent !== window) href = window.parent.location.href
+  } catch (_) { /* cross-origin iframe keeps its own address */ }
+  return href.split('#')[0]
+}
+
+function shareIsLocal(href) {
+  try {
+    const host = new URL(href).hostname
+    return host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0' || host === '[::1]'
+  } catch (_) { return true }
+}
+
+function shareOgImage() {
+  const meta = document.querySelector('meta[property="og:image"]')
+  const content = meta ? (meta.getAttribute('content') || '') : ''
+  return /^https:\/\//.test(content) && !shareIsLocal(content) ? content : ''
+}
+
+function shareIntent(kind, prefix, title, page, og) {
+  const text = og ? title + ' ' + og : title
+  const e = encodeURIComponent
+  if (kind === 'x') return prefix + '?text=' + e(text) + '&url=' + e(page)
+  if (kind === 'tg') return prefix + '?url=' + e(page) + '&text=' + e(text)
+  if (kind === 'li') return prefix + '?url=' + e(page)
+  return prefix + '?u=' + e(page)
+}
+
+async function nativeShare(scene, title, page) {
+  const payload = { title, text: title, url: page }
+  if (typeof navigator.canShare === 'function') {
+    try {
+      const v = scene.dataset.variant || 'plate'
+      const blob = await renderShareBlob(scene, v, 1080, 1350, 'image/png')
+      const file = new File([blob], 'lesson-1080x1350.png', { type: 'image/png' })
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({ title, text: title, files: [file] })
+        return
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return
+    }
+  }
+  await navigator.share(payload)
+}
+
+async function saveShareFiles(scene) {
+  const v = scene.dataset.variant || 'plate'
+  for (const [w, h] of SHARE_SIZES) {
+    const png = await renderShareBlob(scene, v, w, h, 'image/png')
+    saveBlob(png, `nn-relu-${v}-${w}x${h}.png`)
+    if (w === 1200) {
+      const jpg = await renderShareBlob(scene, v, w, h, 'image/jpeg')
+      saveBlob(jpg, `nn-relu-${v}-${w}x${h}.jpg`)
+    }
+  }
+}
+
 function mountShareFrame(lesson, card, W) {
   if (!W || W.ID !== 'nn-relu' || lesson.querySelector('.ls-scene')) return
   const scene = document.createElement('div')
@@ -509,21 +576,124 @@ function mountShareFrame(lesson, card, W) {
     b.addEventListener('click', () => setVariant(name))
     bar.append(b)
   }
+  const pop = document.createElement('div')
+  pop.className = 'ls-share-pop'
   const share = document.createElement('button')
   share.type = 'button'
+  share.className = 'ls-share-open'
   share.textContent = 'Share'
-  share.addEventListener('click', async () => {
-    const v = scene.dataset.variant || 'plate'
-    for (const [w, h] of SHARE_SIZES) {
-      const png = await renderShareBlob(scene, v, w, h, 'image/png')
-      saveBlob(png, `nn-relu-${v}-${w}x${h}.png`)
-      if (w === 1200) {
-        const jpg = await renderShareBlob(scene, v, w, h, 'image/jpeg')
-        saveBlob(jpg, `nn-relu-${v}-${w}x${h}.jpg`)
-      }
+  share.setAttribute('aria-haspopup', 'menu')
+  share.setAttribute('aria-expanded', 'false')
+  const menu = document.createElement('div')
+  menu.className = 'ls-share-menu'
+  menu.id = 'ls-share-menu'
+  menu.hidden = true
+  menu.setAttribute('role', 'menu')
+  share.setAttribute('aria-controls', menu.id)
+  const note = document.createElement('p')
+  note.className = 'ls-share-note'
+  note.hidden = true
+  menu.append(note)
+  const pageBundle = () => {
+    const page = sharePageUrl()
+    const local = shareIsLocal(page)
+    const title = (scene.querySelector('.nn-ask')?.textContent || 'Lesson').trim()
+    const og = local ? '' : shareOgImage()
+    return { page, local, title, og }
+  }
+  const paintMenu = () => {
+    const { page, local, title, og } = pageBundle()
+    note.hidden = !local
+    note.textContent = local
+      ? 'Local preview. Networks cannot load this page. Copy the link or save the picture.'
+      : ''
+    for (const el of menu.querySelectorAll('[data-base]')) {
+      const base = el.dataset.base
+      const localPost = local && (el.dataset.net || el.dataset.act === 'native')
+      el.textContent = localPost ? base + ' (local link)' : base
+      if (el.dataset.net) el.href = shareIntent(el.dataset.net, el.dataset.prefix, title, page, og)
     }
+  }
+  const closeMenu = () => {
+    menu.hidden = true
+    share.setAttribute('aria-expanded', 'false')
+  }
+  const openMenu = () => {
+    paintMenu()
+    menu.hidden = false
+    share.setAttribute('aria-expanded', 'true')
+  }
+  for (const [kind, label, prefix] of SHARE_NETS) {
+    const a = document.createElement('a')
+    a.setAttribute('role', 'menuitem')
+    a.dataset.net = kind
+    a.dataset.prefix = prefix
+    a.dataset.base = label
+    a.target = '_blank'
+    a.rel = 'noopener noreferrer'
+    a.href = prefix
+    a.addEventListener('click', () => closeMenu())
+    menu.append(a)
+  }
+  if (typeof navigator.share === 'function') {
+    const native = document.createElement('button')
+    native.type = 'button'
+    native.setAttribute('role', 'menuitem')
+    native.dataset.act = 'native'
+    native.dataset.base = 'Share…'
+    native.addEventListener('click', async () => {
+      const { page, title } = pageBundle()
+      closeMenu()
+      try { await nativeShare(scene, title, page) }
+      catch (err) { if (!err || err.name !== 'AbortError') native.textContent = 'Share failed' }
+    })
+    menu.append(native)
+  }
+  const copy = document.createElement('button')
+  copy.type = 'button'
+  copy.setAttribute('role', 'menuitem')
+  copy.dataset.act = 'copy-link'
+  copy.dataset.base = 'Copy link'
+  copy.addEventListener('click', async () => {
+    const { page } = pageBundle()
+    try {
+      await navigator.clipboard.writeText(page)
+      copy.textContent = 'Copied'
+    } catch (_) {
+      copy.textContent = 'Copy failed'
+    }
+    setTimeout(() => { copy.textContent = copy.dataset.base }, 1600)
   })
-  bar.append(share)
+  const save = document.createElement('button')
+  save.type = 'button'
+  save.className = 'ls-share-save'
+  save.setAttribute('role', 'menuitem')
+  save.dataset.act = 'save-png-jpg'
+  save.dataset.base = 'Save PNG/JPG'
+  save.addEventListener('click', async () => {
+    save.textContent = 'Saving…'
+    try {
+      await saveShareFiles(scene)
+      save.textContent = 'Saved'
+    } catch (_) {
+      save.textContent = 'Save failed'
+    }
+    setTimeout(() => { save.textContent = save.dataset.base; closeMenu() }, 900)
+  })
+  menu.append(copy, save)
+  share.addEventListener('click', (ev) => {
+    ev.stopPropagation()
+    if (menu.hidden) openMenu()
+    else closeMenu()
+  })
+  document.addEventListener('click', (ev) => {
+    if (!pop.contains(ev.target)) closeMenu()
+  })
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') closeMenu()
+  })
+  pop.append(share, menu)
+  bar.append(pop)
   lesson.append(stage, bar)
   const sync = () => {
     const tiles = [...card.querySelectorAll('.dk-tile')].slice(0, 3)
@@ -544,6 +714,55 @@ function mountShareFrame(lesson, card, W) {
   const mo = new MutationObserver(sync)
   mo.observe(card, { childList: true, subtree: true, characterData: true })
   window.__t27ShareRender = (variant, w, h, mime) => renderShareBlob(scene, variant, w, h, mime || 'image/png')
+}
+
+function mountSpecVeil(body) {
+  if (!body || body.querySelector('.ls-spec-veil')) return
+  const veil = document.createElement('div')
+  veil.className = 'ls-spec-veil'
+  veil.setAttribute('aria-hidden', 'true')
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('viewBox', '0 0 1000 620')
+  svg.setAttribute('preserveAspectRatio', 'none')
+  const edges = [
+    ['ls-axis ls-axis-y', 18, 16, 18, 604],
+    ['ls-axis ls-axis-x', 18, 604, 982, 604],
+    ['ls-spec-rule', 982, 604, 982, 16],
+    ['ls-spec-rule ls-spec-rule-t', 982, 16, 18, 16],
+  ]
+  for (const [cls, x1, y1, x2, y2] of edges) {
+    const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line')
+    ln.setAttribute('class', cls)
+    ln.setAttribute('x1', String(x1))
+    ln.setAttribute('y1', String(y1))
+    ln.setAttribute('x2', String(x2))
+    ln.setAttribute('y2', String(y2))
+    ln.setAttribute('pathLength', '1')
+    svg.append(ln)
+  }
+  veil.append(svg)
+  body.append(veil)
+}
+
+function armSpecIntro(spec) {
+  // Same 12000 clock as LESSON_INTRO_MS. Replay once each time Spec opens.
+  const body = spec.querySelector('.ls-spec-body')
+  mountSpecVeil(body)
+  const stop = () => {
+    clearTimeout(spec._t27SpecTimer)
+    spec.classList.add('ls-spec-drawn')
+    spec.classList.remove('ls-spec-intro')
+  }
+  const begin = () => {
+    clearTimeout(spec._t27SpecTimer)
+    if (prefersReducedMotion()) { stop(); return }
+    spec.classList.remove('ls-spec-drawn', 'ls-spec-intro')
+    void spec.offsetWidth
+    spec.classList.add('ls-spec-intro')
+    spec._t27SpecTimer = setTimeout(stop, 12000)
+  }
+  spec._t27SpecBegin = begin
+  body.querySelector('.ls-spec-veil')?.addEventListener('pointerdown', stop)
 }
 
 function armLessonChartMotion(lesson) {
@@ -745,7 +964,10 @@ export function installLessonShell(Wraw) {
     if (trip) trip.hidden = which !== 'triptych'
     lesson.hidden = which !== 'lesson'
     spec.hidden = which !== 'spec'
-    if (which === 'spec') mountPlay()
+    if (which === 'spec') {
+      mountPlay()
+      if (spec._t27SpecBegin) spec._t27SpecBegin()
+    }
     if (which === 'triptych') ensureTriptych()
     if (which === 'lesson' && lesson._t27LessonBegin) lesson._t27LessonBegin()
   }
@@ -784,6 +1006,7 @@ export function installLessonShell(Wraw) {
   }
 
   // First paint: Triptych (or Lesson); Spec mounts when its tab is selected.
+  armSpecIntro(spec)
   select(initial)
   armShareFrame(lesson, lessonCard, W)
   armLessonChartMotion(lesson)
