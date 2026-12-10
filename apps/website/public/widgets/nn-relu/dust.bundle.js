@@ -5288,9 +5288,9 @@ var T27DustMod = (() => {
      * @param {number} [height=1] - The height of the render target.
      * @param {RenderTarget~Options} [options] - The configuration object.
      */
-    constructor(width = 1, height = 1, options2 = {}) {
+    constructor(width = 1, height = 1, options = {}) {
       super();
-      options2 = Object.assign({
+      options = Object.assign({
         generateMipmaps: false,
         internalFormat: null,
         minFilter: LinearFilter,
@@ -5303,53 +5303,53 @@ var T27DustMod = (() => {
         count: 1,
         depth: 1,
         multiview: false
-      }, options2);
+      }, options);
       this.isRenderTarget = true;
       this.width = width;
       this.height = height;
-      this.depth = options2.depth;
+      this.depth = options.depth;
       this.scissor = new Vector4(0, 0, width, height);
       this.scissorTest = false;
       this.viewport = new Vector4(0, 0, width, height);
       this.textures = [];
-      const image = { width, height, depth: options2.depth };
+      const image = { width, height, depth: options.depth };
       const texture = new Texture(image);
-      const count = options2.count;
+      const count = options.count;
       for (let i = 0; i < count; i++) {
         this.textures[i] = texture.clone();
         this.textures[i].isRenderTargetTexture = true;
         this.textures[i].renderTarget = this;
       }
-      this._setTextureOptions(options2);
-      this.depthBuffer = options2.depthBuffer;
-      this.stencilBuffer = options2.stencilBuffer;
-      this.resolveDepthBuffer = options2.resolveDepthBuffer;
-      this.resolveStencilBuffer = options2.resolveStencilBuffer;
+      this._setTextureOptions(options);
+      this.depthBuffer = options.depthBuffer;
+      this.stencilBuffer = options.stencilBuffer;
+      this.resolveDepthBuffer = options.resolveDepthBuffer;
+      this.resolveStencilBuffer = options.resolveStencilBuffer;
       this._depthTexture = null;
-      this.depthTexture = options2.depthTexture;
-      this.samples = options2.samples;
-      this.multiview = options2.multiview;
+      this.depthTexture = options.depthTexture;
+      this.samples = options.samples;
+      this.multiview = options.multiview;
     }
-    _setTextureOptions(options2 = {}) {
+    _setTextureOptions(options = {}) {
       const values = {
         minFilter: LinearFilter,
         generateMipmaps: false,
         flipY: false,
         internalFormat: null
       };
-      if (options2.mapping !== void 0) values.mapping = options2.mapping;
-      if (options2.wrapS !== void 0) values.wrapS = options2.wrapS;
-      if (options2.wrapT !== void 0) values.wrapT = options2.wrapT;
-      if (options2.wrapR !== void 0) values.wrapR = options2.wrapR;
-      if (options2.magFilter !== void 0) values.magFilter = options2.magFilter;
-      if (options2.minFilter !== void 0) values.minFilter = options2.minFilter;
-      if (options2.format !== void 0) values.format = options2.format;
-      if (options2.type !== void 0) values.type = options2.type;
-      if (options2.anisotropy !== void 0) values.anisotropy = options2.anisotropy;
-      if (options2.colorSpace !== void 0) values.colorSpace = options2.colorSpace;
-      if (options2.flipY !== void 0) values.flipY = options2.flipY;
-      if (options2.generateMipmaps !== void 0) values.generateMipmaps = options2.generateMipmaps;
-      if (options2.internalFormat !== void 0) values.internalFormat = options2.internalFormat;
+      if (options.mapping !== void 0) values.mapping = options.mapping;
+      if (options.wrapS !== void 0) values.wrapS = options.wrapS;
+      if (options.wrapT !== void 0) values.wrapT = options.wrapT;
+      if (options.wrapR !== void 0) values.wrapR = options.wrapR;
+      if (options.magFilter !== void 0) values.magFilter = options.magFilter;
+      if (options.minFilter !== void 0) values.minFilter = options.minFilter;
+      if (options.format !== void 0) values.format = options.format;
+      if (options.type !== void 0) values.type = options.type;
+      if (options.anisotropy !== void 0) values.anisotropy = options.anisotropy;
+      if (options.colorSpace !== void 0) values.colorSpace = options.colorSpace;
+      if (options.flipY !== void 0) values.flipY = options.flipY;
+      if (options.generateMipmaps !== void 0) values.generateMipmaps = options.generateMipmaps;
+      if (options.internalFormat !== void 0) values.internalFormat = options.internalFormat;
       for (let i = 0; i < this.textures.length; i++) {
         const texture = this.textures[i];
         texture.setValues(values);
@@ -5464,8 +5464,8 @@ var T27DustMod = (() => {
      * @param {number} [height=1] - The height of the render target.
      * @param {RenderTarget~Options} [options] - The configuration object.
      */
-    constructor(width = 1, height = 1, options2 = {}) {
-      super(width, height, options2);
+    constructor(width = 1, height = 1, options = {}) {
+      super(width, height, options);
       this.isWebGLRenderTarget = true;
     }
   };
@@ -5518,12 +5518,12 @@ var T27DustMod = (() => {
      * @param {number} [depth=1] - The height of the render target.
      * @param {RenderTarget~Options} [options] - The configuration object.
      */
-    constructor(width = 1, height = 1, depth = 1, options2 = {}) {
-      super(width, height, options2);
+    constructor(width = 1, height = 1, depth = 1, options = {}) {
+      super(width, height, options);
       this.isWebGLArrayRenderTarget = true;
       this.depth = depth;
       this.texture = new DataArrayTexture(null, width, height, depth);
-      this._setTextureOptions(options2);
+      this._setTextureOptions(options);
       this.texture.isRenderTargetTexture = true;
     }
   };
@@ -5557,12 +5557,12 @@ var T27DustMod = (() => {
      * @param {number} [depth=1] - The height of the render target.
      * @param {RenderTarget~Options} [options] - The configuration object.
      */
-    constructor(width = 1, height = 1, depth = 1, options2 = {}) {
-      super(width, height, options2);
+    constructor(width = 1, height = 1, depth = 1, options = {}) {
+      super(width, height, options);
       this.isWebGL3DRenderTarget = true;
       this.depth = depth;
       this.texture = new Data3DTexture(null, width, height, depth);
-      this._setTextureOptions(options2);
+      this._setTextureOptions(options);
       this.texture.isRenderTargetTexture = true;
     }
   };
@@ -19500,12 +19500,12 @@ var T27DustMod = (() => {
      * @param {Shape|Array<Shape>} [shapes] - A shape or an array of shapes.
      * @param {ExtrudeGeometry~Options} [options] - The extrude settings.
      */
-    constructor(shapes = new Shape([new Vector2(0.5, 0.5), new Vector2(-0.5, 0.5), new Vector2(-0.5, -0.5), new Vector2(0.5, -0.5)]), options2 = {}) {
+    constructor(shapes = new Shape([new Vector2(0.5, 0.5), new Vector2(-0.5, 0.5), new Vector2(-0.5, -0.5), new Vector2(0.5, -0.5)]), options = {}) {
       super();
       this.type = "ExtrudeGeometry";
       this.parameters = {
         shapes,
-        options: options2
+        options
       };
       shapes = Array.isArray(shapes) ? shapes : [shapes];
       const scope = this;
@@ -19520,16 +19520,16 @@ var T27DustMod = (() => {
       this.computeVertexNormals();
       function addShape(shape) {
         const placeholder = [];
-        const curveSegments = options2.curveSegments !== void 0 ? options2.curveSegments : 12;
-        const steps = options2.steps !== void 0 ? options2.steps : 1;
-        const depth = options2.depth !== void 0 ? options2.depth : 1;
-        let bevelEnabled = options2.bevelEnabled !== void 0 ? options2.bevelEnabled : true;
-        let bevelThickness = options2.bevelThickness !== void 0 ? options2.bevelThickness : 0.2;
-        let bevelSize = options2.bevelSize !== void 0 ? options2.bevelSize : bevelThickness - 0.1;
-        let bevelOffset = options2.bevelOffset !== void 0 ? options2.bevelOffset : 0;
-        let bevelSegments = options2.bevelSegments !== void 0 ? options2.bevelSegments : 3;
-        const extrudePath = options2.extrudePath;
-        const uvgen = options2.UVGenerator !== void 0 ? options2.UVGenerator : WorldUVGenerator;
+        const curveSegments = options.curveSegments !== void 0 ? options.curveSegments : 12;
+        const steps = options.steps !== void 0 ? options.steps : 1;
+        const depth = options.depth !== void 0 ? options.depth : 1;
+        let bevelEnabled = options.bevelEnabled !== void 0 ? options.bevelEnabled : true;
+        let bevelThickness = options.bevelThickness !== void 0 ? options.bevelThickness : 0.2;
+        let bevelSize = options.bevelSize !== void 0 ? options.bevelSize : bevelThickness - 0.1;
+        let bevelOffset = options.bevelOffset !== void 0 ? options.bevelOffset : 0;
+        let bevelSegments = options.bevelSegments !== void 0 ? options.bevelSegments : 3;
+        const extrudePath = options.extrudePath;
+        const uvgen = options.UVGenerator !== void 0 ? options.UVGenerator : WorldUVGenerator;
         let extrudePts, extrudeByPath = false;
         let splineTube, binormal, normal, position2;
         if (extrudePath) {
@@ -19850,8 +19850,8 @@ var T27DustMod = (() => {
     toJSON() {
       const data = super.toJSON();
       const shapes = this.parameters.shapes;
-      const options2 = this.parameters.options;
-      return toJSON$1(shapes, options2, data);
+      const options = this.parameters.options;
+      return toJSON$1(shapes, options, data);
     }
     /**
      * Factory method for creating an instance of this class from the given
@@ -19918,7 +19918,7 @@ var T27DustMod = (() => {
       }
     }
   };
-  function toJSON$1(shapes, options2, data) {
+  function toJSON$1(shapes, options, data) {
     data.shapes = [];
     if (Array.isArray(shapes)) {
       for (let i = 0, l = shapes.length; i < l; i++) {
@@ -19928,8 +19928,8 @@ var T27DustMod = (() => {
     } else {
       data.shapes.push(shapes.uuid);
     }
-    data.options = Object.assign({}, options2);
-    if (options2.extrudePath !== void 0) data.options.extrudePath = options2.extrudePath.toJSON();
+    data.options = Object.assign({}, options);
+    if (options.extrudePath !== void 0) data.options.extrudePath = options.extrudePath.toJSON();
     return data;
   }
   var IcosahedronGeometry = class _IcosahedronGeometry extends PolyhedronGeometry {
@@ -26488,8 +26488,8 @@ var T27DustMod = (() => {
      * @param {Object} options - The loader options to set.
      * @return {ImageBitmapLoader} A reference to this image bitmap loader.
      */
-    setOptions(options2) {
-      this.options = options2;
+    setOptions(options) {
+      this.options = options;
       return this;
     }
     /**
@@ -29375,12 +29375,12 @@ var T27DustMod = (() => {
      * @param {number} [depth=1] - The height of the render target.
      * @param {RenderTarget~Options} [options] - The configuration object.
      */
-    constructor(width = 1, height = 1, depth = 1, options2 = {}) {
-      super(width, height, options2);
+    constructor(width = 1, height = 1, depth = 1, options = {}) {
+      super(width, height, options);
       this.isRenderTarget3D = true;
       this.depth = depth;
       this.texture = new Data3DTexture(null, width, height, depth);
-      this._setTextureOptions(options2);
+      this._setTextureOptions(options);
       this.texture.isRenderTargetTexture = true;
     }
   };
@@ -33635,11 +33635,11 @@ var T27DustMod = (() => {
      * @param {Vector3} [options.position=origin] - The position of the internal cube camera that renders the scene.
      * @return {WebGLRenderTarget} The resulting PMREM.
      */
-    fromScene(scene, sigma2 = 0, near = 0.1, far = 100, options2 = {}) {
+    fromScene(scene, sigma2 = 0, near = 0.1, far = 100, options = {}) {
       const {
         size = 256,
         position = _origin
-      } = options2;
+      } = options;
       _oldTarget = this._renderer.getRenderTarget();
       _oldActiveCubeFace = this._renderer.getActiveCubeFace();
       _oldActiveMipmapLevel = this._renderer.getActiveMipmapLevel();
@@ -34445,13 +34445,13 @@ var T27DustMod = (() => {
      * @param {number} [size=1] - The size of the render target.
      * @param {RenderTarget~Options} [options] - The configuration object.
      */
-    constructor(size = 1, options2 = {}) {
-      super(size, size, options2);
+    constructor(size = 1, options = {}) {
+      super(size, size, options);
       this.isWebGLCubeRenderTarget = true;
       const image = { width: size, height: size, depth: 1 };
       const images = [image, image, image, image, image, image];
       this.texture = new CubeTexture(images);
-      this._setTextureOptions(options2);
+      this._setTextureOptions(options);
       this.texture.isRenderTargetTexture = true;
     }
     /**
@@ -43296,7 +43296,7 @@ void main() {
           passive: false
         });
       }
-      addParticleSystem(instanceId, particleSystem, targetElement, options2) {
+      addParticleSystem(instanceId, particleSystem, targetElement, options) {
         const renderer = new WebGLRenderer({
           antialias: true,
           powerPreference: "high-performance",
@@ -43322,7 +43322,7 @@ void main() {
         this.particleSystems.set(instanceId, {
           system: particleSystem,
           element: targetElement,
-          options: options2,
+          options,
           inView: false,
           observer: null,
           originalVisibility: targetElement.style.visibility,
@@ -43342,22 +43342,22 @@ void main() {
           videoCanvas: null,
           videoContext: null,
           lastVideoUpdate: 0,
-          videoUpdateInterval: options2.videoUpdateRate || 100,
+          videoUpdateInterval: options.videoUpdateRate || 100,
           // Starfield slice that keeps drifting after the drawing forms.
           ambientStart: particleSystem.userData && particleSystem.userData.ambientStart || 0,
           // Storyboard: START = cloud hold, FINALE = gather into diagram.
           // gatherUntil covers hold + flight so the attractor stays frozen
           // until grains finish assembling the triptych.
-          cloudHoldUntil: Number(options2.cloud) > 0 ? performance.now() + (Number(options2.cloudHold) || 0) : 0,
-          gatherUntil: Number(options2.cloud) > 0 ? performance.now() + (Number(options2.cloudHold) || 0) + (Number(options2.gatherMs) || 1700) : 0
+          cloudHoldUntil: Number(options.cloud) > 0 ? performance.now() + (Number(options.cloudHold) || 0) : 0,
+          gatherUntil: Number(options.cloud) > 0 ? performance.now() + (Number(options.cloudHold) || 0) + (Number(options.gatherMs) || 1700) : 0
         });
         if (typeof window !== "undefined") {
           const sd = this.particleSystems.get(instanceId);
           const startedAt = performance.now();
           window.__dustStory = {
             id: instanceId,
-            cloudHoldMs: Number(options2.cloudHold) || 0,
-            gatherMs: Number(options2.gatherMs) || 0,
+            cloudHoldMs: Number(options.cloudHold) || 0,
+            gatherMs: Number(options.gatherMs) || 0,
             cloudHoldUntil: sd && sd.cloudHoldUntil,
             gatherUntil: sd && sd.gatherUntil,
             startedAt,
@@ -43499,12 +43499,12 @@ void main() {
         if (!isAnimating) return;
         for (const [instanceId, systemData] of this.particleSystems) {
           if (!systemData.inView) continue;
-          const { system, options: options2 } = systemData;
+          const { system, options } = systemData;
           const rendererData = this.renderers.get(instanceId);
           if (!rendererData) continue;
           const { renderer, scene, camera } = rendererData;
           if (systemData.externalRadiusUpdate) {
-            systemData.targetEffectRadius = options2.displaceRadius;
+            systemData.targetEffectRadius = options.displaceRadius;
             systemData.externalRadiusUpdate = false;
           } else {
             if (systemData.isMouseOver) {
@@ -43513,7 +43513,7 @@ void main() {
               if (timeSinceLastMove > 100) {
                 systemData.isMoving = false;
               }
-              systemData.targetEffectRadius = systemData.isMoving ? options2.displaceRadius : 0;
+              systemData.targetEffectRadius = systemData.isMoving ? options.displaceRadius : 0;
             } else {
               systemData.targetEffectRadius = 0;
               systemData.isMoving = false;
@@ -43527,8 +43527,8 @@ void main() {
             systemData.effectRadius = systemData.targetEffectRadius;
           }
           if (system.rotation) {
-            system.rotation.x += (systemData.targetRotation.x - system.rotation.x) * options2.tiltSpeed;
-            system.rotation.y += (systemData.targetRotation.y - system.rotation.y) * options2.tiltSpeed;
+            system.rotation.x += (systemData.targetRotation.x - system.rotation.x) * options.tiltSpeed;
+            system.rotation.y += (systemData.targetRotation.y - system.rotation.y) * options.tiltSpeed;
           }
           if (systemData.isVideo) {
             this.updateVideoParticles(instanceId, systemData);
@@ -43548,7 +43548,7 @@ void main() {
             systemData.currentMouse.x * (visibleWidth / 2),
             systemData.currentMouse.y * (visibleHeight / 2)
           );
-          this.applyGlitchEffect(system, options2, systemData, mouseWorld);
+          this.applyGlitchEffect(system, options, systemData, mouseWorld);
           const canvas = renderer.domElement;
           const stacking = systemData.stacking;
           canvas.style.position = stacking.position;
@@ -43571,7 +43571,7 @@ void main() {
         }
         animationFrameId = requestAnimationFrame(() => this.animate());
       }
-      applyGlitchEffect(particleSystem, options2, systemData, mouseWorld) {
+      applyGlitchEffect(particleSystem, options, systemData, mouseWorld) {
         if (!particleSystem || !particleSystem.geometry) return;
         const posAttr = particleSystem.geometry.attributes.position;
         const originalPosAttr = particleSystem.geometry.attributes.originalPosition;
@@ -43585,7 +43585,7 @@ void main() {
         const ambientStart = particleSystem.userData && particleSystem.userData.ambientStart || systemData.ambientStart || positions.length;
         if (currentRadius < 1e-3) {
           if (held) {
-            driftCloudPositions(positions, options2, now);
+            driftCloudPositions(positions, options, now);
             posAttr.needsUpdate = true;
             if (typeof window !== "undefined" && window.__dustStory) {
               if (window.__dustStory.phase !== "cloud") {
@@ -43604,7 +43604,7 @@ void main() {
           const gatherSpan = Math.max(1, gatherEnd - holdEnd);
           const gatherT = gathering ? Math.min(1, Math.max(0, (now - holdEnd) / gatherSpan)) : 1;
           const ease = gatherT * gatherT * gatherT * (gatherT * (gatherT * 6 - 15) + 10);
-          const baseReturn = Number(options2.returnSpeed) || 0.08;
+          const baseReturn = Number(options.returnSpeed) || 0.08;
           const lerpFactor = gathering ? 0.01 + ease * (0.09 + baseReturn * 0.35) : baseReturn;
           const cohW = gathering && gatherT > 0.12 && gatherT < 0.88 ? 0.014 * (1 - Math.abs(gatherT - 0.5) * 2) : 0;
           for (let i = 0; i < ambientStart; i += 3) {
@@ -43635,8 +43635,8 @@ void main() {
           if (gathering && gatherT < 0.42) {
             driftCloudPositions(
               positions,
-              Object.assign({}, options2, {
-                cloudDrift: (Number(options2.cloudDrift) || 62e-5) * (0.55 * (1 - gatherT / 0.42))
+              Object.assign({}, options, {
+                cloudDrift: (Number(options.cloudDrift) || 62e-5) * (0.55 * (1 - gatherT / 0.42))
               }),
               now,
               0,
@@ -43649,9 +43649,9 @@ void main() {
             positions[i + 1] += (originalPositions[i + 1] - positions[i + 1]) * ambHome;
             positions[i + 2] += (originalPositions[i + 2] - positions[i + 2]) * ambHome;
           }
-          const ambOpts = Object.assign({}, options2, {
+          const ambOpts = Object.assign({}, options, {
             // During gather ambient keeps swirling; finale = light haze forever.
-            cloudDrift: (Number(options2.cloudDrift) || 62e-5) * (gathering ? 0.95 : 1.42),
+            cloudDrift: (Number(options.cloudDrift) || 62e-5) * (gathering ? 0.95 : 1.42),
             _hazeBreath: gathering ? 1.25 : 1.55
           });
           driftCloudPositions(
@@ -43693,10 +43693,10 @@ void main() {
         const gatherSpanM = Math.max(1, gatherEndM - holdEndM);
         const gatherTM = gathering ? Math.min(1, Math.max(0, (now - holdEndM) / gatherSpanM)) : 1;
         const easeM = gatherTM * gatherTM * gatherTM * (gatherTM * (gatherTM * 6 - 15) + 10);
-        const baseReturnM = Number(options2.returnSpeed) || 0.08;
+        const baseReturnM = Number(options.returnSpeed) || 0.08;
         const gatherLerp = gathering ? 0.01 + easeM * (0.085 + baseReturnM * 0.3) : baseReturnM;
         if (held) {
-          driftCloudPositions(positions, options2, now);
+          driftCloudPositions(positions, options, now);
         }
         for (let i = 0; i < positions.length; i += 3) {
           const isAmbient = i >= ambientStart;
@@ -43717,9 +43717,9 @@ void main() {
               tempVec.y - mouseWorld.y,
               tempVec.x - mouseWorld.x
             );
-            const finalAngle = baseAngle + velocityAngle * options2.velocityInfluence;
+            const finalAngle = baseAngle + velocityAngle * options.velocityInfluence;
             const randomAngle = (Math.random() - 0.5) * Math.PI * 0.5;
-            const strength = falloff * options2.displaceStrength * pokeScale * (1 + Math.random() * 0.5);
+            const strength = falloff * options.displaceStrength * pokeScale * (1 + Math.random() * 0.5);
             const displacement = new Vector2(
               Math.cos(finalAngle + randomAngle) * strength,
               Math.sin(finalAngle + randomAngle) * strength
@@ -43739,8 +43739,8 @@ void main() {
         if (!held && ambientStart < positions.length) {
           driftCloudPositions(
             positions,
-            Object.assign({}, options2, {
-              cloudDrift: (Number(options2.cloudDrift) || 62e-5) * 1.28,
+            Object.assign({}, options, {
+              cloudDrift: (Number(options.cloudDrift) || 62e-5) * 1.28,
               _hazeBreath: 1.35
             }),
             now,
@@ -43847,7 +43847,7 @@ void main() {
                 0,
                 Math.min(
                   1,
-                  Number(options.morphHomeSnap) >= 0 ? Number(options.morphHomeSnap) : 1
+                  Number(systemData.options.morphHomeSnap) >= 0 ? Number(systemData.options.morphHomeSnap) : 1
                 )
               );
               const keep = 1 - snap;
@@ -43942,7 +43942,7 @@ void main() {
         this.renderers.clear();
       }
     }
-    async function elementToCanvas(element, options2 = {}) {
+    async function elementToCanvas(element, options = {}) {
       const canvas = document.createElement("canvas");
       const ctx = canvas.getContext("2d", { willReadFrequently: true });
       let canvasWidth, canvasHeight;
@@ -44052,7 +44052,7 @@ void main() {
             const canvasScale = 4;
             const canvasFontSize = originalFontSize * canvasScale;
             ctx.font = `${fontStyle} ${fontWeight} ${canvasFontSize}px ${fontFamily}`;
-            ctx.fillStyle = options2.particleColor || computedStyle.color;
+            ctx.fillStyle = options.particleColor || computedStyle.color;
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             ctx.fillText(text, canvasWidth / 2, canvasHeight / 2);
@@ -44070,7 +44070,7 @@ void main() {
       }
       return canvas;
     }
-    async function loadModelGeometry(modelSrc, options2) {
+    async function loadModelGeometry(modelSrc, options) {
       return new Promise((resolve, reject) => {
         if (!GLTFLoader) {
           console.error("particlesGL: GLTFLoader is required for model loading.");
@@ -44085,7 +44085,7 @@ void main() {
             const center = box.getCenter(new Vector3());
             const size = box.getSize(new Vector3());
             const maxDim = Math.max(size.x, size.y, size.z);
-            const scale = options2.modelScale / maxDim;
+            const scale = options.modelScale / maxDim;
             gltf.scene.traverse((child) => {
               if (child.isMesh) {
                 const geometry = child.geometry;
@@ -44118,14 +44118,14 @@ void main() {
         );
       });
     }
-    function frustumScale(options2) {
+    function frustumScale(options) {
       const fov2 = 75 * Math.PI / 180;
       const cameraZ = 1.15;
       const visH = 2 * Math.tan(fov2 / 2) * cameraZ;
-      const fillAspect = Number(options2.cloudFillAspect);
-      const aspect2 = Number.isFinite(fillAspect) && fillAspect > 0.25 ? fillAspect : 1 / Math.max(0.35, Number(options2.cloudAspect) || 0.56);
+      const fillAspect = Number(options.cloudFillAspect);
+      const aspect2 = Number.isFinite(fillAspect) && fillAspect > 0.25 ? fillAspect : 1 / Math.max(0.35, Number(options.cloudAspect) || 0.56);
       const visW = visH * aspect2;
-      const fill2 = Number(options2.cloudFill);
+      const fill2 = Number(options.cloudFill);
       const f = Number.isFinite(fill2) && fill2 > 0 ? fill2 : 1.14;
       return { sx: visW / 2 * f, sy: visH / 2 * f, visW, visH, aspect: aspect2 };
     }
@@ -44198,16 +44198,16 @@ void main() {
       }
       return { positions, colors };
     }
-    function pixelToFrustum(x, y, width, height, options2) {
-      const { visW, visH } = frustumScale(options2);
+    function pixelToFrustum(x, y, width, height, options) {
+      const { visW, visH } = frustumScale(options);
       return {
         x: (x - width / 2) / width * visW,
         y: (height / 2 - y) / height * visH
       };
     }
-    function scatterCloudPositions(positions, cloud, options2) {
-      const shape = String(options2.cloudShape || "disk");
-      const { sx, sy } = frustumScale(options2);
+    function scatterCloudPositions(positions, cloud, options) {
+      const shape = String(options.cloudShape || "disk");
+      const { sx, sy } = frustumScale(options);
       const depth = Math.max(sx, sy);
       if (shape !== "galaxy" && shape !== "nebula") {
         for (let i = 0; i < positions.length; i += 3) {
@@ -44219,8 +44219,8 @@ void main() {
         }
         return;
       }
-      const arms = Math.max(2, Math.min(7, Number(options2.cloudArms) || 3));
-      const twist = Number.isFinite(Number(options2.cloudTwist)) ? Number(options2.cloudTwist) : 2.7;
+      const arms = Math.max(2, Math.min(7, Number(options.cloudArms) || 3));
+      const twist = Number.isFinite(Number(options.cloudTwist)) ? Number(options.cloudTwist) : 2.7;
       const rd = 0.34;
       const expRad = () => {
         let r;
@@ -44295,15 +44295,15 @@ void main() {
         positions[i + 2] = uz * depth;
       }
     }
-    function driftCloudPositions(positions, options2, nowMs, from = 0, to = -1) {
-      let speed = Number.isFinite(Number(options2.cloudDrift)) ? Number(options2.cloudDrift) : 42e-5;
-      if (options2._cloudPulseUntil && nowMs < options2._cloudPulseUntil) {
+    function driftCloudPositions(positions, options, nowMs, from = 0, to = -1) {
+      let speed = Number.isFinite(Number(options.cloudDrift)) ? Number(options.cloudDrift) : 42e-5;
+      if (options._cloudPulseUntil && nowMs < options._cloudPulseUntil) {
         speed *= 2.4;
       }
-      if (options2._ambientDriftScale) speed *= options2._ambientDriftScale;
+      if (options._ambientDriftScale) speed *= options._ambientDriftScale;
       if (!(speed > 0)) return;
       const t = nowMs * 1e-3;
-      const hazeBreath = Number(options2._hazeBreath) > 0 ? Number(options2._hazeBreath) : 1;
+      const hazeBreath = Number(options._hazeBreath) > 0 ? Number(options._hazeBreath) : 1;
       const brown = 16e-5 * hazeBreath;
       const end = to < 0 ? positions.length : Math.min(to, positions.length);
       for (let i = from; i < end; i += 3) {
@@ -44319,35 +44319,35 @@ void main() {
         positions[i + 2] += Math.sin(t * 0.7 + r * 3 + i * 1e-3) * (35e-5 * hazeBreath) + (Math.random() - 0.5) * brown * 0.4;
       }
     }
-    async function createParticleSystem(element, options2) {
+    async function createParticleSystem(element, options) {
       let particleData;
       const modelSrc = element.dataset.modelSrc;
       if (modelSrc) {
         try {
-          const positions2 = await loadModelGeometry(modelSrc, options2);
+          const positions2 = await loadModelGeometry(modelSrc, options);
           particleData = { positions: positions2, colors: [] };
         } catch (error2) {
           console.error(
             `particlesGL: Could not process model ${modelSrc}.`,
             error2
           );
-          const canvas = await elementToCanvas(element, options2);
+          const canvas = await elementToCanvas(element, options);
           particleData = { positions: [], colors: [] };
         }
-      } else if (options2.geometry) {
-        particleData = { positions: options2.geometry, colors: [] };
+      } else if (options.geometry) {
+        particleData = { positions: options.geometry, colors: [] };
       } else {
-        const canvas = await elementToCanvas(element, options2);
+        const canvas = await elementToCanvas(element, options);
         const ctx = canvas.getContext("2d");
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const tempPositions = [];
         const tempColors = [];
-        const useColorSampling2 = options2.particleColor === "sample";
+        const useColorSampling2 = options.particleColor === "sample";
         const isVideo = element.tagName.toLowerCase() === "video";
         const alphaThreshold = 128;
         const brightnessThreshold = 80;
-        for (let y = 0; y < canvas.height; y += options2.sampling) {
-          for (let x = 0; x < canvas.width; x += options2.sampling) {
+        for (let y = 0; y < canvas.height; y += options.sampling) {
+          for (let x = 0; x < canvas.width; x += options.sampling) {
             const i = (y * canvas.width + x) * 4;
             const r = imageData.data[i];
             const g = imageData.data[i + 1];
@@ -44372,7 +44372,7 @@ void main() {
                 y,
                 canvas.width,
                 canvas.height,
-                options2
+                options
               );
               xPos = mapped.x;
               yPos = mapped.y;
@@ -44386,7 +44386,7 @@ void main() {
             }
           }
         }
-        const { sx, sy } = frustumScale(options2);
+        const { sx, sy } = frustumScale(options);
         const inkCount = Math.floor(tempPositions.length / 3);
         const ambientN = Math.max(
           700,
@@ -44448,11 +44448,11 @@ void main() {
       const ambientStart = particleData.ambientStart != null ? particleData.ambientStart : positions.length;
       const originalPositions = positions.slice();
       const originalColors = [...colors];
-      const cloud = options2.cloud == null ? 1.05 : options2.cloud;
+      const cloud = options.cloud == null ? 1.05 : options.cloud;
       if (cloud > 0) {
-        scatterCloudPositions(positions, cloud, options2);
+        scatterCloudPositions(positions, cloud, options);
       }
-      const useColorSampling = options2.particleColor === "sample" && colors.length > 0;
+      const useColorSampling = options.particleColor === "sample" && colors.length > 0;
       const geometry = new BufferGeometry();
       geometry.setAttribute(
         "position",
@@ -44473,8 +44473,8 @@ void main() {
         );
       }
       const material = new PointsMaterial({
-        size: options2.particleSize,
-        map: createCharacterSprite(options2.character, options2, useColorSampling),
+        size: options.particleSize,
+        map: createCharacterSprite(options.character, options, useColorSampling),
         transparent: true,
         // Soft stars must survive; 0.5 alphaTest erased the ambient field.
         alphaTest: 0.12,
@@ -44484,20 +44484,20 @@ void main() {
       });
       const particleSystem = new Points(geometry, material);
       particleSystem.userData = {
-        options: options2,
+        options,
         useColorSampling,
         ambientStart
       };
       return particleSystem;
     }
-    function createCharacterSprite(character, options2, useColorSampling = false) {
+    function createCharacterSprite(character, options, useColorSampling = false) {
       const canvas = document.createElement("canvas");
       const size = 64;
       canvas.width = size;
       canvas.height = size;
       const ctx = canvas.getContext("2d");
-      ctx.fillStyle = useColorSampling ? "#ffffff" : options2.particleColor || "#8c8c8c";
-      ctx.font = `${options2.fontSize || 48}px ${options2.fontFamily || "monospace"}`;
+      ctx.fillStyle = useColorSampling ? "#ffffff" : options.particleColor || "#8c8c8c";
+      ctx.font = `${options.fontSize || 48}px ${options.fontFamily || "monospace"}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(character, size / 2, size / 2);
@@ -44534,9 +44534,9 @@ void main() {
       };
     }
     class ParticlesGLInstance {
-      constructor(options2, elements) {
+      constructor(options, elements) {
         this.id = `particles-gl-${++instanceCounter}`;
-        this.options = options2;
+        this.options = options;
         this.elements = elements;
         this.initialized = false;
       }
@@ -44682,14 +44682,14 @@ void main() {
           }
         }
       }
-      createCharacterSprite(character, options2, useColorSampling = false) {
+      createCharacterSprite(character, options, useColorSampling = false) {
         const canvas = document.createElement("canvas");
         const size = 64;
         canvas.width = size;
         canvas.height = size;
         const ctx = canvas.getContext("2d");
-        ctx.fillStyle = useColorSampling ? "#ffffff" : options2.particleColor || "#8c8c8c";
-        ctx.font = `${options2.fontSize || 48}px ${options2.fontFamily || "monospace"}`;
+        ctx.fillStyle = useColorSampling ? "#ffffff" : options.particleColor || "#8c8c8c";
+        ctx.font = `${options.fontSize || 48}px ${options.fontFamily || "monospace"}`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(character, size / 2, size / 2);
@@ -44809,15 +44809,15 @@ void main() {
         geometry: null,
         on: {}
       };
-      const options2 = { ...defaults, ...userOptions };
-      const elements = document.querySelectorAll(options2.target);
+      const options = { ...defaults, ...userOptions };
+      const elements = document.querySelectorAll(options.target);
       if (elements.length === 0) {
         console.error(
-          `particlesGL: No elements found with selector "${options2.target}"`
+          `particlesGL: No elements found with selector "${options.target}"`
         );
         return null;
       }
-      const instance = new ParticlesGLInstance(options2, Array.from(elements));
+      const instance = new ParticlesGLInstance(options, Array.from(elements));
       instance.init();
       return {
         init: () => instance.init(),
@@ -44846,6 +44846,8 @@ void main() {
     "SPEC_HOLD_HOMES": 1,
     "SPEC_FORBID_GLYPH_MORPH": 1,
     "SPEC_HOST_BG": "rgba(0,0,0,0.58)",
+    "SPEC_VIEWER": "public/play/embed.html",
+    "SPEC_VIEWER_LAW": "specs/x/player.t27",
     "K_CLOUD_HOLD_MS": 280,
     "K_GATHER_MS": 1200,
     "K_RETURN_SPEED_E2": 92,

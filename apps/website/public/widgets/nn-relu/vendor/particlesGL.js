@@ -832,8 +832,8 @@ const particlesGL = (function () {
               0,
               Math.min(
                 1,
-                Number(options.morphHomeSnap) >= 0
-                  ? Number(options.morphHomeSnap)
+                Number(systemData.options.morphHomeSnap) >= 0
+                  ? Number(systemData.options.morphHomeSnap)
                   : 1,
               ),
             );
