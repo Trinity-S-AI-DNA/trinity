@@ -3,6 +3,7 @@ import { LADDER } from '../lib/courseLadder.generated'
 import * as G from '../lib/courseChat.gen'
 import { EV, loadSnap, step } from '../lib/ecsmHudApp'
 import { CourseChatComposer } from './CourseChatComposer'
+import ChatAgentStrip from './ChatAgentStrip'
 
 // The helper chat beside a course (trinity#1813). The words, the numbers, the limits and the
 // styles are specs/chat/course-chat.t27, through src/lib/courseChat.gen.ts; the branching below
@@ -583,6 +584,9 @@ export default function CourseChat(p: Props) {
           onText={setText}
           onSubmit={() => { void send() }}
         />
+        {/* Agent context strip — ADDITIVE ONLY (owner, 2026-12-10): the avatar,
+            send disc and composer above are FROZEN and untouched. */}
+        <ChatAgentStrip context={ctx} />
       </aside>
       {!emb && (
         <button type="button" className="cc-open" aria-label={t(G.CHAT_OPEN, G.CHAT_OPEN_RU)} onClick={() => setOpen(true)}>
