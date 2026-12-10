@@ -527,9 +527,186 @@ async function main() {
     }
     const shellHeader = `/* lesson-shell.css -- GENERATED from ${shellFile} by scripts/widget-pages-from-spec.mjs; do not edit. */\n`
     if (!shellConsts.CSS_TUTORIAL || !String(shellConsts.CSS_TUTORIAL).includes('ls-tutorial')) problems.push(`${shellFile}: CSS_TUTORIAL must style .ls-tutorial`)
-    const shellCss = shellHeader + fill(shellConsts.CSS_SHELL) + '\n' + fill(shellConsts.CSS_SHELL_MOBILE) + '\n' + fill(shellConsts.CSS_TRIPTYCH_MOTION) + '\n' + fill(shellConsts.CSS_REDUCED_MOTION) + '\n' + fill(shellConsts.CSS_LESSON_CARD) + '\n' + fill(shellConsts.CSS_LESSON_MOTION) + '\n' + fill(shellConsts.CSS_SHARE_FRAME) + '\n' + fill(shellConsts.CSS_TUTORIAL) + '\n'
+    if (!shellConsts.CSS_LIBDEV || !String(shellConsts.CSS_LIBDEV).includes('--bg:#000')) problems.push(`${shellFile}: CSS_LIBDEV must keep the lesson ground black`)
+    if (!String(shellConsts.CSS_SHELL || '').includes('justify-content:safe center') || !String(shellConsts.CSS_LIBDEV || '').includes('justify-content:safe center')) problems.push(`${shellFile}: lesson tabs must be justify-content:safe center`)
+    if (!String(shellConsts.CSS_SHELL || '').includes('--font-display:Inter,system-ui,sans-serif')) problems.push(`${shellFile}: lesson type must be one Inter family`)
+    if (String(shellConsts.CSS_LIBDEV || '').includes('ui-sans-serif') || String(shellConsts.CSS_SHELL || '').includes('ui-monospace')) problems.push(`${shellFile}: lesson type must not mix a second face`)
+    if (!String(shellConsts.CSS_LIBDEV || '').includes('text-align:center!important')) problems.push(`${shellFile}: lesson title must stay centered`)
+    if (!String(shellConsts.CSS_LIBDEV || '').includes('mfxBeam')) problems.push(`${shellFile}: selected lesson tab must keep the metal beam`)
+    if (Number(shellConsts.LESSON_STORY_IS_DUST) !== 1) problems.push(`${shellFile}: LESSON_STORY_IS_DUST must be 1 (presentation is dust)`)
+    if (Number(shellConsts.LESSON_NO_HTML_SLIDE_CARDS) !== 1) problems.push(`${shellFile}: LESSON_NO_HTML_SLIDE_CARDS must be 1`)
+    if (!shellConsts.CSS_DUST_STORY || !String(shellConsts.CSS_DUST_STORY).includes('nn-dust-story')) problems.push(`${shellFile}: CSS_DUST_STORY must host .nn-dust-story`)
+    if (!String(shellConsts.CSS_DUST_STORY).includes('ls-deck--dust')) problems.push(`${shellFile}: CSS_DUST_STORY must style dust deck chrome`)
+    if (!shellConsts.CSS_LESSON_TITLE || !String(shellConsts.CSS_LESSON_TITLE).includes('ls-lesson-title')) problems.push(`${shellFile}: CSS_LESSON_TITLE must center .ls-lesson-title`)
+    if (Number(shellConsts.LESSON_FORCE_TRIPTYCH) !== 0) problems.push(`${shellFile}: LESSON_FORCE_TRIPTYCH must be 0 (standard pitch deck)`)
+    if (Number(shellConsts.LESSON_REPEAT_UROK_KICKER) !== 0) problems.push(`${shellFile}: LESSON_REPEAT_UROK_KICKER must be 0`)
+    if (!shellConsts.LESSON_DECK_LAW) problems.push(`${shellFile}: LESSON_DECK_LAW required`)
+    if (!shellConsts.CSS_HIDE_HTML_TITLE_ON_DUST || !String(shellConsts.CSS_HIDE_HTML_TITLE_ON_DUST).includes('ls-deck--dust')) problems.push(`${shellFile}: CSS_HIDE_HTML_TITLE_ON_DUST required`)
+    if (!shellConsts.CSS_BOOT_GATE || !String(shellConsts.CSS_BOOT_GATE).includes('ls-boot')) problems.push(`${shellFile}: CSS_BOOT_GATE must style .ls-boot`)
+    if (!shellConsts.CSS_BOOT_CRITICAL || !String(shellConsts.CSS_BOOT_CRITICAL).includes('background:#000')) problems.push(`${shellFile}: CSS_BOOT_CRITICAL required`)
+    if (!String(shellConsts.CSS_DUST_STORY || '').includes('ls-deck-nav--rail{position:absolute;right:6px')) problems.push(`${shellFile}: pager rail must stay pinned minimal (outside scroll)`)
+    const shellCss = shellHeader + fill(shellConsts.CSS_BOOT_CRITICAL) + '\n' + fill(shellConsts.CSS_BOOT_GATE) + '\n' + fill(shellConsts.CSS_SHELL) + '\n' + fill(shellConsts.CSS_SHELL_MOBILE) + '\n' + fill(shellConsts.CSS_TRIPTYCH_MOTION) + '\n' + fill(shellConsts.CSS_REDUCED_MOTION) + '\n' + fill(shellConsts.CSS_LESSON_CARD) + '\n' + fill(shellConsts.CSS_LESSON_MOTION) + '\n' + fill(shellConsts.CSS_SHARE_FRAME) + '\n' + fill(shellConsts.CSS_TUTORIAL) + '\n' + fill(shellConsts.CSS_LIBDEV) + '\n' + fill(shellConsts.CSS_LESSON_TITLE) + '\n' + fill(shellConsts.CSS_DUST_STORY) + '\n' + fill(shellConsts.CSS_HIDE_HTML_TITLE_ON_DUST) + '\n'
     try { reject72vh(shellCss, 'lesson-shell.css') } catch (e) { problems.push(e.message) }
     targets = [...targets, ['public/widgets/lesson-shell.css', shellCss]]
+  }
+  // Dust UI kit contract (scrub / Spec hold / morph snap) -- SSOT dust_ui_kit.t27
+  {
+    const kitFile = 'specs/theme/dust_ui_kit.t27'
+    const factoryFile = 'specs/theme/dust_theme_factory.t27'
+    const kitAnalysis = analyze(readFileSync(join(SITE, kitFile), 'utf8'))
+    const kitConsts = Object.fromEntries(Object.entries(constsOf(kitAnalysis)).map(([k, v]) => [k, v.value]))
+    problems.push(...runSpecTests(kitAnalysis, kitConsts).failures.map((m) => `${kitFile}: ${m}`))
+    const factoryAnalysis = analyze(readFileSync(join(SITE, factoryFile), 'utf8'))
+    const factoryConsts = Object.fromEntries(Object.entries(constsOf(factoryAnalysis)).map(([k, v]) => [k, v.value]))
+    problems.push(...runSpecTests(factoryAnalysis, factoryConsts).failures.map((m) => `${factoryFile}: ${m}`))
+    const n = (k, fallback) => {
+      const v = Number(kitConsts[k] ?? factoryConsts[k])
+      return Number.isFinite(v) ? v : fallback
+    }
+    if (n('SCROLL_NATIVE_DECK', 0) !== 1) problems.push(`${kitFile}: SCROLL_NATIVE_DECK must be 1`)
+    if (String(kitConsts.SCROLL_SNAP || '') !== 'none') problems.push(`${kitFile}: SCROLL_SNAP must be none`)
+    if (n('SCRUB_COMMIT_THRESH_CENTI', 0) < 80) problems.push(`${kitFile}: SCRUB_COMMIT_THRESH_CENTI must be >= 80`)
+    if (n('MORPH_HOME_SNAP_CENTI', 0) !== 100) problems.push(`${kitFile}: MORPH_HOME_SNAP_CENTI must be 100`)
+    if (n('SPEC_HOLD_HOMES', 0) !== 1) problems.push(`${kitFile}: SPEC_HOLD_HOMES must be 1`)
+    if (n('K_RETURN_SPEED_E2', 0) < 88) problems.push(`${factoryFile}: K_RETURN_SPEED_E2 must be >= 88 (crisp glyph lock)`)
+    if (n('K_PARTICLE_SIZE_E4', 0) > 34) problems.push(`${factoryFile}: K_PARTICLE_SIZE_E4 must be <= 34 (sharper glyphs)`)
+    if (n('K_SAMPLING', 0) < 3) problems.push(`${factoryFile}: K_SAMPLING must be >= 3 (sampling=1 freezes scroll)`)
+    if (n('K_CANVAS_LONG', 0) < 1600) problems.push(`${factoryFile}: K_CANVAS_LONG must be >= 1600 bake DPI`)
+    if (n('K_GLYPH_SUB_PX', 0) < 26) problems.push(`${factoryFile}: K_GLYPH_SUB_PX must be >= 26`)
+    if (n('PAGER_OUTSIDE_SCROLL', 0) !== 1) problems.push(`${kitFile}: PAGER_OUTSIDE_SCROLL must be 1`)
+    if (n('BOOT_GATE', 0) !== 1) problems.push(`${kitFile}: BOOT_GATE must be 1`)
+    const contract = {
+      ID: kitConsts.ID || 'theme/dust-ui-kit',
+      STAR_DUST_ONLY: n('STAR_DUST_ONLY', 1),
+      SCROLL_NATIVE_DECK: n('SCROLL_NATIVE_DECK', 1),
+      SCROLL_WHEEL_HOST: n('SCROLL_WHEEL_HOST', 1),
+      SCROLL_SNAP: String(kitConsts.SCROLL_SNAP || 'none'),
+      SCRUB_STABLE_KEY: n('SCRUB_STABLE_KEY', 1),
+      SCRUB_SINGLE_PLATE_BAKE: n('SCRUB_SINGLE_PLATE_BAKE', 1),
+      SCRUB_COMMIT_THRESH_CENTI: n('SCRUB_COMMIT_THRESH_CENTI', 88),
+      MORPH_HOME_SNAP_CENTI: n('MORPH_HOME_SNAP_CENTI', 100),
+      MORPH_RETURN_SPEED_E2: n('MORPH_RETURN_SPEED_E2', 92),
+      SPEC_HOLD_HOMES: n('SPEC_HOLD_HOMES', 1),
+      SPEC_FORBID_GLYPH_MORPH: n('SPEC_FORBID_GLYPH_MORPH', 1),
+      SPEC_HOST_BG: String(kitConsts.SPEC_HOST_BG || 'rgba(0,0,0,0.58)'),
+      K_CLOUD_HOLD_MS: n('K_CLOUD_HOLD_MS', 280),
+      K_GATHER_MS: n('K_GATHER_MS', 1200),
+      K_RETURN_SPEED_E2: n('K_RETURN_SPEED_E2', 92),
+      K_PARTICLE_SIZE_E4: n('K_PARTICLE_SIZE_E4', 28),
+      K_SAMPLING: n('K_SAMPLING', 3),
+      K_VELOCITY_INFLUENCE_E2: n('K_VELOCITY_INFLUENCE_E2', 8),
+      K_CANVAS_LONG: n('K_CANVAS_LONG', 1920),
+      K_GLYPH_LBL_PX: n('K_GLYPH_LBL_PX', 54),
+      K_GLYPH_SUB_PX: n('K_GLYPH_SUB_PX', 28),
+      K_GLYPH_SUB_STROKE_E2: n('K_GLYPH_SUB_STROKE_E2', 10),
+      K_GLYPH_LETTER_SPACING: String(kitConsts.K_GLYPH_LETTER_SPACING || factoryConsts.K_GLYPH_LETTER_SPACING || '0.03em'),
+      K_GLYPH_TEXT_FILL: String(kitConsts.K_GLYPH_TEXT_FILL || factoryConsts.K_GLYPH_TEXT_FILL || '#f8fafc'),
+      K_GLYPH_SUB_FILL: String(kitConsts.K_GLYPH_SUB_FILL || factoryConsts.K_GLYPH_SUB_FILL || '#e2e8f0'),
+      PAGER_OUTSIDE_SCROLL: n('PAGER_OUTSIDE_SCROLL', 1),
+      PAGER_DOT_PX: n('PAGER_DOT_PX', 3),
+      PAGER_HIDE_COUNT: n('PAGER_HIDE_COUNT', 1),
+      BOOT_GATE: n('BOOT_GATE', 1),
+      BOOT_LOGO_ONLY: n('BOOT_LOGO_ONLY', 1),
+      BOOT_FORBID_PROSE: n('BOOT_FORBID_PROSE', 1),
+      BOOT_LOGO_HREF: String(kitConsts.BOOT_LOGO_HREF || '/widgets/dust/logo-t27.svg'),
+      BOOT_MARK_PX: n('BOOT_MARK_PX', 72),
+      BOOT_FADE_MS: n('BOOT_FADE_MS', 280),
+      BOOT_MAX_MS: n('BOOT_MAX_MS', 4200),
+      BOOT_HOLD_MS: n('BOOT_HOLD_MS', 120),
+      METAL_BEAM_BW: n('METAL_BEAM_BW', 1),
+      T27F_BRIDGE: String(kitConsts.T27F_BRIDGE || 'specs/theme/lesson_t27f_bridge.t27'),
+      KIT_BUTTON_HOST: String(kitConsts.KIT_BUTTON_HOST || '.ls-tab'),
+      KIT_LOADER_HOST: String(kitConsts.KIT_LOADER_HOST || '.ls-boot'),
+      // T27F UI Kit APIs for lesson-shell (epic #14158) — pointers only; law in .t27
+      KIT_LAW_UI: String(kitConsts.KIT_LAW_UI || 'specs/t27f/ui_kit.t27'),
+      KIT_LAW_CATALOG: String(kitConsts.KIT_LAW_CATALOG || 'specs/t27f/ui_kit_catalog.t27'),
+      KIT_LAW_THEME: String(kitConsts.KIT_LAW_THEME || 'specs/t27f/vf_theme.t27'),
+      KIT_LAW_MOOD: String(kitConsts.KIT_LAW_MOOD || 'specs/t27f/vf_mood.t27'),
+      KIT_LAW_CHAT: String(kitConsts.KIT_LAW_CHAT || 'apps/website/specs/chat/course-chat.t27'),
+      KIT_FN_TEXT_MD: String(kitConsts.KIT_FN_TEXT_MD || 'kit_text_md'),
+      KIT_FN_CHAT_COMPOSER: String(kitConsts.KIT_FN_CHAT_COMPOSER || 'kit_chat_composer'),
+      KIT_FN_CHAT_SEND: String(kitConsts.KIT_FN_CHAT_SEND || 'kit_chat_send'),
+      KIT_FN_TAB_PILL: String(kitConsts.KIT_FN_TAB_PILL || 'kit_tab_pill'),
+      KIT_METAL_MARK: n('KIT_METAL_MARK', 0xf8f8f8),
+      KIT_METAL_BG: n('KIT_METAL_BG', 0),
+      KIT_SEND_PX: n('KIT_SEND_PX', 36),
+      KIT_BOOT_MINIMAL: n('KIT_BOOT_MINIMAL', 1),
+      KIT_STORY_HOST: String(kitConsts.KIT_STORY_HOST || '#/uikit'),
+    }
+    const body =
+      `/* dust-ui-kit.contract.js -- GENERATED from ${kitFile} (+ ${factoryFile} knobs)\n`
+      + `   by scripts/widget-pages-from-spec.mjs; do not edit. Logic lives in .t27. */\n`
+      + `export const T27DustUiKit = ${JSON.stringify(contract, null, 2)};\n`
+      + `if (typeof window !== 'undefined') window.T27DustUiKit = T27DustUiKit;\n`
+      + `export default T27DustUiKit;\n`
+    targets = [...targets, ['public/widgets/dust/dust-ui-kit.contract.js', body]]
+  }
+  // ECSM host -- GENERATED from lesson_shell.ecsm.t27 (fail-closed decide).
+  {
+    const ecsmFile = 'specs/theme/lesson_shell.ecsm.t27'
+    const ecsmAnalysis = analyze(readFileSync(join(SITE, ecsmFile), 'utf8'))
+    const ecsmConsts = Object.fromEntries(Object.entries(constsOf(ecsmAnalysis)).map(([k, v]) => [k, v.value]))
+    // decide()/fn tests need t27c on the lab — constsOf is enough for host emit here.
+    const u = (k) => Number(ecsmConsts[k])
+    for (const k of ['ST_LESSON', 'ST_SPEC', 'ST_CLIP', 'EV_TAB_LESSON', 'EV_TAB_SPEC', 'EV_TAB_CLIP', 'EV_BEAT',
+      'ACT_NONE', 'ACT_SHOW_LESSON', 'ACT_SHOW_SPEC', 'ACT_SHOW_CLIP', 'ACT_SET_BEAT']) {
+      if (!Number.isFinite(u(k))) problems.push(`${ecsmFile}: ${k} missing`)
+    }
+    const ecsmJs =
+      `/* ecsmLessonShell.js -- GENERATED from ${ecsmFile} by scripts/widget-pages-from-spec.mjs; do not edit.\n`
+      + `   SSOT decide() lives in the .t27. Host is emit only (only-t27). */\n`
+      + `;(function (root) {\n`
+      + `  const ST = { LESSON: ${u('ST_LESSON')}, SPEC: ${u('ST_SPEC')}, CLIP: ${u('ST_CLIP')} }\n`
+      + `  const EV = { TAB_LESSON: ${u('EV_TAB_LESSON')}, TAB_SPEC: ${u('EV_TAB_SPEC')}, TAB_CLIP: ${u('EV_TAB_CLIP')}, BEAT: ${u('EV_BEAT')} }\n`
+      + `  const ACT = {\n`
+      + `    NONE: ${u('ACT_NONE')},\n`
+      + `    SHOW_LESSON: ${u('ACT_SHOW_LESSON')},\n`
+      + `    SHOW_SPEC: ${u('ACT_SHOW_SPEC')},\n`
+      + `    SHOW_CLIP: ${u('ACT_SHOW_CLIP')},\n`
+      + `    SET_BEAT: ${u('ACT_SET_BEAT')},\n`
+      + `  }\n`
+      + `  function decide(state, event) {\n`
+      + `    if (state === ST.LESSON) {\n`
+      + `      if (event === EV.TAB_LESSON) return (ST.LESSON << 8) | ACT.SHOW_LESSON\n`
+      + `      if (event === EV.TAB_SPEC) return (ST.SPEC << 8) | ACT.SHOW_SPEC\n`
+      + `      if (event === EV.TAB_CLIP) return (ST.CLIP << 8) | ACT.SHOW_CLIP\n`
+      + `      if (event === EV.BEAT) return (ST.LESSON << 8) | ACT.SET_BEAT\n`
+      + `      return (ST.LESSON << 8) | ACT.NONE\n`
+      + `    }\n`
+      + `    if (state === ST.SPEC) {\n`
+      + `      if (event === EV.TAB_LESSON) return (ST.LESSON << 8) | ACT.SHOW_LESSON\n`
+      + `      if (event === EV.TAB_SPEC) return (ST.SPEC << 8) | ACT.SHOW_SPEC\n`
+      + `      if (event === EV.TAB_CLIP) return (ST.CLIP << 8) | ACT.SHOW_CLIP\n`
+      + `      return (ST.SPEC << 8) | ACT.NONE\n`
+      + `    }\n`
+      + `    if (state === ST.CLIP) {\n`
+      + `      if (event === EV.TAB_LESSON) return (ST.LESSON << 8) | ACT.SHOW_LESSON\n`
+      + `      if (event === EV.TAB_SPEC) return (ST.SPEC << 8) | ACT.SHOW_SPEC\n`
+      + `      if (event === EV.TAB_CLIP) return (ST.CLIP << 8) | ACT.SHOW_CLIP\n`
+      + `      return (ST.CLIP << 8) | ACT.NONE\n`
+      + `    }\n`
+      + `    return (state << 8) | ACT.NONE\n`
+      + `  }\n`
+      + `  const nextState = (p) => (p >> 8) & 255\n`
+      + `  const actionOf = (p) => p & 255\n`
+      + `  const TAB_TO_EV = { lesson: EV.TAB_LESSON, spec: EV.TAB_SPEC, tutorial: EV.TAB_CLIP, clip: EV.TAB_CLIP }\n`
+      + `  const ST_TO_TAB = { [ST.LESSON]: 'lesson', [ST.SPEC]: 'spec', [ST.CLIP]: 'tutorial' }\n`
+      + `  const EV_TO_TAB = { [EV.TAB_LESSON]: 'lesson', [EV.TAB_SPEC]: 'spec', [EV.TAB_CLIP]: 'tutorial' }\n`
+      + `  function step(snap, event, payload) {\n`
+      + `    const packed = decide(snap.state | 0, event | 0)\n`
+      + `    const action = actionOf(packed)\n`
+      + `    const next = { state: nextState(packed), beat: typeof snap.beat === 'number' ? snap.beat : 0 }\n`
+      + `    if (action === ACT.SET_BEAT && payload && typeof payload.beat === 'number') next.beat = Math.max(0, payload.beat | 0)\n`
+      + `    return { snap: next, action, tab: ST_TO_TAB[next.state] || 'lesson' }\n`
+      + `  }\n`
+      + `  function tabEvent(which) { return TAB_TO_EV[which] || EV.TAB_LESSON }\n`
+      + `  root.T27LessonShellEcsm = {\n`
+      + `    ST, EV, ACT, decide, nextState, actionOf, step, tabEvent, ST_TO_TAB, EV_TO_TAB,\n`
+      + `    ECSM_CORE_URL: 'https://github.com/Trinity-S-AI-DNA/t27-ecsm-core',\n`
+      + `    SPEC: '${ecsmFile}',\n`
+      + `  }\n`
+      + `})(typeof window !== 'undefined' ? window : globalThis)\n`
+    targets = [...targets, ['public/widgets/ecsmLessonShell.js', ecsmJs]]
   }
   // The index and flow extracts are deterministic scripts over the same pinned
   // compiler; run them here so the explorer's data is as fresh as the pages.
@@ -554,6 +731,19 @@ async function main() {
   if (!shellJs.includes('SAY_TUTORIAL_VIDEO_16X9') || !shellJs.includes('SAY_TUTORIAL_VIDEO_9X16')) problems.push('lesson-shell.js must mount both tutorial aspects')
   if (!shellJs.includes('data-k="again"')) problems.push('lesson-shell.js must replay Spec via the player Replay control')
   if (!shellJs.includes('Save PNG/JPG') || !shellJs.includes('copy-link')) problems.push('lesson-shell.js missing copy or save')
+  if (!shellJs.includes('SCROLL_NATIVE_DECK') || !shellJs.includes('scrollerOf')) {
+    problems.push('lesson-shell.js must read SCROLL_NATIVE_DECK via scrollerOf (dust_ui_kit.t27)')
+  }
+  if (!shellJs.includes('dust-ui-kit.contract.js')) {
+    problems.push('lesson-shell.js must import dust-ui-kit.contract.js (only-t27 knobs)')
+  }
+  {
+    const cssTarget = targets.find(([rel]) => rel === 'public/widgets/lesson-shell.css')
+    const cssText = cssTarget ? cssTarget[1] : readFileSync(join(SITE, 'public/widgets/lesson-shell.css'), 'utf8')
+    if (!String(cssText).includes('overflow-y:scroll')) {
+      problems.push('lesson-shell.css must native-scroll .ls-deck (emit from lesson_shell.t27)')
+    }
+  }
   if (problems.length) {
     console.error(`widget-pages-from-spec: ${problems.length} problem(s)`)
     for (const p of problems) console.error('  ' + p)

@@ -2,13 +2,40 @@
 
 ## ECSM core (menu and app state)
 
-Site shell transitions (course / lesson / chat) are an **ECSM**, not HUD layout hacks.
+Site shell and T27OS / UI Kit **state transitions** are an **ECSM**, not ad-hoc `setState`, boolean flags, or HUD layout hacks.
 
-- **Method + core repo:** [Trinity-S-AI-DNA/t27-ecsm-core](https://github.com/Trinity-S-AI-DNA/t27-ecsm-core)
+- **Method + core repo (law):** [Trinity-S-AI-DNA/t27-ecsm-core](https://github.com/Trinity-S-AI-DNA/t27-ecsm-core) — `machine` / `state` / `on` / `when` / `do` / `within` / `goto`, doors, seals
 - **Website machine:** `apps/website/specs/site/hud_app.ecsm.t27`
 - **Browser host:** `apps/website/src/lib/ecsmHudApp.ts`
 - **Map:** `apps/website/specs/ecsm/README.md`
-- HUD **layout** stays frozen (`landing_ru.t27` + skill `hud-shell-frozen`); ECSM owns **state** only.
+- **Skill:** `.claude/skills/t27os-ui-kit/SKILL.md`
+- HUD **layout** stays frozen (`landing_ru.t27` + skill `hud-shell-frozen`); ECSM owns **state** only. Never encode navigation law as grid CSS.
+
+### T27OS UI Kit rebuild + visual lock (owner 2026-12-10)
+
+- **Epic:** [Trinity-S-AI-DNA/t27#14158](https://github.com/Trinity-S-AI-DNA/t27/issues/14158) (`T27OS_UI_KIT_REBUILD_V1`) — Kit-first stack: **T27B → `.o` → UI Kit** → VfGraph → T27F → screens → screenshot → vf_diff → T27L
+- **Only `.t27` for logic:** contracts, components, tokens, theme, and ECSM state for this rebuild live in `.t27`; logic outside specs is an **antipattern** (skill `t27os-ui-kit`)
+- **Visual identity (sole):** **звёздная пыль** (star dust) — black cosmos + cool gray dust + minimal black/white controls; our kit buttons only (metal silver on black). No Material blue, no yellow, no purple gradients, no colorful chrome
+- **Tokens / theme:** `specs/t27f/vf_theme.t27`, `vf_tokens.t27`, `theme_contract.t27`, `ui_kit.t27` (in t27); dust lesson factory stays skill `dust-theme-factory`
+- **Binding index (one design system):** `specs/t27f/ui_kit_rebuild.t27` + `design_system_law.t27` — paths for kit, catalog, mood, chat, dust bridge, host stories; T27OS + website + lesson consume the same Kit (no second `#00FF88` language)
+- **Kit host:** `http://127.0.0.1:5173/#/uikit` (`UIKit.tsx`); metal HUD `?story=hud-buttons`, Text `?story=text-md-doc`
+- M0+ view/route/panel transitions emit/consume ECSM events — not parallel flag machines
+
+### Reuse-first (owner 2026-12-10) — HARD: research, then propose reuse
+
+**Before inventing**, agents **must** search past work and **propose reuse to the owner** in the reply. Not inventing first and discovering WASM later. Skill: `.claude/skills/reuse-first/SKILL.md` (companion to `read-the-index-first`).
+
+1. **Search** — `.trinity/experience/`, related `.t27`, WASM modules, closed issues (#14158 / #13251 / #14267), skills, `apps/website/qa/proofs/*`
+2. **Recommend reuse** (order):
+   - **`.t27` specs** — `specs/t27f/ui_kit.t27`, `vf_*`, `apps/website/specs/theme/dust_*.t27`, `lesson_shell*.t27`
+   - **Dust / lesson** — `particlesGL` + `public/widgets/dust/` (`dust.bundle.js`); knobs from `dust_ui_kit.t27` → `dust-ui-kit.contract.js`; **no second particle engine**
+   - **Widget math WASM** — `public/widgets/<id>/logic.js` (gen from activation `.t27`); use it, don't reimplement in page JS
+   - **T27F WASM** — `public/t27f/live/t27f.wasm` + `layout.wasm`; do not stand up a parallel VF / browser compiler
+   - **Triptych WASM (when ready)** — `SAY_TRIPTYCH_WASM` / TVF (#14267 HOLD); prefer over ad-hoc SVG motion hacks
+   - **ECSM** — [t27-ecsm-core](https://github.com/Trinity-S-AI-DNA/t27-ecsm-core) + `hud_app.ecsm.t27` / `lesson_shell.ecsm.t27`
+3. **Only invent** when search shows a real gap; name the gap and the nearest reused module in the issue / PR / owner brief
+
+Inventing a parallel kit, a second dust/WASM stack, or host-side rules that duplicate `.t27` is an antipattern. Checklists also live in skills `dust-theme-factory`, `lesson-shell`, `t27os-ui-kit`.
 
 ## Mandatory work report → blog (all PRs)
 
@@ -428,3 +455,55 @@ The Queen and the swarm move to the actor model.
 The Queen server lives in gHashTag/trios, on branches `queen` and `queen-runners`. The gHashTag/BrowserOS fork holds the browser extension and nothing else.
 
 The full rule is in [gHashTag/t27 `AGENTS.md`, "Actors, not threads"](https://github.com/gHashTag/t27/blob/master/AGENTS.md#actors-not-threads-owner-rule-2026-10-08). This section points to it; it is not a copy.
+
+## Final snapshot & GitButler rules (owner, 2026-12-10)
+
+The repo runs inside a GitButler workspace. These rules exist so a backup
+snapshot can never lie about what it captured.
+
+- **Never verify a snapshot against `git rev-parse HEAD`.** In a GitButler
+  workspace HEAD points at the synthetic `gitbutler/workspace` merge commit, so
+  a HEAD-based check either fails or compares the wrong thing. Verify an
+  explicit ref list (`main`, `fix/course-hud-spec-chat`, `feat/hud-navigation`,
+  `feat/landing-hud`, ...) against the bundle with
+  `git bundle verify` + `git ls-remote <bundle>` per ref — or run
+  `but unapply` on everything and check out a plain branch before snapshotting.
+- **Bundles go stale the moment local commits land.** After ANY local commit
+  (worktree migration, WIP commits), recreate bundles with
+  `git bundle create --all` — do not reuse morning bundles. Count unpushed
+  commits per branch (`git cherry -v origin/<branch> <branch>`) instead of
+  trusting yesterday's number.
+- **`git worktree prune` after removing worktrees.** Broken worktree metadata
+  (e.g. Codex dirs with a damaged `.git` file) is pruned safely — the removed
+  worktrees are already recorded as deleted.
+- **Corpus history secrets are NOT a separate topic — and the repo is PUBLIC.**
+  gitleaks found 2656 leaks across 99 commits; **2514 are already in origin**
+  (48 of 99 leaking commits pushed, including origin/main), so those keys are
+  treated as compromised. **Rotation of the gitleaks-found keys (Railway,
+  Runpod, Sourcegraph, Telegram dead bots, Stripe after dashboard check) comes
+  FIRST — before repo privacy changes and before the external copy.** Making
+  the repo private later does not un-leak: assume clones and scanner caches.
+  **No history rewrite for now** (rotation makes old keys useless; filter-repo
+  would break 352 branch hashes and every bundle). Reports about leaks list
+  file, secret type and service — never values.
+- **VPS production keys (NVIDIA, GROK, GLM, BOT_TOKEN givel-multimodal) are a
+  separate track:** rotate after the owner passes new values, in a window with
+  service restarts. The snapshot runs in parallel — it does not depend on
+  rotation.
+- **External copy vs rotation contradiction — resolved:** the external backup
+  copy must be **encrypted (age or gpg) and live only on a drive that stays
+  with the owner** — an encrypted copy does not violate the no-egress rule.
+  **Age private key custody: before running the snapshot, the key must be
+  stored in the owner's password manager AND on a second medium (phone) —
+  otherwise the encrypted copy becomes unreadable after the Mac is wiped.**
+- **GitButler service data is NOT in the bundle.** The mapping of uncommitted
+  changes to virtual branches lives in `.git/gitbutler/` and `refs/gitbutler/*`.
+  Before snapshotting: either commit everything into branches (local, no push)
+  or archive `.git/gitbutler/` separately — the snapshot script does the latter
+  (`trinity-gitbutler.tgz`).
+- **Sale order (frozen):** close Cursor/DSH/Hermes/Claude → copy `.claude` and
+  `tri-claw-concierge` → rebuild snapshot v2 with ref-list verification →
+  verify one bundle actually restores (`git clone <bundle>`) → **encrypted**
+  external copy → only then wipe and sell the Mac.
+- Development workflow: GitButler virtual branches, one checkout, no new
+  worktrees — see [docs/git-butler-workflow.md](docs/git-butler-workflow.md).
