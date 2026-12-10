@@ -1,23 +1,25 @@
 // t27 UI Kit — live Storybook-like viewer
-// Design tokens from specs/t27f/vf_theme.t27
-// Issue: gHashTag/t27#13426 (epic M0)
+// Design tokens from specs/t27f/vf_theme.t27 (star-dust B&W lock, owner 2026-12-10)
+// Epic: Trinity-S-AI-DNA/t27#14158 — Text H1..H6: specs/t27f/ui_kit.t27 kit_text_md
 import { useState, useEffect, type HTMLAttributes } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
+import { SEND_MARK } from '../components/CourseChatComposer'
 
 // ── Design tokens ──────────────────────────────────────────────
 type Theme = 't27' | 'paper'
 
+// TH_RGB_T27 / TH_RGB_PAPER — metal #F8F8F8, dust #B0B0B0; no Material green/gold/blue
 const TOKENS = {
   t27: {
     bg: '#000000', text: '#FFFFFF', muted: '#888888',
-    accent: '#00FF88', accentDark: '#00CC66', gold: '#FFD700',
+    accent: '#F8F8F8', accentDark: '#C8C8C8', gold: '#B0B0B0',
     border: 'rgba(255,255,255,0.08)', cardBorder: '#333333', cardBorderHover: '#FFFFFF',
     cardDesc: '#A6A6A6', cardFoot: '#8A8A8A', surfaceInput: '#1A1A1A',
     surfaceCard: '#0A0A0A',
   },
   paper: {
     bg: '#FFFFFF', text: '#000000', muted: '#666666',
-    accent: '#00A35C', accentDark: '#007A45', gold: '#B38F00',
+    accent: '#1A1A1A', accentDark: '#333333', gold: '#555555',
     border: 'rgba(0,0,0,0.08)', cardBorder: '#CCCCCC', cardBorderHover: '#000000',
     cardDesc: '#4D4D4D', cardFoot: '#666666', surfaceInput: '#F5F5F5',
     surfaceCard: '#FAFAFA',
@@ -26,6 +28,24 @@ const TOKENS = {
 
 type Tok = { bg: string; text: string; muted: string; accent: string; accentDark: string; gold: string; border: string; cardBorder: string; cardBorderHover: string; cardDesc: string; cardFoot: string; surfaceInput: string; surfaceCard: string }
 const tok = (theme: Theme): Tok => TOKENS[theme]
+
+// kit_text_font_step → TH_FONT_REM (thousandths of rem) × 16px
+const TEXT_FONT_PX: Record<number, number> = {
+  0: 16, // P / body — step 3
+  1: 68, // H1 — step 8
+  2: 42, // H2 — step 7
+  3: 33, // H3 — step 6
+  4: 26, // H4 — step 5
+  5: 20, // H5 — step 4
+  6: 16, // H6 — step 3
+}
+const TEXT_WEIGHT: Record<number, number> = {
+  0: 400, 1: 800, 2: 700, 3: 700, 4: 600, 5: 600, 6: 500,
+}
+const TEXT_LABEL: Record<number, string> = {
+  0: 'Body', 1: 'Heading 1', 2: 'Heading 2', 3: 'Heading 3',
+  4: 'Heading 4', 5: 'Heading 5', 6: 'Heading 6',
+}
 
 // ── Components ─────────────────────────────────────────────────
 type BtnVariant = 'primary' | 'secondary' | 'ghost' | 'success' | 'warn'
@@ -36,17 +56,18 @@ function buttonStyle(theme: Theme, variant: BtnVariant, state: BtnState): CSSPro
   // B&W brand: primary inverts bg/text between themes (white-on-black ↔ black-on-white)
   const primaryBg = t.text   // text color becomes bg — white in dark, black in light
   const primaryText = t.bg   // bg becomes text — black in dark, white in light
+  // star-dust: success/warn are cool metal/dust fills, never Material green/yellow
   const fills: Record<BtnVariant, string> = {
     primary: primaryBg, secondary: 'transparent', ghost: 'transparent',
-    success: t.accentDark, warn: t.gold,
+    success: t.accent, warn: t.gold,
   }
   const borders: Record<BtnVariant, string> = {
     primary: t.text, secondary: t.text, ghost: 'transparent',
-    success: t.accentDark, warn: t.gold,
+    success: t.accent, warn: t.gold,
   }
   const textColors: Record<BtnVariant, string> = {
     primary: primaryText, secondary: t.text, ghost: t.muted,
-    success: '#000000', warn: '#000000',
+    success: primaryText, warn: primaryText,
   }
   const fill = state === 'hover'
     ? (variant === 'secondary' ? t.text + '18' : fills[variant] + 'CC')
@@ -218,21 +239,44 @@ function UiTaskCard({ theme }: { theme: Theme }) {
   )
 }
 
-function UiText({ theme, variant }: { theme: Theme; variant: 'heading' | 'body' }) {
+// Markdown Text — mirrors kit_text_md(level) / TEXT_H1..H6 / TEXT_P in ui_kit.t27
+type TextLevel = 0 | 1 | 2 | 3 | 4 | 5 | 6
+
+function UiText({ theme, level = 0 as TextLevel, children }: { theme: Theme; level?: TextLevel; children?: ReactNode }) {
   const t = tok(theme)
-  if (variant === 'heading') {
-    return (
-      <div>
-        {/* H2 section label — 11px 500 uppercase LS=1.76px */}
-        <div style={{ color: t.muted, fontSize: '11px', fontWeight: 500, letterSpacing: '1.76px', textTransform: 'uppercase', marginBottom: '8px' }}>Section</div>
-        {/* H1 hero — 800 weight, large, LS=-4.84px */}
-        <h1 style={{ color: t.text, fontSize: 'clamp(40px, 8vw, 108px)', fontWeight: 800, letterSpacing: '-4.84px', lineHeight: 0.95, margin: 0 }}>t27</h1>
-        {/* H3 sub-label — 12.8px 500 uppercase LS=1.28px muted */}
-        <div style={{ color: t.muted, fontSize: '12.8px', fontWeight: 500, letterSpacing: '1.28px', textTransform: 'uppercase', marginTop: '12px' }}>The language of three</div>
-      </div>
-    )
+  const tag = level === 0 ? 'p' : (`h${level}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6')
+  const style: CSSProperties = {
+    color: level === 0 ? t.cardDesc : t.text,
+    fontSize: `${TEXT_FONT_PX[level]}px`,
+    fontWeight: TEXT_WEIGHT[level],
+    fontFamily: 'Outfit, system-ui, sans-serif',
+    lineHeight: level <= 2 ? 1.15 : 1.4,
+    letterSpacing: level === 1 ? '-0.03em' : 'normal',
+    margin: 0,
+    maxWidth: level === 0 ? '520px' : undefined,
   }
-  return <p style={{ color: t.text, fontSize: '15.2px', fontWeight: 400, lineHeight: 1.6, maxWidth: '480px', margin: 0 }}>φ² = φ + 1 — the golden constraint. Ternary logic fits the universe better than binary. Every spec is a theorem; every test is a proof.</p>
+  const content = children ?? TEXT_LABEL[level]
+  return <div data-testid={`text-md-${level}`} data-level={level}>{(() => {
+    const Tag = tag
+    return <Tag style={style}>{content}</Tag>
+  })()}</div>
+}
+
+function UiTextMdDoc({ theme }: { theme: Theme }) {
+  const t = tok(theme)
+  const levels: TextLevel[] = [1, 2, 3, 4, 5, 6, 0]
+  return (
+    <div data-testid="text-md-doc" style={{ display: 'flex', flexDirection: 'column', gap: '14px', alignItems: 'flex-start', maxWidth: '560px', width: '100%' }}>
+      <div style={{ color: t.muted, fontSize: '11px', fontWeight: 500, letterSpacing: '1.76px', textTransform: 'uppercase' }}>kit_text_md_doc · #14158</div>
+      {levels.map(lv => (
+        <UiText key={lv} theme={theme} level={lv}>
+          {lv === 0
+            ? 'Body — φ² = φ + 1. Every spec is a theorem; every test is a proof.'
+            : TEXT_LABEL[lv]}
+        </UiText>
+      ))}
+    </div>
+  )
 }
 
 function UiContainer({ theme }: { theme: Theme }) {
@@ -243,6 +287,160 @@ function UiContainer({ theme }: { theme: Theme }) {
       <UiButton theme={theme} variant="secondary" state="default" label="Cancel" />
       <UiBadge theme={theme} variant="primary" />
       <UiBadge theme={theme} variant="warn" />
+    </div>
+  )
+}
+
+// ── HUD / chat chrome (extracted from course-chat + lesson_shell; frozen mark) ──
+function PetalMark({ size = 22 }: { size?: number }) {
+  return (
+    <svg viewBox="281.493 192.704 526.108 526.108" width={size} height={size} aria-hidden="true" fill="#f8f8f8">
+      {SEND_MARK.map((d) => <path key={d} d={d} fill="#f8f8f8" />)}
+    </svg>
+  )
+}
+
+/** libraries.dev Metal + HUD send: hairline rim, soft top sheen, no spin halo (star-dust). */
+const METAL_FX: CSSProperties = {
+  position: 'relative',
+  isolation: 'isolate',
+  background: 'linear-gradient(180deg, #3a3a3a 0%, #111 42%, #000 100%)',
+  color: '#f8f8f8',
+  border: '1px solid rgba(248,248,248,0.55)',
+  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -1px 0 rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.08)',
+  fontFamily: 'Outfit, system-ui, sans-serif',
+  cursor: 'pointer',
+}
+
+function UiMetalPill({ label = 'Metal' }: { label?: string }) {
+  return (
+    <button type="button" data-testid="btn-metal" style={{
+      ...METAL_FX,
+      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+      padding: '12px 20px', minHeight: 44, borderRadius: 999, fontSize: 15, fontWeight: 500,
+    }}>{label}</button>
+  )
+}
+
+function UiGhostGlass({ label = 'Ghost glass' }: { label?: string }) {
+  return (
+    <button type="button" data-testid="btn-ghost-glass" style={{
+      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+      padding: '12px 20px', minHeight: 44, borderRadius: 999,
+      border: '1px solid rgba(255,255,255,0.35)', background: 'rgba(0,0,0,0.4)',
+      color: '#F8F8F8', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)',
+      fontFamily: 'Outfit, system-ui, sans-serif', fontSize: 15, cursor: 'pointer',
+    }}>{label}</button>
+  )
+}
+
+function UiTabPill({ selected, label }: { selected: boolean; label: string }) {
+  return (
+    <button type="button" data-testid="btn-tab" aria-selected={selected} style={{
+      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+      height: 36, padding: '0 12px', borderRadius: 8,
+      border: selected ? '1px solid #F8F8F8' : '1px solid transparent',
+      background: '#000', color: selected ? '#fff' : 'rgba(251,251,251,0.45)',
+      font: '500 14px/16px Outfit, system-ui, sans-serif', letterSpacing: '-0.2px', cursor: 'pointer',
+    }}>{label}</button>
+  )
+}
+
+function UiSendDisc({ disabled = false }: { disabled?: boolean }) {
+  return (
+    <button type="button" data-testid="chat-send" aria-label="Send" disabled={disabled} style={{
+      ...METAL_FX,
+      flex: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+      width: 36, height: 36, minWidth: 36, minHeight: 36, padding: 0, borderRadius: '50%',
+      cursor: disabled ? 'not-allowed' : 'pointer',
+      opacity: disabled ? 0.4 : 1,
+    }}><PetalMark size={18} /></button>
+  )
+}
+
+/** Particle Text story: knobs from ui_kit_catalog PT_*; engine = particlesGL (dust). Reduced-motion = solid Text. */
+function UiTextParticle({ theme }: { theme: Theme }) {
+  const t = tok(theme)
+  const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (reduced) {
+    return <UiText theme={theme} level={1}>Heading 1</UiText>
+  }
+  return (
+    <div data-testid="text-particle" style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'flex-start' }}>
+      <div style={{ color: t.muted, fontSize: 11, letterSpacing: '1.76px', textTransform: 'uppercase' }}>kit particle Text · PT_* · particlesGL</div>
+      <div style={{
+        ...METAL_FX,
+        padding: '28px 36px', borderRadius: 16, minWidth: 280,
+        fontSize: 42, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.1,
+        // denser readable stand-in until dust host mounts PT_ knobs (density=1)
+        textShadow: '0 0 1px #f8f8f8, 0 0 12px rgba(248,248,248,0.25)',
+      }}>Heading 1</div>
+      <div style={{ color: t.cardFoot, fontSize: 12, fontFamily: 'ui-monospace, monospace' }}>
+        fontSize=64 · particleSize=1.6 · density=1 · scatter=48 · load=1s · morph=1.4s · magnetic=0.35
+      </div>
+    </div>
+  )
+}
+
+function UiLogoLoader() {
+  return (
+    <div data-testid="logo-loader" style={{
+      width: 280, height: 180, display: 'grid', placeItems: 'center',
+      background: '#000', borderRadius: 12, border: '1px solid rgba(255,255,255,0.08)',
+    }}>
+      <img src="/favicon.svg" alt="" width={72} height={72} style={{ opacity: 0.72 }} />
+    </div>
+  )
+}
+
+function UiChatComposer() {
+  return (
+    <div data-testid="chat-composer" style={{
+      display: 'flex', alignItems: 'center', gap: 4, width: '100%', maxWidth: 360,
+      padding: '4px 4px 4px 16px', boxSizing: 'border-box',
+      border: '1px solid rgba(255,255,255,0.55)', borderRadius: 999,
+      background: 'rgba(0,0,0,0.5)',
+    }}>
+      <input readOnly defaultValue="" placeholder="Ask…" aria-label="Ask"
+        style={{
+          flex: 1, minWidth: 0, height: 36, border: 0, background: 'transparent',
+          color: '#f2f2f2', fontSize: 15, lineHeight: '36px', outline: 'none',
+          fontFamily: 'Outfit, system-ui, sans-serif',
+        }} />
+      <UiSendDisc />
+    </div>
+  )
+}
+
+function UiChatCard() {
+  return (
+    <div data-testid="chat-card" style={{
+      width: '100%', maxWidth: 340, borderRadius: 16, padding: 12,
+      background: 'rgba(0,0,0,0.82)', border: '1px solid rgba(44,47,54,0.52)',
+      boxShadow: 'inset 0 0 50px rgba(255,255,255,0.02)',
+      backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)',
+      display: 'flex', flexDirection: 'column', gap: 12,
+    }}>
+      <div style={{ color: '#fbfbfb', font: '600 13px/1 Outfit, system-ui, sans-serif', letterSpacing: '-0.5px' }}>COURSE HELPER</div>
+      <div style={{ alignSelf: 'flex-start', maxWidth: '85%', padding: '10px 12px', borderRadius: 14, background: 'rgba(29,29,29,0.72)', color: '#d8d8d8', fontSize: 14, lineHeight: 1.45 }}>
+        Spec is a theorem. Ask anything about this lesson.
+      </div>
+      <div style={{ alignSelf: 'flex-end', maxWidth: '85%', padding: '10px 12px', borderRadius: 14, background: 'rgba(0,0,0,0.45)', border: '1px solid #fff', color: '#f2f2f2', fontSize: 14 }}>
+        What is φ² + 1/φ²?
+      </div>
+      <UiChatComposer />
+    </div>
+  )
+}
+
+function UiHudButtonRow() {
+  return (
+    <div data-testid="hud-buttons" style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
+      <UiMetalPill />
+      <UiGhostGlass />
+      <UiTabPill selected={false} label="Lesson" />
+      <UiTabPill selected label="Spec" />
+      <UiSendDisc />
     </div>
   )
 }
@@ -318,9 +516,26 @@ const STORIES: Story[] = [
   { id: 'table-2-rows',              title: 'Table / 2 Rows',                component: 'table',     render: t => <UiTable theme={t} rows={2} />,            specPath: 'specs/t27f/vf_storybook.t27', pngPath: 'stories/s29_t0.png' },
   { id: 'task-card',                 title: 'Task Card',                     component: 'task-card', render: t => <UiTaskCard theme={t} />,                   specPath: 'specs/t27f/vf_storybook.t27', pngPath: 'stories/s30_t0.png' },
   { id: 'input-disabled',            title: 'Input / Disabled',              component: 'input',     render: t => <UiInput theme={t} state="disabled" />,    specPath: 'specs/t27f/vf_storybook.t27', pngPath: 'stories/s31_t0.png' },
-  { id: 'text-heading',              title: 'Text / Heading',                component: 'text',      render: t => <UiText theme={t} variant="heading" />,    specPath: 'specs/t27f/vf_storybook.t27', pngPath: 'stories/s32_t0.png' },
-  { id: 'text-body',                 title: 'Text / Body',                   component: 'text',      render: t => <UiText theme={t} variant="body" />,       specPath: 'specs/t27f/vf_storybook.t27', pngPath: 'stories/s33_t0.png' },
+  { id: 'text-md-doc',               title: 'Text / H1…H6 + Body',           component: 'text',      render: t => <UiTextMdDoc theme={t} />,                 specPath: 'specs/t27f/ui_kit.t27', description: 'kit_text_md_doc — markdown levels' },
+  { id: 'text-h1',                   title: 'Text / H1',                     component: 'text',      render: t => <UiText theme={t} level={1} />,            specPath: 'specs/t27f/ui_kit.t27' },
+  { id: 'text-h2',                   title: 'Text / H2',                     component: 'text',      render: t => <UiText theme={t} level={2} />,            specPath: 'specs/t27f/ui_kit.t27' },
+  { id: 'text-h3',                   title: 'Text / H3',                     component: 'text',      render: t => <UiText theme={t} level={3} />,            specPath: 'specs/t27f/ui_kit.t27' },
+  { id: 'text-h4',                   title: 'Text / H4',                     component: 'text',      render: t => <UiText theme={t} level={4} />,            specPath: 'specs/t27f/ui_kit.t27' },
+  { id: 'text-h5',                   title: 'Text / H5',                     component: 'text',      render: t => <UiText theme={t} level={5} />,            specPath: 'specs/t27f/ui_kit.t27' },
+  { id: 'text-h6',                   title: 'Text / H6',                     component: 'text',      render: t => <UiText theme={t} level={6} />,            specPath: 'specs/t27f/ui_kit.t27' },
+  { id: 'text-body',                 title: 'Text / Body',                   component: 'text',      render: t => <UiText theme={t} level={0}>Body — φ² = φ + 1. Every spec is a theorem; every test is a proof.</UiText>, specPath: 'specs/t27f/ui_kit.t27' },
   { id: 'container-row',             title: 'Container / Row',               component: 'container', render: t => <UiContainer theme={t} />,                 specPath: 'specs/t27f/vf_storybook.t27' },
+  // HUD + chat (course-chat.t27 / lesson_shell) — catalog ui_kit_catalog.t27
+  { id: 'button-metal',              title: 'HUD / Metal pill',              component: 'hud',       render: () => <UiMetalPill />,                          specPath: 'specs/t27f/ui_kit_catalog.t27' },
+  { id: 'button-ghost-glass',        title: 'HUD / Ghost glass',             component: 'hud',       render: () => <UiGhostGlass />,                         specPath: 'specs/t27f/ui_kit_catalog.t27' },
+  { id: 'button-tab-pill',           title: 'HUD / Tab pill',                component: 'hud',       render: () => <div style={{ display: 'flex', gap: 8 }}><UiTabPill selected={false} label="Lesson" /><UiTabPill selected label="Spec" /></div>, specPath: 'specs/t27f/ui_kit_catalog.t27' },
+  { id: 'button-icon-disc',          title: 'HUD / Send disc 36',            component: 'hud',       render: () => <UiSendDisc />,                           specPath: 'specs/chat/course-chat.t27' },
+  { id: 'hud-buttons',               title: 'HUD / All buttons',             component: 'hud',       render: () => <UiHudButtonRow />,                       specPath: 'specs/t27f/ui_kit_catalog.t27' },
+  { id: 'chat-composer',             title: 'Chat / Composer',               component: 'chat',      render: () => <UiChatComposer />,                       specPath: 'specs/chat/course-chat.t27' },
+  { id: 'chat-card',                 title: 'Chat / Glass card',             component: 'chat',      render: () => <UiChatCard />,                           specPath: 'specs/chat/course-chat.t27' },
+  { id: 'chat-send',                 title: 'Chat / Send disc',              component: 'chat',      render: () => <UiSendDisc />,                           specPath: 'specs/chat/course-chat.t27' },
+  { id: 'text-particle',             title: 'Text / Particle',               component: 'dust',      render: t => <UiTextParticle theme={t} />,              specPath: 'specs/t27f/ui_kit_catalog.t27', description: 'Wensity knobs → particlesGL; reduced-motion solid' },
+  { id: 'logo-loader',               title: 'Boot / Logo loader',            component: 'boot',      render: () => <UiLogoLoader />,                         specPath: 'scripts/boot-shell.ts', description: 'Minimal star-dust boot — petal only' },
 ]
 
 // ── Layout ─────────────────────────────────────────────────────
@@ -328,9 +543,15 @@ const COMPONENTS = [...new Set(STORIES.map(s => s.component))]
 
 type Tab = 'stories' | 'gallery' | 'netlist' | 'badge-vr'
 
+function storyIdFromHash(): string {
+  const p = new URLSearchParams(window.location.hash.split('?')[1] ?? '')
+  const id = p.get('story')
+  return STORIES.some(x => x.id === id) ? (id as string) : STORIES[0].id
+}
+
 export default function UIKit() {
   const [theme, setTheme] = useState<Theme>('t27')
-  const [activeId, setActiveId] = useState(STORIES[0].id)
+  const [activeId, setActiveId] = useState(storyIdFromHash)
   const [tab, setTab] = useState<Tab>('stories')
   const [openGroups, setOpenGroups] = useState<Set<string>>(new Set(COMPONENTS))
   const [stepResults, setStepResults] = useState<{ pass: boolean; msg: string }[]>([])
@@ -354,18 +575,15 @@ export default function UIKit() {
   // The story id lives in the hash query; read it on mount and again on every
   // hashchange so Back/Forward restore the matching story (issue #1866).
   // history.replaceState above does not fire hashchange, so this cannot loop.
-  const storyFromHash = () => {
-    const p = new URLSearchParams(window.location.hash.split('?')[1] ?? '')
-    return STORIES.find(x => x.id === p.get('story'))
-  }
   useEffect(() => {
-    const apply = () => { const s = storyFromHash(); if (s) setActiveId(s.id) }
-    apply()
+    const apply = () => setActiveId(storyIdFromHash())
     window.addEventListener('hashchange', apply)
     return () => window.removeEventListener('hashchange', apply)
   }, [])
   useEffect(() => {
-    history.replaceState(null, '', window.location.hash.split('?')[0] + '?story=' + activeId)
+    const base = window.location.hash.split('?')[0] || '#/uikit'
+    const next = base + '?story=' + activeId
+    if (window.location.hash !== next) history.replaceState(null, '', next)
   }, [activeId])
 
   const runSteps = async () => {
