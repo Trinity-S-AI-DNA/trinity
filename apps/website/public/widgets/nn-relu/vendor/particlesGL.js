@@ -1521,7 +1521,9 @@ const particlesGL = (function () {
       const inkCount = Math.floor(tempPositions.length / 3);
       const ambientN = Math.max(
         700,
-        Math.min(5600, Math.floor(inkCount * 1.2)),
+        // 0.6 (owner 2026-12-11 "particles a bit less"): 1.2 made haze ~34% of
+        // all particles and drowned the glyphs; 0.6 keeps depth, halves speckle.
+        Math.min(5600, Math.floor(inkCount * 0.6)),
       );
       const hazeN = Math.floor(ambientN * 0.62);
       const starN = ambientN - hazeN;

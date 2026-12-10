@@ -44390,7 +44390,9 @@ void main() {
         const inkCount = Math.floor(tempPositions.length / 3);
         const ambientN = Math.max(
           700,
-          Math.min(5600, Math.floor(inkCount * 1.2))
+          // 0.6 (owner 2026-12-11 "particles a bit less"): 1.2 made haze ~34% of
+          // all particles and drowned the glyphs; 0.6 keeps depth, halves speckle.
+          Math.min(5600, Math.floor(inkCount * 0.6))
         );
         const hazeN = Math.floor(ambientN * 0.62);
         const starN = ambientN - hazeN;
@@ -44851,8 +44853,8 @@ void main() {
     "K_CLOUD_HOLD_MS": 280,
     "K_GATHER_MS": 1200,
     "K_RETURN_SPEED_E2": 92,
-    "K_PARTICLE_SIZE_E4": 77,
-    "K_SAMPLING": 3,
+    "K_PARTICLE_SIZE_E4": 85,
+    "K_SAMPLING": 4,
     "K_VELOCITY_INFLUENCE_E2": 8,
     "K_CANVAS_LONG": 1920,
     "K_GLYPH_LBL_PX": 58,
