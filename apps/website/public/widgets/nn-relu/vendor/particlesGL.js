@@ -73,6 +73,7 @@ const particlesGL = (function () {
 
       const canvas = renderer.domElement;
       canvas.setAttribute("data-particles-target", instanceId);
+      canvas.__dustPoints = particleSystem;
 
       if (stacking.isFixedContext) {
         document.body.appendChild(canvas);
@@ -106,13 +107,36 @@ const particlesGL = (function () {
         videoContext: null,
         lastVideoUpdate: 0,
         videoUpdateInterval: options.videoUpdateRate || 100,
-        gatherUntil: Number(options.cloud) > 0
-          ? performance.now() + (Number(options.gatherMs) || 1700)
-          : 0,
+        // Starfield slice that keeps drifting after the drawing forms.
+        ambientStart:
+          (particleSystem.userData && particleSystem.userData.ambientStart) ||
+          0,
+        // Storyboard: START = cloud hold, FINALE = gather into diagram.
+        // gatherUntil covers hold + flight so the attractor stays frozen
+        // until grains finish assembling the triptych.
         cloudHoldUntil: Number(options.cloud) > 0
           ? performance.now() + (Number(options.cloudHold) || 0)
           : 0,
+        gatherUntil: Number(options.cloud) > 0
+          ? performance.now() +
+            (Number(options.cloudHold) || 0) +
+            (Number(options.gatherMs) || 1700)
+          : 0,
       });
+      if (typeof window !== "undefined") {
+        const sd = this.particleSystems.get(instanceId);
+        const startedAt = performance.now();
+        window.__dustStory = {
+          id: instanceId,
+          cloudHoldMs: Number(options.cloudHold) || 0,
+          gatherMs: Number(options.gatherMs) || 0,
+          cloudHoldUntil: sd && sd.cloudHoldUntil,
+          gatherUntil: sd && sd.gatherUntil,
+          startedAt,
+          phase: "cloud",
+        };
+        window.__dustPhaseLog = [{ t: startedAt, phase: "cloud" }];
+      }
 
       this.targetElements.set(instanceId, targetElement);
 
@@ -191,7 +215,14 @@ const particlesGL = (function () {
 
     onMouseMove(event) {
       for (const [instanceId, systemData] of this.particleSystems) {
-        const rect = systemData.element.getBoundingClientRect();
+        // Prefer the live WebGL canvas / shell — video may be opacity:0 but
+        // full-bleed; canvas tracks the dust the user actually sees.
+        const rendererData = this.renderers.get(instanceId);
+        const hitEl =
+          (rendererData && rendererData.renderer && rendererData.renderer.domElement) ||
+          (systemData.element && systemData.element.parentElement) ||
+          systemData.element;
+        const rect = hitEl.getBoundingClientRect();
         const isMouseOver =
           event.clientX >= rect.left &&
           event.clientX <= rect.right &&
@@ -401,41 +432,203 @@ const particlesGL = (function () {
       if (!posAttr || !originalPosAttr) return;
 
       const currentRadius = systemData.effectRadius;
-
-      if (currentRadius < 0.001) {
-        const positions = posAttr.array;
-        const originalPositions = originalPosAttr.array;
-        const held = systemData.cloudHoldUntil && performance.now() < systemData.cloudHoldUntil;
-        const lerpFactor = held ? 0 : options.returnSpeed;
-
-        for (let i = 0; i < positions.length; i += 3) {
-          positions[i] += (originalPositions[i] - positions[i]) * lerpFactor;
-          positions[i + 1] +=
-            (originalPositions[i + 1] - positions[i + 1]) * lerpFactor;
-        }
-
-        posAttr.needsUpdate = true;
-        return;
-      }
-
+      const now = performance.now();
+      const held =
+        systemData.cloudHoldUntil && now < systemData.cloudHoldUntil;
+      // During gather flight, still allow a soft poke — do not freeze fingers out.
+      const gathering =
+        systemData.gatherUntil && now < systemData.gatherUntil && !held;
       const positions = posAttr.array;
       const originalPositions = originalPosAttr.array;
+      const ambientStart =
+        (particleSystem.userData && particleSystem.userData.ambientStart) ||
+        systemData.ambientStart ||
+        positions.length;
+
+      if (currentRadius < 0.001) {
+        if (held) {
+          // Living nebula: gentle swirl + breath while the cloud holds.
+          driftCloudPositions(positions, options, now);
+          posAttr.needsUpdate = true;
+          if (typeof window !== "undefined" && window.__dustStory) {
+            if (window.__dustStory.phase !== "cloud") {
+              window.__dustStory.phase = "cloud";
+              (window.__dustPhaseLog || (window.__dustPhaseLog = [])).push({
+                t: now,
+                phase: "cloud",
+              });
+            }
+            window.__dustStory.now = now;
+          }
+          return;
+        }
+
+        // Organic morph: Lasseter slow-in/out (SIGGRAPH 87) — quintic
+        // smootherstep so peel and settle read as continuous motion.
+        const holdEnd = systemData.cloudHoldUntil || now;
+        const gatherEnd = systemData.gatherUntil || now;
+        const gatherSpan = Math.max(1, gatherEnd - holdEnd);
+        const gatherT = gathering
+          ? Math.min(1, Math.max(0, (now - holdEnd) / gatherSpan))
+          : 1;
+        // Perlin smootherstep 6t^5-15t^4+10t^3 (gentler than smoothstep^2).
+        const ease =
+          gatherT *
+          gatherT *
+          gatherT *
+          (gatherT * (gatherT * 6 - 15) + 10);
+        const baseReturn = Number(options.returnSpeed) || 0.08;
+        const lerpFactor = gathering
+          ? 0.01 + ease * (0.09 + baseReturn * 0.35)
+          : baseReturn;
+        // Mild Reynolds flock-centering weight (peaks mid-gather).
+        const cohW =
+          gathering && gatherT > 0.12 && gatherT < 0.88
+            ? 0.014 * (1 - Math.abs(gatherT - 0.5) * 2)
+            : 0;
+        for (let i = 0; i < ambientStart; i += 3) {
+          // Mild per-grain stagger so the figure blooms from the cloud.
+          const grain = (i * 0.00037) % 1;
+          const localT = gathering
+            ? Math.min(1, Math.max(0, (gatherT - grain * 0.22) / 0.78))
+            : 1;
+          const gEase =
+            localT *
+            localT *
+            localT *
+            (localT * (localT * 6 - 15) + 10);
+          const lf = gathering
+            ? 0.009 + gEase * (0.095 + baseReturn * 0.35)
+            : lerpFactor;
+          positions[i] += (originalPositions[i] - positions[i]) * lf;
+          positions[i + 1] +=
+            (originalPositions[i + 1] - positions[i + 1]) * lf;
+          positions[i + 2] +=
+            (originalPositions[i + 2] - positions[i + 2]) * lf;
+          // Reynolds 1987 cohesion: soft steer toward a few flockmates'
+          // current positions so the cloud gathers as a flock, not a snap.
+          if (cohW > 0) {
+            let cx = 0;
+            let cy = 0;
+            let n = 0;
+            const stride = 63;
+            for (let k = 1; k <= 3; k++) {
+              const j = (i + k * stride * 3) % ambientStart;
+              cx += positions[j];
+              cy += positions[j + 1];
+              n++;
+            }
+            if (n > 0) {
+              positions[i] += (cx / n - positions[i]) * cohW;
+              positions[i + 1] += (cy / n - positions[i + 1]) * cohW;
+            }
+          }
+        }
+        // Early gather: ink still breathes with the nebula (organic peel).
+        if (gathering && gatherT < 0.42) {
+          driftCloudPositions(
+            positions,
+            Object.assign({}, options, {
+              cloudDrift:
+                (Number(options.cloudDrift) || 0.00062) *
+                (0.55 * (1 - gatherT / 0.42)),
+            }),
+            now,
+            0,
+            ambientStart,
+          );
+        }
+        // Ambient haze: stays nebula longer while ink settles, then forever soft.
+        const ambHome = gathering
+          ? 0.012 + ease * 0.02
+          : 0.016;
+        for (let i = ambientStart; i < positions.length; i += 3) {
+          positions[i] += (originalPositions[i] - positions[i]) * ambHome;
+          positions[i + 1] +=
+            (originalPositions[i + 1] - positions[i + 1]) * ambHome;
+          positions[i + 2] +=
+            (originalPositions[i + 2] - positions[i + 2]) * ambHome;
+        }
+        const ambOpts = Object.assign({}, options, {
+          // During gather ambient keeps swirling; finale = light haze forever.
+          cloudDrift:
+            (Number(options.cloudDrift) || 0.00062) *
+            (gathering ? 0.95 : 1.42),
+          _hazeBreath: gathering ? 1.25 : 1.55,
+        });
+        driftCloudPositions(
+          positions,
+          ambOpts,
+          now,
+          ambientStart,
+          positions.length,
+        );
+
+        posAttr.needsUpdate = true;
+        if (typeof window !== "undefined" && window.__dustStory) {
+          const next = gathering ? "gather" : "finale";
+          if (window.__dustStory.phase !== next) {
+            window.__dustStory.phase = next;
+            (window.__dustPhaseLog || (window.__dustPhaseLog = [])).push({
+              t: now,
+              phase: next,
+            });
+          }
+          window.__dustStory.now = now;
+          // Probe: ambient slice keeps moving after gatherUntil (never-stop haze).
+          if (ambientStart < positions.length) {
+            window.__dustStory.ambientN =
+              (positions.length - ambientStart) / 3;
+            window.__dustStory.ambientSample = [
+              positions[ambientStart],
+              positions[ambientStart + 1],
+              positions[ambientStart + 2],
+            ];
+          }
+        }
+        return;
+      }
 
       const currentMouse = systemData.currentMouse;
       const mouseVelocity = currentMouse.clone().sub(systemData.lastMousePos);
       systemData.lastMousePos.copy(currentMouse);
 
       const velocityAngle = Math.atan2(mouseVelocity.y, mouseVelocity.x);
+      const pokeScale = held ? 0.65 : gathering ? 0.28 : 0.55;
+      // Soft gather under the finger — match organic ease, not a snap.
+      const holdEndM = systemData.cloudHoldUntil || now;
+      const gatherEndM = systemData.gatherUntil || now;
+      const gatherSpanM = Math.max(1, gatherEndM - holdEndM);
+      const gatherTM = gathering
+        ? Math.min(1, Math.max(0, (now - holdEndM) / gatherSpanM))
+        : 1;
+      // Same Lasseter quintic as the no-poke gather path.
+      const easeM =
+        gatherTM *
+        gatherTM *
+        gatherTM *
+        (gatherTM * (gatherTM * 6 - 15) + 10);
+      const baseReturnM = Number(options.returnSpeed) || 0.08;
+      const gatherLerp = gathering
+        ? 0.01 + easeM * (0.085 + baseReturnM * 0.3)
+        : baseReturnM;
+
+      if (held) {
+        driftCloudPositions(positions, options, now);
+      }
 
       for (let i = 0; i < positions.length; i += 3) {
+        const isAmbient = i >= ambientStart;
         const tempVec = new THREE.Vector2(positions[i], positions[i + 1]);
         const distanceToMouse = mouseWorld.distanceTo(tempVec);
+        const homeLerp = isAmbient ? 0.04 : gatherLerp;
 
         if (distanceToMouse > currentRadius * 2) {
-          const lerpFactor = options.returnSpeed;
-          positions[i] += (originalPositions[i] - positions[i]) * lerpFactor;
-          positions[i + 1] +=
-            (originalPositions[i + 1] - positions[i + 1]) * lerpFactor;
+          if (!held) {
+            positions[i] += (originalPositions[i] - positions[i]) * homeLerp;
+            positions[i + 1] +=
+              (originalPositions[i + 1] - positions[i + 1]) * homeLerp;
+          }
           continue;
         }
 
@@ -451,21 +644,41 @@ const particlesGL = (function () {
             baseAngle + velocityAngle * options.velocityInfluence;
           const randomAngle = (Math.random() - 0.5) * Math.PI * 0.5;
           const strength =
-            falloff * options.displaceStrength * (1 + Math.random() * 0.5);
+            falloff *
+            options.displaceStrength *
+            pokeScale *
+            (1 + Math.random() * 0.5);
 
           const displacement = new THREE.Vector2(
             Math.cos(finalAngle + randomAngle) * strength,
             Math.sin(finalAngle + randomAngle) * strength,
           );
 
-          positions[i] = originalPositions[i] + displacement.x;
-          positions[i + 1] = originalPositions[i + 1] + displacement.y;
-        } else {
-          positions[i] +=
-            (originalPositions[i] - positions[i]) * options.returnSpeed;
+          if (held || isAmbient) {
+            positions[i] += displacement.x;
+            positions[i + 1] += displacement.y;
+          } else {
+            positions[i] = originalPositions[i] + displacement.x;
+            positions[i + 1] = originalPositions[i + 1] + displacement.y;
+          }
+        } else if (!held) {
+          positions[i] += (originalPositions[i] - positions[i]) * homeLerp;
           positions[i + 1] +=
-            (originalPositions[i + 1] - positions[i + 1]) * options.returnSpeed;
+            (originalPositions[i + 1] - positions[i + 1]) * homeLerp;
         }
+      }
+
+      if (!held && ambientStart < positions.length) {
+        driftCloudPositions(
+          positions,
+          Object.assign({}, options, {
+            cloudDrift: (Number(options.cloudDrift) || 0.00062) * 1.28,
+            _hazeBreath: 1.35,
+          }),
+          now,
+          ambientStart,
+          positions.length,
+        );
       }
 
       posAttr.needsUpdate = true;
@@ -474,8 +687,15 @@ const particlesGL = (function () {
     updateVideoParticles(instanceId, systemData) {
       const currentTime = performance.now();
 
-      // Hold the attractor still while grains fly in from the cloud.
+      // Hold attractor still through cloud + gather — never reshape mid-morph.
       if (systemData.gatherUntil && currentTime < systemData.gatherUntil) {
+        return;
+      }
+      // Let the organic settle breathe before the first video refresh.
+      if (
+        systemData.gatherUntil &&
+        currentTime < systemData.gatherUntil + 900
+      ) {
         return;
       }
 
@@ -523,7 +743,8 @@ const particlesGL = (function () {
 
         const newPositions = [];
         const newColors = [];
-        const brightnessThreshold = 80;
+        // Lower threshold so glyph descenders (anti-aliased bottoms) still sample.
+        const brightnessThreshold = 48;
         const useColorSampling = systemData.options.particleColor === "sample";
 
         for (let y = 0; y < vch; y += systemData.options.sampling) {
@@ -536,12 +757,17 @@ const particlesGL = (function () {
             const brightness = r * 0.299 + g * 0.587 + b * 0.114;
 
             const maxColorComponent = Math.max(r, g, b);
-            const hasSignificantColor = maxColorComponent > 50;
+            const hasSignificantColor = maxColorComponent > 36;
 
             if (brightness > brightnessThreshold && hasSignificantColor) {
-              const xPos = (x - vcw / 2) * systemData.options.particleSpacing;
-              const yPos = (vch / 2 - y) * systemData.options.particleSpacing;
-              newPositions.push(xPos, yPos, 0);
+              const mapped = pixelToFrustum(
+                x,
+                y,
+                vcw,
+                vch,
+                systemData.options,
+              );
+              newPositions.push(mapped.x, mapped.y, 0);
 
               if (useColorSampling) {
                 const colorR = r / 255;
@@ -558,23 +784,109 @@ const particlesGL = (function () {
         const originalPositionAttr = geometry.attributes.originalPosition;
 
         if (newPositions.length > 0) {
+          // Keep residual haze: carry ambient slice across video ink refresh.
+          const oldPos = positionAttr && positionAttr.array;
+          const oldOrig =
+            originalPositionAttr && originalPositionAttr.array;
+          const oldColors =
+            geometry.attributes.color && geometry.attributes.color.array;
+          const oldOrigColors =
+            geometry.attributes.originalColor &&
+            geometry.attributes.originalColor.array;
+          const prevAmb =
+            (systemData.system.userData &&
+              systemData.system.userData.ambientStart) ||
+            systemData.ambientStart ||
+            (oldPos ? oldPos.length : 0);
+          // I13 OT_PAIR (Cuturi-0 / McCann): reorder new ink to previous homes
+          // so slide->slide is displacement interpolation, not a raster reshuffle.
+          const paired = pairInkHomes(
+            oldOrig,
+            prevAmb,
+            newPositions,
+            newColors,
+            useColorSampling,
+          );
+          const inkFloats = paired.positions.length;
+          const originalMerged = paired.positions.slice();
+          if (useColorSampling && paired.colors.length) {
+            newColors.length = 0;
+            for (let ci = 0; ci < paired.colors.length; ci++) {
+              newColors.push(paired.colors[ci]);
+            }
+          }
+          // Replace newPositions contents with paired order for live buffer seed.
+          newPositions.length = 0;
+          for (let pi = 0; pi < paired.positions.length; pi++) {
+            newPositions.push(paired.positions[pi]);
+          }
+          // Home snap from dust_ui_kit.t27 (MORPH_HOME_SNAP_CENTI via options).
+          // Host must not invent this number — edit the .t27 and re-emit.
+          if (
+            oldPos &&
+            prevAmb > 0 &&
+            newPositions.length === prevAmb &&
+            originalMerged.length >= prevAmb
+          ) {
+            const snap = Math.max(
+              0,
+              Math.min(
+                1,
+                Number(options.morphHomeSnap) >= 0
+                  ? Number(options.morphHomeSnap)
+                  : 1,
+              ),
+            );
+            const keep = 1 - snap;
+            for (let i = 0; i < prevAmb; i++) {
+              newPositions[i] =
+                snap >= 1
+                  ? originalMerged[i]
+                  : oldPos[i] * keep + originalMerged[i] * snap;
+            }
+          }
+          if (oldPos && prevAmb < oldPos.length) {
+            // Live ambient positions (keep drifting haze).
+            for (let i = prevAmb; i < oldPos.length; i++) {
+              newPositions.push(oldPos[i]);
+            }
+            // Ambient sky homes (not the drifted live pos).
+            if (oldOrig && prevAmb < oldOrig.length) {
+              for (let i = prevAmb; i < oldOrig.length; i++) {
+                originalMerged.push(oldOrig[i]);
+              }
+            } else {
+              for (let i = prevAmb; i < oldPos.length; i++) {
+                originalMerged.push(oldPos[i]);
+              }
+            }
+            if (useColorSampling && oldColors && oldColors.length > prevAmb) {
+              for (let i = prevAmb; i < oldColors.length; i++) {
+                newColors.push(oldColors[i]);
+              }
+            }
+          }
+
           geometry.setAttribute(
             "position",
             new THREE.Float32BufferAttribute(newPositions, 3),
           );
           geometry.setAttribute(
             "originalPosition",
-            new THREE.Float32BufferAttribute(newPositions, 3),
+            new THREE.Float32BufferAttribute(originalMerged, 3),
           );
+
+          const ambientStart = inkFloats;
+          systemData.ambientStart = ambientStart;
+          if (systemData.system.userData) {
+            systemData.system.userData.ambientStart = ambientStart;
+          }
 
           if (useColorSampling && newColors.length > 0) {
             const colorAttr = geometry.attributes.color;
             const originalColorAttr = geometry.attributes.originalColor;
 
             if (colorAttr) {
-              colorAttr.array = new Float32Array(newColors);
-              originalColorAttr.array = new Float32Array(newColors);
-
               geometry.setAttribute(
                 "color",
                 new THREE.Float32BufferAttribute(newColors, 3),
@@ -585,7 +897,7 @@ const particlesGL = (function () {
               );
 
               colorAttr.needsUpdate = true;
-              originalColorAttr.needsUpdate = true;
+              if (originalColorAttr) originalColorAttr.needsUpdate = true;
             }
           }
 
@@ -850,6 +1162,274 @@ const particlesGL = (function () {
   /* --------------------------------------------------
    *  Particle System Creation
    * ------------------------------------------------*/
+  // Map unit polar dust into the live camera frustum so the cloud fills the board.
+  function frustumScale(options) {
+    const fov = (75 * Math.PI) / 180;
+    const cameraZ = 1.15;
+    const visH = 2 * Math.tan(fov / 2) * cameraZ;
+    const fillAspect = Number(options.cloudFillAspect);
+    const aspect =
+      Number.isFinite(fillAspect) && fillAspect > 0.25
+        ? fillAspect
+        : 1 / Math.max(0.35, Number(options.cloudAspect) || 0.56);
+    const visW = visH * aspect;
+    const fill = Number(options.cloudFill);
+    const f = Number.isFinite(fill) && fill > 0 ? fill : 1.14;
+    return { sx: (visW / 2) * f, sy: (visH / 2) * f, visW, visH, aspect };
+  }
+
+  /**
+   * OT sort-pair (Cuturi-0 approx / McCann coupling).
+   * Reorder new ink samples to previous ink home order by sorting both on (y,x).
+   * Equal-cardinality displacement interpolation → continuous slide morph.
+   * Law: specs/theme/dust_scene_transition.t27 I13.
+   */
+  function pairInkHomes(oldOrig, prevAmb, newPos, newCol, useColor) {
+    const nNew = Math.floor(newPos.length / 3);
+    const nOld = Math.max(0, Math.floor((prevAmb || 0) / 3));
+    if (nNew === 0) {
+      return { positions: [], colors: [] };
+    }
+    const fresh = [];
+    for (let i = 0; i < nNew; i++) {
+      fresh.push({
+        x: newPos[i * 3],
+        y: newPos[i * 3 + 1],
+        z: newPos[i * 3 + 2],
+        r: useColor ? newCol[i * 3] : 0,
+        g: useColor ? newCol[i * 3 + 1] : 0,
+        b: useColor ? newCol[i * 3 + 2] : 0,
+        k: newPos[i * 3 + 1] * 1000 + newPos[i * 3],
+      });
+    }
+    fresh.sort((a, b) => a.k - b.k);
+    if (!oldOrig || nOld === 0) {
+      const positions = [];
+      const colors = [];
+      for (let i = 0; i < fresh.length; i++) {
+        positions.push(fresh[i].x, fresh[i].y, fresh[i].z);
+        if (useColor) colors.push(fresh[i].r, fresh[i].g, fresh[i].b);
+      }
+      return { positions, colors };
+    }
+    const prev = [];
+    for (let i = 0; i < nOld; i++) {
+      prev.push({
+        i,
+        x: oldOrig[i * 3],
+        y: oldOrig[i * 3 + 1],
+        k: oldOrig[i * 3 + 1] * 1000 + oldOrig[i * 3],
+      });
+    }
+    prev.sort((a, b) => a.k - b.k);
+    // I2: scrub dual-plate can spike nNew — hold nOld so count does not jump up.
+    // Hard scene change (cloud→shelf, beat→beat) may shrink — follow nNew so we
+    // do not pad-duplicate glyphs (ghost second title layer).
+    const outCount = nNew > nOld ? nOld : nNew;
+    const assigned = new Array(outCount);
+    const nPair = Math.min(prev.length, fresh.length, outCount);
+    for (let i = 0; i < nPair; i++) {
+      assigned[i] = fresh[i];
+    }
+    for (let i = nPair; i < outCount; i++) {
+      // Pad with evenly spaced fresh samples (or last) — same pool, new homes.
+      const src = fresh.length
+        ? fresh[Math.min(fresh.length - 1, Math.floor((i * fresh.length) / outCount))]
+        : null;
+      assigned[i] = src || {
+        x: prev[i % prev.length].x,
+        y: prev[i % prev.length].y,
+        z: 0,
+        r: 0,
+        g: 0,
+        b: 0,
+      };
+    }
+    // Emit in previous particle order — spring path stays short (McCann coupling).
+    const byOldOrder = new Array(nOld);
+    for (let i = 0; i < nPair; i++) {
+      byOldOrder[prev[i].i] = assigned[i];
+    }
+    const positions = [];
+    const colors = [];
+    for (let i = 0; i < nOld; i++) {
+      const p =
+        byOldOrder[i] ||
+        assigned[i] ||
+        (fresh.length ? fresh[i % fresh.length] : null);
+      if (!p) continue;
+      positions.push(p.x, p.y, p.z);
+      if (useColor) colors.push(p.r, p.g, p.b);
+    }
+    return { positions, colors };
+  }
+
+  // Map a bake pixel into the SAME frustum the cloud fills — no tiny cropped strip.
+  function pixelToFrustum(x, y, width, height, options) {
+    const { visW, visH } = frustumScale(options);
+    return {
+      x: ((x - width / 2) / width) * visW,
+      y: ((height / 2 - y) / height) * visH,
+    };
+  }
+
+  // Cloud spawn: default disk, or galactic smoke (spiral arms + rings + clusters)
+  // scaled to fill the current display frustum (living screen).
+  // Spiral mass uses an exponential-disk radial PDF (galaxy RT models:
+  // Bianchi 2003; Xilouris-style Sigma ~ e^{-r/rd}) — not a flat starfield.
+  function scatterCloudPositions(positions, cloud, options) {
+    const shape = String(options.cloudShape || "disk");
+    const { sx, sy } = frustumScale(options);
+    const depth = Math.max(sx, sy);
+    if (shape !== "galaxy" && shape !== "nebula") {
+      for (let i = 0; i < positions.length; i += 3) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = Math.sqrt(Math.random());
+        positions[i] = Math.cos(ang) * rad * sx;
+        positions[i + 1] = Math.sin(ang) * rad * sy;
+        positions[i + 2] = (Math.random() - 0.5) * depth * 0.06;
+      }
+      return;
+    }
+
+    const arms = Math.max(2, Math.min(7, Number(options.cloudArms) || 3));
+    const twist = Number.isFinite(Number(options.cloudTwist))
+      ? Number(options.cloudTwist)
+      : 2.7;
+    // Disk scale length in unit space (mass piles toward the core).
+    const rd = 0.34;
+    const expRad = () => {
+      let r;
+      do {
+        r = -rd * Math.log(1 - Math.random());
+      } while (r > 1.12);
+      return r;
+    };
+    // Unit-space galaxy + full-frustum field dust (reaches under glass tabs).
+    for (let i = 0; i < positions.length; i += 3) {
+      const pick = Math.random();
+      let ux;
+      let uy;
+      let uz;
+      if (pick < 0.24) {
+        // Ambient starfield: fill the live rectangle, including under glass tabs.
+        if (Math.random() < 0.38) {
+          // Bias into the top / bottom chrome bands so tabs sit on dust.
+          ux = (Math.random() * 2 - 1) * 1.1;
+          uy = (Math.random() < 0.55 ? 1 : -1) * (0.72 + Math.random() * 0.38);
+        } else {
+          ux = (Math.random() * 2 - 1) * 1.1;
+          uy = (Math.random() * 2 - 1) * 1.1;
+        }
+        uz = (Math.random() - 0.5) * 0.34;
+      } else if (pick < 0.31) {
+        // Bulge / nuclear dust — compact exponential core.
+        const rad = 0.14 * Math.pow(Math.random(), 0.55);
+        const ang = Math.random() * Math.PI * 2;
+        ux = Math.cos(ang) * rad;
+        uy = Math.sin(ang) * rad;
+        uz = (Math.random() - 0.5) * 0.28;
+      } else if (pick < 0.62) {
+        // Spiral arms: log pitch + exponential radial mass + clumpy cores
+        // (visual echo of clumpy ISM dust, not a physics claim).
+        const arm = Math.floor(Math.random() * arms);
+        const armBase = (arm / arms) * Math.PI * 2;
+        const rad = Math.max(0.12, Math.min(1.05, expRad()));
+        const t = Math.min(1, rad);
+        const clump =
+          Math.random() < 0.38 ? 0.018 * Math.sqrt(Math.random()) : 0;
+        const ang =
+          armBase +
+          rad * twist +
+          (Math.random() - 0.5) * (0.045 + 0.03 * t) +
+          clump;
+        const wobble =
+          (Math.random() - 0.5) * (0.018 + (1 - t) * 0.012);
+        ux = Math.cos(ang) * rad + Math.cos(ang + Math.PI / 2) * wobble;
+        uy = Math.sin(ang) * rad + Math.sin(ang + Math.PI / 2) * wobble;
+        uz = (Math.random() - 0.5) * (0.04 + t * 0.12);
+      } else if (pick < 0.84) {
+        // Disk rings with exponential weight toward inner rings.
+        const ringIdx = Math.floor(Math.random() * Math.random() * 4);
+        const ring = 0.26 + ringIdx * 0.2;
+        const rad = ring + (Math.random() - 0.5) * 0.035;
+        const ang = Math.random() * Math.PI * 2;
+        if (Math.random() * Math.random() < 0.18) {
+          const skip = 0.05 + Math.random() * 0.16;
+          ux = Math.cos(ang) * Math.min(1.15, rad + skip);
+          uy = Math.sin(ang) * Math.min(1.15, rad + skip);
+        } else {
+          ux = Math.cos(ang) * rad;
+          uy = Math.sin(ang) * rad;
+        }
+        uz = (Math.random() - 0.5) * 0.09;
+      } else if (pick < 0.93) {
+        const rad = 0.88 + 0.55 * Math.pow(Math.random(), 0.45);
+        const ang = Math.random() * Math.PI * 2;
+        const ragged = 1 + (Math.random() - 0.5) * 0.3;
+        ux = Math.cos(ang) * rad * ragged;
+        uy = Math.sin(ang) * rad * ragged;
+        uz = (Math.random() - 0.5) * 0.18;
+      } else {
+        // Turbulent dust clumps (Hopkins & Lee 2016 clustering feel).
+        const cx = (Math.random() - 0.5) * 1.85;
+        const cy = (Math.random() - 0.5) * 1.45;
+        const cr = 0.02 + 0.1 * Math.sqrt(Math.random());
+        const ca = Math.random() * Math.PI * 2;
+        ux = cx + Math.cos(ca) * cr;
+        uy = cy + Math.sin(ca) * cr;
+        uz = (Math.random() - 0.5) * 0.22;
+      }
+      positions[i] = ux * sx;
+      positions[i + 1] = uy * sy;
+      positions[i + 2] = uz * depth;
+    }
+  }
+
+  function driftCloudPositions(positions, options, nowMs, from = 0, to = -1) {
+    let speed = Number.isFinite(Number(options.cloudDrift))
+      ? Number(options.cloudDrift)
+      : 0.00042;
+    if (options._cloudPulseUntil && nowMs < options._cloudPulseUntil) {
+      speed *= 2.4;
+    }
+    if (options._ambientDriftScale) speed *= options._ambientDriftScale;
+    if (!(speed > 0)) return;
+    const t = nowMs * 0.001;
+    const hazeBreath = Number(options._hazeBreath) > 0 ? Number(options._hazeBreath) : 1;
+    // Mild Brownian residual (small-grain thermal motion feel; Hirashita &
+    // Yan / ISM dust dynamics) — keeps residual haze alive forever.
+    const brown = 0.00016 * hazeBreath;
+    const end = to < 0 ? positions.length : Math.min(to, positions.length);
+    for (let i = from; i < end; i += 3) {
+      const x = positions[i];
+      const y = positions[i + 1];
+      const r = Math.hypot(x, y) || 1e-6;
+      const ang = Math.atan2(y, x) + speed * (0.55 + Math.min(r, 2) * 0.35);
+      const breath =
+        1 +
+        Math.sin(t * 0.55 + r * 2.2 + i * 0.0007) * (0.012 * hazeBreath);
+      const shear =
+        Math.sin(t * 0.32 + ang * 2) * (0.0028 * hazeBreath) * Math.min(r, 2);
+      // Soft lateral smoke wander — keeps haze alive without yanking ink.
+      const smoke =
+        Math.sin(t * 0.22 + i * 0.0011) * 0.0011 * hazeBreath;
+      positions[i] =
+        Math.cos(ang) * r * breath +
+        Math.cos(ang) * shear +
+        smoke +
+        (Math.random() - 0.5) * brown;
+      positions[i + 1] =
+        Math.sin(ang) * r * breath +
+        Math.sin(ang) * shear +
+        smoke * 0.65 +
+        (Math.random() - 0.5) * brown;
+      positions[i + 2] +=
+        Math.sin(t * 0.7 + r * 3 + i * 0.001) * (0.00035 * hazeBreath) +
+        (Math.random() - 0.5) * brown * 0.4;
+    }
+  }
+
   async function createParticleSystem(element, options) {
     let particleData;
     const modelSrc = element.dataset.modelSrc;
@@ -910,21 +1490,17 @@ const particlesGL = (function () {
               element.tagName.toLowerCase(),
             );
 
-            if (isTextCanvas) {
-              const fov = 75 * (Math.PI / 180);
-              const cameraZ = 1.15;
-              const visibleHeight = 2 * Math.tan(fov / 2) * cameraZ;
-
-              const rect = element.getBoundingClientRect();
-              const elementAspect = rect.width / rect.height;
-              const visibleWidth = visibleHeight * elementAspect;
-
-              xPos = ((x - canvas.width / 2) / canvas.width) * visibleWidth;
-              yPos = ((canvas.height / 2 - y) / canvas.height) * visibleHeight;
-            } else {
-              xPos = (x - canvas.width / 2) * options.particleSpacing;
-              yPos = (canvas.height / 2 - y) * options.particleSpacing;
-            }
+            // Always map into the living frustum so ANY drawing fills the display
+            // the same way the stardust cloud does (factory morph, no crop strip).
+            const mapped = pixelToFrustum(
+              x,
+              y,
+              canvas.width,
+              canvas.height,
+              options,
+            );
+            xPos = mapped.x;
+            yPos = mapped.y;
 
             tempPositions.push(xPos, yPos, 0);
 
@@ -937,21 +1513,90 @@ const particlesGL = (function () {
           }
         }
       }
-      particleData = { positions: tempPositions, colors: tempColors };
+      // Living haze + stars: soft optical-depth smoke behind the ink, plus
+      // sparse star grains. Never fully clears after the drawing forms.
+      // Wavelength mix echoes dust scattering (Witt & Gordon / Bianchi):
+      // cool short-lambda haze deeper, warmer residual closer — feel only.
+      const { sx, sy } = frustumScale(options);
+      const inkCount = Math.floor(tempPositions.length / 3);
+      const ambientN = Math.max(
+        700,
+        Math.min(5600, Math.floor(inkCount * 1.2)),
+      );
+      const hazeN = Math.floor(ambientN * 0.62);
+      const starN = ambientN - hazeN;
+      // Soft filamentary smoke clumps (mid-field, optical-depth layers).
+      for (let a = 0; a < hazeN; a++) {
+        const clump = Math.floor(Math.random() * 9);
+        const cx = ((clump % 3) - 1) * 0.52 + (Math.random() - 0.5) * 0.32;
+        const cy =
+          (Math.floor(clump / 3) - 1) * 0.38 + (Math.random() - 0.5) * 0.36;
+        // Filament stretch — thin lanes, not round blobs.
+        const stretch = 0.55 + Math.random() * 0.9;
+        const spread = 0.06 + Math.random() * 0.22;
+        const ang = Math.random() * Math.PI * 2;
+        const rr = Math.pow(Math.random(), 0.7) * spread;
+        const ux = Math.max(
+          -1.12,
+          Math.min(1.12, cx + Math.cos(ang) * rr * stretch),
+        );
+        const uy = Math.max(
+          -1.05,
+          Math.min(1.05, cy + Math.sin(ang) * rr * 0.72),
+        );
+        // Depth = optical-depth proxy: farther = thinner / cooler.
+        const tau = Math.random();
+        const z = -0.04 - tau * 0.16;
+        tempPositions.push(ux * sx, uy * sy, z);
+        if (useColorSampling) {
+          const dim = 0.1 + (1 - tau) * 0.14 + Math.random() * 0.06;
+          if (tau > 0.62) {
+            // Deep cool silver-blue (short-lambda scatter feel).
+            tempColors.push(dim * 0.74, dim * 0.86, dim * 1.1);
+          } else if (tau > 0.28) {
+            // Mid lunar silver.
+            tempColors.push(dim * 0.88, dim * 0.93, dim * 1.02);
+          } else {
+            // Near warm residual (longer lambda less extinguished).
+            tempColors.push(dim * 1.06, dim * 0.9, dim * 0.72);
+          }
+        }
+      }
+      // Distant star grains around / through the haze.
+      for (let a = 0; a < starN; a++) {
+        const edge = Math.random() < 0.42;
+        const ux = (Math.random() * 2 - 1) * (edge ? 1.18 : 1.02);
+        const uy = edge
+          ? (Math.random() < 0.5 ? 1 : -1) * (0.48 + Math.random() * 0.62)
+          : (Math.random() * 2 - 1) * 1.02;
+        tempPositions.push(ux * sx, uy * sy, (Math.random() - 0.5) * 0.14);
+        if (useColorSampling) {
+          const dim = 0.28 + Math.random() * 0.24;
+          // Sparse warm flecks among cool stars (wavelength mix).
+          if (Math.random() < 0.18) {
+            tempColors.push(dim * 1.08, dim * 0.94, dim * 0.78);
+          } else {
+            tempColors.push(dim * 0.88, dim * 0.94, dim * 1.05);
+          }
+        }
+      }
+      particleData = {
+        positions: tempPositions,
+        colors: tempColors,
+        ambientStart: inkCount * 3,
+      };
     }
 
     const { positions, colors } = particleData;
+    const ambientStart =
+      particleData.ambientStart != null
+        ? particleData.ambientStart
+        : positions.length;
     const originalPositions = positions.slice();
     const originalColors = [...colors];
     const cloud = options.cloud == null ? 1.05 : options.cloud;
     if (cloud > 0) {
-      for (let i = 0; i < positions.length; i += 3) {
-        const ang = Math.random() * Math.PI * 2;
-        const rad = cloud * Math.sqrt(Math.random());
-        positions[i] = Math.cos(ang) * rad;
-        positions[i + 1] = Math.sin(ang) * rad * 0.62;
-        positions[i + 2] = (Math.random() - 0.5) * cloud * 0.06;
-      }
+      scatterCloudPositions(positions, cloud, options);
     }
 
     const useColorSampling =
@@ -982,13 +1627,19 @@ const particlesGL = (function () {
       size: options.particleSize,
       map: createCharacterSprite(options.character, options, useColorSampling),
       transparent: true,
-      alphaTest: 0.5,
+      // Soft stars must survive; 0.5 alphaTest erased the ambient field.
+      alphaTest: 0.12,
       sizeAttenuation: true,
       vertexColors: useColorSampling,
+      depthWrite: false,
     });
 
     const particleSystem = new THREE.Points(geometry, material);
-    particleSystem.userData = { options, useColorSampling };
+    particleSystem.userData = {
+      options,
+      useColorSampling,
+      ambientStart,
+    };
 
     return particleSystem;
   }
@@ -1154,6 +1805,38 @@ const particlesGL = (function () {
       }
     }
 
+    // Living screen: reshape the cloud to a new board aspect without tearing WebGL down.
+    reflowCloud(opts = {}) {
+      if (!this.initialized || !globalRenderer) return;
+      this.options = { ...this.options, ...opts };
+      const now = performance.now();
+      for (let i = 0; i < this.elements.length; i++) {
+        const element = this.elements[i];
+        const elementId = element.id || `element-${i}`;
+        const instanceId = this.id + "-" + elementId;
+        const systemData = globalRenderer.particleSystems.get(instanceId);
+        if (!systemData || !systemData.system || !systemData.system.geometry) {
+          continue;
+        }
+        systemData.options = { ...systemData.options, ...opts };
+        const held =
+          systemData.cloudHoldUntil && now < systemData.cloudHoldUntil;
+        const posAttr = systemData.system.geometry.attributes.position;
+        if (!posAttr) continue;
+        // Only reshape spawn while still in the opening cloud — never delay
+        // the morph finale by extending cloudHold on every resize tick.
+        if (held || opts.force) {
+          const cloud =
+            systemData.options.cloud == null ? 1.05 : systemData.options.cloud;
+          scatterCloudPositions(posAttr.array, cloud, systemData.options);
+          posAttr.needsUpdate = true;
+          if (opts.pulse) {
+            systemData.options._cloudPulseUntil = now + 480;
+          }
+        }
+      }
+    }
+
     updateLiveProperties(newOptions, oldOptions) {
       if (!globalRenderer) return;
 
@@ -1264,21 +1947,24 @@ const particlesGL = (function () {
         const currentWidth = window.innerWidth;
         const currentHeight = window.innerHeight;
         const currentDevicePixelRatio = window.devicePixelRatio;
+        const vv = window.visualViewport;
+        const vvW = vv ? vv.width : currentWidth;
+        const vvH = vv ? vv.height : currentHeight;
 
-        const widthChanged = Math.abs(currentWidth - lastWidth) > 10;
-        const heightChanged = isMobile
-          ? false
-          : Math.abs(currentHeight - lastHeight) > 100;
+        const widthChanged = Math.abs(currentWidth - lastWidth) > 8;
+        const heightChanged = Math.abs(currentHeight - lastHeight) > 8;
         const pixelRatioChanged =
           currentDevicePixelRatio !== lastDevicePixelRatio;
 
         if (widthChanged || heightChanged || pixelRatioChanged) {
+          const aspect = Math.max(0.35, vvW / Math.max(vvH, 1));
           for (const [, instance] of activeInstances) {
-            if (instance && instance.initialized) {
-              instance.cleanup(true);
-              setTimeout(() => {
-                instance.init();
-              }, 50);
+            if (instance && instance.initialized && instance.reflowCloud) {
+              // Prefer soft reflow (living screen) over full WebGL teardown.
+              instance.reflowCloud({
+                cloudFillAspect: aspect,
+                pulse: true,
+              });
             }
           }
 
@@ -1286,34 +1972,45 @@ const particlesGL = (function () {
           lastHeight = currentHeight;
           lastDevicePixelRatio = currentDevicePixelRatio;
         }
-      }, 250);
+      }, 120);
     };
 
     const handleOrientationChange = () => {
-      if (isMobile) {
-        setTimeout(() => {
-          handleResize();
-        }, 500);
-      }
+      setTimeout(() => {
+        handleResize();
+      }, isMobile ? 400 : 120);
     };
 
     window.addEventListener("resize", handleResize);
-
-    if (isMobile) {
-      window.addEventListener("orientationchange", handleOrientationChange);
+    window.addEventListener("orientationchange", handleOrientationChange);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", handleResize);
+      window.visualViewport.addEventListener("scroll", handleResize);
     }
 
-    resizeObserver = { handleResize, handleOrientationChange, isMobile };
+    resizeObserver = {
+      handleResize,
+      handleOrientationChange,
+      isMobile,
+      visualViewport: !!window.visualViewport,
+    };
   }
 
   function cleanupGlobalResizeObserver() {
     if (resizeObserver) {
       window.removeEventListener("resize", resizeObserver.handleResize);
-
-      if (resizeObserver.isMobile) {
-        window.removeEventListener(
-          "orientationchange",
-          resizeObserver.handleOrientationChange,
+      window.removeEventListener(
+        "orientationchange",
+        resizeObserver.handleOrientationChange,
+      );
+      if (resizeObserver.visualViewport && window.visualViewport) {
+        window.visualViewport.removeEventListener(
+          "resize",
+          resizeObserver.handleResize,
+        );
+        window.visualViewport.removeEventListener(
+          "scroll",
+          resizeObserver.handleResize,
         );
       }
 
@@ -1345,6 +2042,13 @@ const particlesGL = (function () {
       velocityInfluence: 0.3,
       returnSpeed: 0.05,
       cloud: 1.05,
+      cloudShape: "disk",
+      cloudArms: 3,
+      cloudTwist: 2.55,
+      cloudAspect: 0.56,
+      cloudFill: 1.14,
+      cloudFillAspect: 16 / 9,
+      cloudDrift: 0.00042,
       fontSize: 48,
       fontFamily: "monospace",
       videoUpdateRate: 100,
@@ -1371,6 +2075,7 @@ const particlesGL = (function () {
       init: () => instance.init(),
       cleanup: () => instance.cleanup(),
       updateOptions: (newOptions) => instance.updateOptions(newOptions),
+      reflowCloud: (opts) => instance.reflowCloud(opts),
       options: instance.options,
     };
   };

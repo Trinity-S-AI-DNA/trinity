@@ -127,8 +127,40 @@ function payloadFrom(ctx: LiveCtx, ckey: string | undefined, extra: Record<strin
   }
 }
 
-async function call(ctx: LiveCtx, ckey: string | undefined, extra: Record<string, unknown>): Promise<Reply> {
+function tieAbort(ctl: AbortController, outer?: AbortSignal) {
+  if (!outer) return
+  if (outer.aborted) ctl.abort()
+  else outer.addEventListener('abort', () => ctl.abort(), { once: true })
+}
+
+// call() already aborts at CHAT_TIMEOUT_MS. This bound still resolves if that
+// abort never settles the body read, so the send lock cannot stay taken.
+function boundReply(p: Promise<Reply>, ms: number, onLate: () => void): Promise<Reply> {
+  return new Promise((resolve) => {
+    let done = false
+    const timer = setTimeout(() => {
+      if (done) return
+      done = true
+      onLate()
+      resolve({ reached: true, timedOut: true, status: 0, answer: '' })
+    }, ms)
+    p.then((r) => {
+      if (done) return
+      done = true
+      clearTimeout(timer)
+      resolve(r)
+    }, () => {
+      if (done) return
+      done = true
+      clearTimeout(timer)
+      resolve({ reached: false, timedOut: false, status: 0, answer: '' })
+    })
+  })
+}
+
+async function call(ctx: LiveCtx, ckey: string | undefined, extra: Record<string, unknown>, outer?: AbortSignal): Promise<Reply> {
   const ctl = new AbortController()
+  tieAbort(ctl, outer)
   let timedOut = false
   const timer = setTimeout(() => { timedOut = true; ctl.abort() }, G.CHAT_TIMEOUT_MS)
   try {
@@ -149,8 +181,9 @@ async function call(ctx: LiveCtx, ckey: string | undefined, extra: Record<string
 }
 
 // Message calls stream NDJSON: {"delta":"tok"}\n lines then {"ok":true}\n or {"ok":false,...}\n
-async function callStream(ctx: LiveCtx, ckey: string | undefined, extra: Record<string, unknown>, onDelta: (token: string) => void): Promise<Reply> {
+async function callStream(ctx: LiveCtx, ckey: string | undefined, extra: Record<string, unknown>, onDelta: (token: string) => void, outer?: AbortSignal): Promise<Reply> {
   const ctl = new AbortController()
+  tieAbort(ctl, outer)
   let timedOut = false
   const timer = setTimeout(() => { timedOut = true; ctl.abort() }, G.CHAT_TIMEOUT_MS)
   try {
@@ -275,7 +308,6 @@ export default function CourseChat(p: Props) {
     try { return localStorage.getItem('course-chat-open') === '1' } catch { return false }
   })
   const [text, setText] = useState('')
-  const [busy, setBusy] = useState(false)
   const [lines, setLines] = useState<Line[]>([])
   const [up, setUp] = useState(false)
   const [why, setWhy] = useState(-1)
@@ -283,6 +315,9 @@ export default function CourseChat(p: Props) {
   const [sent, setSent] = useState(0)
   const [streamingText, setStreamingText] = useState<string | null>(null)
   const flight = useRef(false)
+  const queue = useRef<string[]>([])
+  const sentRef = useRef(0)
+  const upRef = useRef(false)
   const box = useRef<HTMLTextAreaElement | null>(null)
   const initCourse = courses.includes(p.course) ? p.course : courses[0]
   const [liveCourse, setLiveCourse] = useState(initCourse)
@@ -422,7 +457,7 @@ export default function CourseChat(p: Props) {
     const run = async () => {
       const reason = probeReason(await call(liveRef.current, p.ckey, { probe: true }))
       if (dead) return
-      if (reason === G.REASON_NONE) { setWhy(G.REASON_NONE); setUp(true); return }
+      if (reason === G.REASON_NONE) { setWhy(G.REASON_NONE); upRef.current = true; setUp(true); return }
       setWhy(reason)
       timer = setTimeout(run, G.CHAT_PROBE_RETRY_MS)
     }
@@ -443,39 +478,79 @@ export default function CourseChat(p: Props) {
     setOpen(false)
   }
   const capped = turnReason(sent) !== G.REASON_NONE
-  const send = async () => {
-    const message = text.trim()
-    const act = sendPlan(message.length, up, flight.current, sent)
-    if (act === G.ACT_IGNORE) return
-    setText('')
-    setLines((l) => [...l, { who: 'you', text: message }])
-    if (act === G.ACT_WAIT) { setLines((l) => [...l, { who: 'off', text: t(G.CHAT_WAIT_NOTE, G.CHAT_WAIT_NOTE_RU) }]); return }
-    if (act === G.ACT_LIMIT) return
-    flight.current = true
+  // ACT_WAIT used to wipe the box, log the line, then say it was not sent, and
+  // flight stayed true until callStream settled. A hung read never settled, so
+  // every later send hit the wait note. The line stays in this session and is
+  // sent when the previous request ends. The lock drops on success, error, and
+  // the timeout even if abort does not settle the body.
+  const deliver = async (message: string) => {
     const snap = { ...liveRef.current }
-    if (act === G.ACT_REPROBE) {
-      const gone = probeReason(await call(snap, p.ckey, { probe: true }))
+    const ctl = new AbortController()
+    let late = false
+    const stopLate = () => { late = true; ctl.abort() }
+    if (!upRef.current) {
+      const gone = probeReason(await boundReply(call(snap, p.ckey, { probe: true }, ctl.signal), G.CHAT_TIMEOUT_MS + 500, stopLate))
       if (gone !== G.REASON_NONE) {
         setWhy(gone)
         setLines((l) => [...l, { who: 'off', text: unansweredText(gone) }])
-        flight.current = false
+        upRef.current = false
+        setUp(false)
         return
       }
       setWhy(G.REASON_NONE)
+      upRef.current = true
       setUp(true)
     }
-    setBusy(true)
-    setSent(sent + 1)
+    const turn = sentRef.current
+    sentRef.current = turn + 1
+    setSent(turn + 1)
     setStreamingText('')
-    const r = await callStream(snap, p.ckey, { message, turn: sent }, (token) => {
-      setStreamingText((prev) => (prev ?? '') + token)
-    })
+    const r = await boundReply(callStream(snap, p.ckey, { message, turn }, (token) => {
+      if (!late) setStreamingText((prev) => (prev ?? '') + token)
+    }, ctl.signal), G.CHAT_TIMEOUT_MS + 500, stopLate)
     setStreamingText(null)
     const reason = clientReason(r.reached, r.timedOut, r.status, r.answer.length)
     setLines((l) => [...l, reason === G.REASON_NONE ? { who: 'bot', text: r.answer } : { who: 'off', text: unansweredText(reason) }])
-    if (reason === G.REASON_UNREACHABLE || reason === G.REASON_TIMEOUT || reason === G.REASON_STATUS) { setWhy(reason); setUp(false) }
-    setBusy(false)
-    flight.current = false
+    if (reason === G.REASON_UNREACHABLE || reason === G.REASON_TIMEOUT || reason === G.REASON_STATUS) {
+      setWhy(reason)
+      upRef.current = false
+      setUp(false)
+    }
+  }
+  const pump = () => {
+    if (flight.current) return
+    flight.current = true
+    void (async () => {
+      try {
+        while (queue.current.length > 0) {
+          if (turnReason(sentRef.current) !== G.REASON_NONE) { queue.current = []; break }
+          const message = queue.current.shift()
+          if (!message) break
+          try {
+            await deliver(message)
+          } catch {
+            setStreamingText(null)
+            upRef.current = false
+            setUp(false)
+            setLines((l) => [...l, { who: 'off', text: unansweredText(G.REASON_UNREACHABLE) }])
+          }
+        }
+      } finally {
+        flight.current = false
+        setStreamingText(null)
+        if (queue.current.length > 0) pump()
+      }
+    })()
+  }
+  const send = () => {
+    const message = text.trim()
+    const act = sendPlan(message.length, true, false, sentRef.current)
+    if (act === G.ACT_IGNORE) return
+    setText('')
+    setLines((l) => [...l, { who: 'you', text: message }])
+    if (act === G.ACT_LIMIT) return
+    queue.current.push(message)
+    pump()
   }
   return (
     <>
@@ -484,7 +559,7 @@ export default function CourseChat(p: Props) {
       <style>{emb ? G.CHAT_CSS + G.CHAT_CSS_GLASS : G.CHAT_CSS + G.CHAT_CSS_SHEET + G.CHAT_CSS_MOTION + G.CHAT_CSS_GLASS}</style>
       <aside className={emb || open ? 'cc is-open' : 'cc'} aria-label={t(G.CHAT_TITLE, G.CHAT_TITLE_RU)}>
         <div className="cc-head">
-          <button type="button" className="cc-av-btn" onClick={closeChat} aria-label={t(G.CHAT_CLOSE, G.CHAT_CLOSE_RU)} title={t(G.CHAT_CLOSE, G.CHAT_CLOSE_RU)}>
+          <button type="button" className="cc-av-btn" onClick={closeChat} aria-label={t(G.CHAT_CLOSE, G.CHAT_CLOSE_RU)}>
             <img className="cc-av" src={`${import.meta.env.BASE_URL}${G.CHAT_AVATAR}`} alt="" width={G.CHAT_HEAD_AVATAR_PX} height={G.CHAT_HEAD_AVATAR_PX} />
           </button>
           <h2 className="cc-title">{t(G.CHAT_TITLE, G.CHAT_TITLE_RU)}</h2>
@@ -494,7 +569,7 @@ export default function CourseChat(p: Props) {
         <p className="cc-hint">{t(G.CHAT_HINT, G.CHAT_HINT_RU)}</p>
         <div className="cc-log" role="log" aria-live="polite">
           {lines.map((l, i) => <p key={i} className={l.who === 'you' ? 'cc-m cc-you' : l.who === 'off' ? 'cc-m cc-off' : 'cc-m'}>{l.text}</p>)}
-          {streamingText !== null ? <p className="cc-m">{streamingText || t(G.CHAT_WORKING, G.CHAT_WORKING_RU)}</p> : busy ? <p className="cc-m cc-off">{t(G.CHAT_WORKING, G.CHAT_WORKING_RU)}</p> : null}
+          {streamingText !== null && streamingText.length > 0 ? <p className="cc-m">{streamingText}</p> : null}
           {!up && why > G.REASON_NONE && lines.length === 0 ? <p className="cc-m cc-off">{offlineText(why)}</p> : null}
           {capped ? <p className="cc-m cc-off">{t(G.CHAT_OFFLINE_TURN_LIMIT, G.CHAT_OFFLINE_TURN_LIMIT_RU)}</p> : null}
         </div>

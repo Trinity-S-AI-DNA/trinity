@@ -121,6 +121,8 @@ export default defineConfig(() => ({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      // Kit Particle Text — reuse vendor particlesGL (THREE from node_modules). Epic #14158.
+      'kit-particles-gl': path.resolve(__dirname, 'public/widgets/nn-relu/vendor/particlesGL.js'),
     },
   },
   build: {

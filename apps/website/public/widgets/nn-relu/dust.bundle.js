@@ -20,9 +20,17 @@ var T27DustMod = (() => {
   // public/widgets/nn-relu/dust.js
   var dust_exports = {};
   __export(dust_exports, {
+    blendScenes: () => blendScenes,
+    easeScroll: () => easeScroll,
     flush: () => flush,
+    morphScene: () => morphScene,
+    morphTo: () => morphTo,
     mount: () => mount,
-    words: () => startWords
+    pointsFromScene: () => pointsFromScene,
+    sceneFromSlide: () => sceneFromSlide,
+    sigma: () => sigma,
+    slopeAt: () => slopeAt,
+    words: () => words
   });
 
   // node_modules/three/build/three.module.js
@@ -5280,9 +5288,9 @@ var T27DustMod = (() => {
      * @param {number} [height=1] - The height of the render target.
      * @param {RenderTarget~Options} [options] - The configuration object.
      */
-    constructor(width = 1, height = 1, options = {}) {
+    constructor(width = 1, height = 1, options2 = {}) {
       super();
-      options = Object.assign({
+      options2 = Object.assign({
         generateMipmaps: false,
         internalFormat: null,
         minFilter: LinearFilter,
@@ -5295,53 +5303,53 @@ var T27DustMod = (() => {
         count: 1,
         depth: 1,
         multiview: false
-      }, options);
+      }, options2);
       this.isRenderTarget = true;
       this.width = width;
       this.height = height;
-      this.depth = options.depth;
+      this.depth = options2.depth;
       this.scissor = new Vector4(0, 0, width, height);
       this.scissorTest = false;
       this.viewport = new Vector4(0, 0, width, height);
       this.textures = [];
-      const image = { width, height, depth: options.depth };
+      const image = { width, height, depth: options2.depth };
       const texture = new Texture(image);
-      const count = options.count;
+      const count = options2.count;
       for (let i = 0; i < count; i++) {
         this.textures[i] = texture.clone();
         this.textures[i].isRenderTargetTexture = true;
         this.textures[i].renderTarget = this;
       }
-      this._setTextureOptions(options);
-      this.depthBuffer = options.depthBuffer;
-      this.stencilBuffer = options.stencilBuffer;
-      this.resolveDepthBuffer = options.resolveDepthBuffer;
-      this.resolveStencilBuffer = options.resolveStencilBuffer;
+      this._setTextureOptions(options2);
+      this.depthBuffer = options2.depthBuffer;
+      this.stencilBuffer = options2.stencilBuffer;
+      this.resolveDepthBuffer = options2.resolveDepthBuffer;
+      this.resolveStencilBuffer = options2.resolveStencilBuffer;
       this._depthTexture = null;
-      this.depthTexture = options.depthTexture;
-      this.samples = options.samples;
-      this.multiview = options.multiview;
+      this.depthTexture = options2.depthTexture;
+      this.samples = options2.samples;
+      this.multiview = options2.multiview;
     }
-    _setTextureOptions(options = {}) {
+    _setTextureOptions(options2 = {}) {
       const values = {
         minFilter: LinearFilter,
         generateMipmaps: false,
         flipY: false,
         internalFormat: null
       };
-      if (options.mapping !== void 0) values.mapping = options.mapping;
-      if (options.wrapS !== void 0) values.wrapS = options.wrapS;
-      if (options.wrapT !== void 0) values.wrapT = options.wrapT;
-      if (options.wrapR !== void 0) values.wrapR = options.wrapR;
-      if (options.magFilter !== void 0) values.magFilter = options.magFilter;
-      if (options.minFilter !== void 0) values.minFilter = options.minFilter;
-      if (options.format !== void 0) values.format = options.format;
-      if (options.type !== void 0) values.type = options.type;
-      if (options.anisotropy !== void 0) values.anisotropy = options.anisotropy;
-      if (options.colorSpace !== void 0) values.colorSpace = options.colorSpace;
-      if (options.flipY !== void 0) values.flipY = options.flipY;
-      if (options.generateMipmaps !== void 0) values.generateMipmaps = options.generateMipmaps;
-      if (options.internalFormat !== void 0) values.internalFormat = options.internalFormat;
+      if (options2.mapping !== void 0) values.mapping = options2.mapping;
+      if (options2.wrapS !== void 0) values.wrapS = options2.wrapS;
+      if (options2.wrapT !== void 0) values.wrapT = options2.wrapT;
+      if (options2.wrapR !== void 0) values.wrapR = options2.wrapR;
+      if (options2.magFilter !== void 0) values.magFilter = options2.magFilter;
+      if (options2.minFilter !== void 0) values.minFilter = options2.minFilter;
+      if (options2.format !== void 0) values.format = options2.format;
+      if (options2.type !== void 0) values.type = options2.type;
+      if (options2.anisotropy !== void 0) values.anisotropy = options2.anisotropy;
+      if (options2.colorSpace !== void 0) values.colorSpace = options2.colorSpace;
+      if (options2.flipY !== void 0) values.flipY = options2.flipY;
+      if (options2.generateMipmaps !== void 0) values.generateMipmaps = options2.generateMipmaps;
+      if (options2.internalFormat !== void 0) values.internalFormat = options2.internalFormat;
       for (let i = 0; i < this.textures.length; i++) {
         const texture = this.textures[i];
         texture.setValues(values);
@@ -5456,8 +5464,8 @@ var T27DustMod = (() => {
      * @param {number} [height=1] - The height of the render target.
      * @param {RenderTarget~Options} [options] - The configuration object.
      */
-    constructor(width = 1, height = 1, options = {}) {
-      super(width, height, options);
+    constructor(width = 1, height = 1, options2 = {}) {
+      super(width, height, options2);
       this.isWebGLRenderTarget = true;
     }
   };
@@ -5510,12 +5518,12 @@ var T27DustMod = (() => {
      * @param {number} [depth=1] - The height of the render target.
      * @param {RenderTarget~Options} [options] - The configuration object.
      */
-    constructor(width = 1, height = 1, depth = 1, options = {}) {
-      super(width, height, options);
+    constructor(width = 1, height = 1, depth = 1, options2 = {}) {
+      super(width, height, options2);
       this.isWebGLArrayRenderTarget = true;
       this.depth = depth;
       this.texture = new DataArrayTexture(null, width, height, depth);
-      this._setTextureOptions(options);
+      this._setTextureOptions(options2);
       this.texture.isRenderTargetTexture = true;
     }
   };
@@ -5549,12 +5557,12 @@ var T27DustMod = (() => {
      * @param {number} [depth=1] - The height of the render target.
      * @param {RenderTarget~Options} [options] - The configuration object.
      */
-    constructor(width = 1, height = 1, depth = 1, options = {}) {
-      super(width, height, options);
+    constructor(width = 1, height = 1, depth = 1, options2 = {}) {
+      super(width, height, options2);
       this.isWebGL3DRenderTarget = true;
       this.depth = depth;
       this.texture = new Data3DTexture(null, width, height, depth);
-      this._setTextureOptions(options);
+      this._setTextureOptions(options2);
       this.texture.isRenderTargetTexture = true;
     }
   };
@@ -9810,7 +9818,7 @@ var T27DustMod = (() => {
       _f0.subVectors(_v1$4, _v0$1);
       _f1.subVectors(_v2$3, _v1$4);
       _f2.subVectors(_v0$1, _v2$3);
-      let axes = [
+      let axes2 = [
         0,
         -_f0.z,
         _f0.y,
@@ -9839,16 +9847,16 @@ var T27DustMod = (() => {
         _f2.x,
         0
       ];
-      if (!satForAxes(axes, _v0$1, _v1$4, _v2$3, _extents)) {
+      if (!satForAxes(axes2, _v0$1, _v1$4, _v2$3, _extents)) {
         return false;
       }
-      axes = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-      if (!satForAxes(axes, _v0$1, _v1$4, _v2$3, _extents)) {
+      axes2 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+      if (!satForAxes(axes2, _v0$1, _v1$4, _v2$3, _extents)) {
         return false;
       }
       _triangleNormal.crossVectors(_f0, _f1);
-      axes = [_triangleNormal.x, _triangleNormal.y, _triangleNormal.z];
-      return satForAxes(axes, _v0$1, _v1$4, _v2$3, _extents);
+      axes2 = [_triangleNormal.x, _triangleNormal.y, _triangleNormal.z];
+      return satForAxes(axes2, _v0$1, _v1$4, _v2$3, _extents);
     }
     /**
      * Clamps the given point within the bounds of this box.
@@ -9998,9 +10006,9 @@ var T27DustMod = (() => {
   var _extents = /* @__PURE__ */ new Vector3();
   var _triangleNormal = /* @__PURE__ */ new Vector3();
   var _testAxis = /* @__PURE__ */ new Vector3();
-  function satForAxes(axes, v0, v1, v2, extents) {
-    for (let i = 0, j = axes.length - 3; i <= j; i += 3) {
-      _testAxis.fromArray(axes, i);
+  function satForAxes(axes2, v0, v1, v2, extents) {
+    for (let i = 0, j = axes2.length - 3; i <= j; i += 3) {
+      _testAxis.fromArray(axes2, i);
       const r = extents.x * Math.abs(_testAxis.x) + extents.y * Math.abs(_testAxis.y) + extents.z * Math.abs(_testAxis.z);
       const p0 = v0.dot(_testAxis);
       const p1 = v1.dot(_testAxis);
@@ -19492,12 +19500,12 @@ var T27DustMod = (() => {
      * @param {Shape|Array<Shape>} [shapes] - A shape or an array of shapes.
      * @param {ExtrudeGeometry~Options} [options] - The extrude settings.
      */
-    constructor(shapes = new Shape([new Vector2(0.5, 0.5), new Vector2(-0.5, 0.5), new Vector2(-0.5, -0.5), new Vector2(0.5, -0.5)]), options = {}) {
+    constructor(shapes = new Shape([new Vector2(0.5, 0.5), new Vector2(-0.5, 0.5), new Vector2(-0.5, -0.5), new Vector2(0.5, -0.5)]), options2 = {}) {
       super();
       this.type = "ExtrudeGeometry";
       this.parameters = {
         shapes,
-        options
+        options: options2
       };
       shapes = Array.isArray(shapes) ? shapes : [shapes];
       const scope = this;
@@ -19512,16 +19520,16 @@ var T27DustMod = (() => {
       this.computeVertexNormals();
       function addShape(shape) {
         const placeholder = [];
-        const curveSegments = options.curveSegments !== void 0 ? options.curveSegments : 12;
-        const steps = options.steps !== void 0 ? options.steps : 1;
-        const depth = options.depth !== void 0 ? options.depth : 1;
-        let bevelEnabled = options.bevelEnabled !== void 0 ? options.bevelEnabled : true;
-        let bevelThickness = options.bevelThickness !== void 0 ? options.bevelThickness : 0.2;
-        let bevelSize = options.bevelSize !== void 0 ? options.bevelSize : bevelThickness - 0.1;
-        let bevelOffset = options.bevelOffset !== void 0 ? options.bevelOffset : 0;
-        let bevelSegments = options.bevelSegments !== void 0 ? options.bevelSegments : 3;
-        const extrudePath = options.extrudePath;
-        const uvgen = options.UVGenerator !== void 0 ? options.UVGenerator : WorldUVGenerator;
+        const curveSegments = options2.curveSegments !== void 0 ? options2.curveSegments : 12;
+        const steps = options2.steps !== void 0 ? options2.steps : 1;
+        const depth = options2.depth !== void 0 ? options2.depth : 1;
+        let bevelEnabled = options2.bevelEnabled !== void 0 ? options2.bevelEnabled : true;
+        let bevelThickness = options2.bevelThickness !== void 0 ? options2.bevelThickness : 0.2;
+        let bevelSize = options2.bevelSize !== void 0 ? options2.bevelSize : bevelThickness - 0.1;
+        let bevelOffset = options2.bevelOffset !== void 0 ? options2.bevelOffset : 0;
+        let bevelSegments = options2.bevelSegments !== void 0 ? options2.bevelSegments : 3;
+        const extrudePath = options2.extrudePath;
+        const uvgen = options2.UVGenerator !== void 0 ? options2.UVGenerator : WorldUVGenerator;
         let extrudePts, extrudeByPath = false;
         let splineTube, binormal, normal, position2;
         if (extrudePath) {
@@ -19842,8 +19850,8 @@ var T27DustMod = (() => {
     toJSON() {
       const data = super.toJSON();
       const shapes = this.parameters.shapes;
-      const options = this.parameters.options;
-      return toJSON$1(shapes, options, data);
+      const options2 = this.parameters.options;
+      return toJSON$1(shapes, options2, data);
     }
     /**
      * Factory method for creating an instance of this class from the given
@@ -19910,7 +19918,7 @@ var T27DustMod = (() => {
       }
     }
   };
-  function toJSON$1(shapes, options, data) {
+  function toJSON$1(shapes, options2, data) {
     data.shapes = [];
     if (Array.isArray(shapes)) {
       for (let i = 0, l = shapes.length; i < l; i++) {
@@ -19920,8 +19928,8 @@ var T27DustMod = (() => {
     } else {
       data.shapes.push(shapes.uuid);
     }
-    data.options = Object.assign({}, options);
-    if (options.extrudePath !== void 0) data.options.extrudePath = options.extrudePath.toJSON();
+    data.options = Object.assign({}, options2);
+    if (options2.extrudePath !== void 0) data.options.extrudePath = options2.extrudePath.toJSON();
     return data;
   }
   var IcosahedronGeometry = class _IcosahedronGeometry extends PolyhedronGeometry {
@@ -26480,8 +26488,8 @@ var T27DustMod = (() => {
      * @param {Object} options - The loader options to set.
      * @return {ImageBitmapLoader} A reference to this image bitmap loader.
      */
-    setOptions(options) {
-      this.options = options;
+    setOptions(options2) {
+      this.options = options2;
       return this;
     }
     /**
@@ -29367,12 +29375,12 @@ var T27DustMod = (() => {
      * @param {number} [depth=1] - The height of the render target.
      * @param {RenderTarget~Options} [options] - The configuration object.
      */
-    constructor(width = 1, height = 1, depth = 1, options = {}) {
-      super(width, height, options);
+    constructor(width = 1, height = 1, depth = 1, options2 = {}) {
+      super(width, height, options2);
       this.isRenderTarget3D = true;
       this.depth = depth;
       this.texture = new Data3DTexture(null, width, height, depth);
-      this._setTextureOptions(options);
+      this._setTextureOptions(options2);
       this.texture.isRenderTargetTexture = true;
     }
   };
@@ -33627,11 +33635,11 @@ var T27DustMod = (() => {
      * @param {Vector3} [options.position=origin] - The position of the internal cube camera that renders the scene.
      * @return {WebGLRenderTarget} The resulting PMREM.
      */
-    fromScene(scene, sigma = 0, near = 0.1, far = 100, options = {}) {
+    fromScene(scene, sigma2 = 0, near = 0.1, far = 100, options2 = {}) {
       const {
         size = 256,
         position = _origin
-      } = options;
+      } = options2;
       _oldTarget = this._renderer.getRenderTarget();
       _oldActiveCubeFace = this._renderer.getActiveCubeFace();
       _oldActiveMipmapLevel = this._renderer.getActiveMipmapLevel();
@@ -33641,8 +33649,8 @@ var T27DustMod = (() => {
       const cubeUVRenderTarget = this._allocateTargets();
       cubeUVRenderTarget.depthBuffer = true;
       this._sceneToCubeUV(scene, near, far, cubeUVRenderTarget, position);
-      if (sigma > 0) {
-        this._blur(cubeUVRenderTarget, 0, 0, sigma);
+      if (sigma2 > 0) {
+        this._blur(cubeUVRenderTarget, 0, 0, sigma2);
       }
       this._applyPMREM(cubeUVRenderTarget);
       this._cleanup(cubeUVRenderTarget);
@@ -33930,14 +33938,14 @@ var T27DustMod = (() => {
      * @param {number} sigma
      * @param {Vector3} [poleAxis]
      */
-    _blur(cubeUVRenderTarget, lodIn, lodOut, sigma, poleAxis) {
+    _blur(cubeUVRenderTarget, lodIn, lodOut, sigma2, poleAxis) {
       const pingPongRenderTarget = this._pingPongRenderTarget;
       this._halfBlur(
         cubeUVRenderTarget,
         pingPongRenderTarget,
         lodIn,
         lodOut,
-        sigma,
+        sigma2,
         "latitudinal",
         poleAxis
       );
@@ -33946,7 +33954,7 @@ var T27DustMod = (() => {
         cubeUVRenderTarget,
         lodOut,
         lodOut,
-        sigma,
+        sigma2,
         "longitudinal",
         poleAxis
       );
@@ -34012,13 +34020,13 @@ var T27DustMod = (() => {
     for (let i = 0; i < totalLods; i++) {
       const sizeLod = Math.pow(2, lod);
       sizeLods.push(sizeLod);
-      let sigma = 1 / sizeLod;
+      let sigma2 = 1 / sizeLod;
       if (i > lodMax - LOD_MIN) {
-        sigma = EXTRA_LOD_SIGMA[i - lodMax + LOD_MIN - 1];
+        sigma2 = EXTRA_LOD_SIGMA[i - lodMax + LOD_MIN - 1];
       } else if (i === 0) {
-        sigma = 0;
+        sigma2 = 0;
       }
-      sigmas.push(sigma);
+      sigmas.push(sigma2);
       const texelSize = 1 / (sizeLod - 2);
       const min = -texelSize;
       const max = 1 + texelSize;
@@ -34437,13 +34445,13 @@ var T27DustMod = (() => {
      * @param {number} [size=1] - The size of the render target.
      * @param {RenderTarget~Options} [options] - The configuration object.
      */
-    constructor(size = 1, options = {}) {
-      super(size, size, options);
+    constructor(size = 1, options2 = {}) {
+      super(size, size, options2);
       this.isWebGLCubeRenderTarget = true;
       const image = { width: size, height: size, depth: 1 };
       const images = [image, image, image, image, image, image];
       this.texture = new CubeTexture(images);
-      this._setTextureOptions(options);
+      this._setTextureOptions(options2);
       this.texture.isRenderTargetTexture = true;
     }
     /**
@@ -43288,7 +43296,7 @@ void main() {
           passive: false
         });
       }
-      addParticleSystem(instanceId, particleSystem, targetElement, options) {
+      addParticleSystem(instanceId, particleSystem, targetElement, options2) {
         const renderer = new WebGLRenderer({
           antialias: true,
           powerPreference: "high-performance",
@@ -43304,6 +43312,7 @@ void main() {
         const stacking = getStackingProperties(targetElement);
         const canvas = renderer.domElement;
         canvas.setAttribute("data-particles-target", instanceId);
+        canvas.__dustPoints = particleSystem;
         if (stacking.isFixedContext) {
           document.body.appendChild(canvas);
         } else {
@@ -43313,7 +43322,7 @@ void main() {
         this.particleSystems.set(instanceId, {
           system: particleSystem,
           element: targetElement,
-          options,
+          options: options2,
           inView: false,
           observer: null,
           originalVisibility: targetElement.style.visibility,
@@ -43333,10 +43342,29 @@ void main() {
           videoCanvas: null,
           videoContext: null,
           lastVideoUpdate: 0,
-          videoUpdateInterval: options.videoUpdateRate || 100,
-          gatherUntil: Number(options.cloud) > 0 ? performance.now() + (Number(options.gatherMs) || 1700) : 0,
-          cloudHoldUntil: Number(options.cloud) > 0 ? performance.now() + (Number(options.cloudHold) || 0) : 0
+          videoUpdateInterval: options2.videoUpdateRate || 100,
+          // Starfield slice that keeps drifting after the drawing forms.
+          ambientStart: particleSystem.userData && particleSystem.userData.ambientStart || 0,
+          // Storyboard: START = cloud hold, FINALE = gather into diagram.
+          // gatherUntil covers hold + flight so the attractor stays frozen
+          // until grains finish assembling the triptych.
+          cloudHoldUntil: Number(options2.cloud) > 0 ? performance.now() + (Number(options2.cloudHold) || 0) : 0,
+          gatherUntil: Number(options2.cloud) > 0 ? performance.now() + (Number(options2.cloudHold) || 0) + (Number(options2.gatherMs) || 1700) : 0
         });
+        if (typeof window !== "undefined") {
+          const sd = this.particleSystems.get(instanceId);
+          const startedAt = performance.now();
+          window.__dustStory = {
+            id: instanceId,
+            cloudHoldMs: Number(options2.cloudHold) || 0,
+            gatherMs: Number(options2.gatherMs) || 0,
+            cloudHoldUntil: sd && sd.cloudHoldUntil,
+            gatherUntil: sd && sd.gatherUntil,
+            startedAt,
+            phase: "cloud"
+          };
+          window.__dustPhaseLog = [{ t: startedAt, phase: "cloud" }];
+        }
         this.targetElements.set(instanceId, targetElement);
         if ("IntersectionObserver" in window) {
           const observer = new IntersectionObserver(
@@ -43401,7 +43429,9 @@ void main() {
       }
       onMouseMove(event) {
         for (const [instanceId, systemData] of this.particleSystems) {
-          const rect = systemData.element.getBoundingClientRect();
+          const rendererData = this.renderers.get(instanceId);
+          const hitEl = rendererData && rendererData.renderer && rendererData.renderer.domElement || systemData.element && systemData.element.parentElement || systemData.element;
+          const rect = hitEl.getBoundingClientRect();
           const isMouseOver = event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
           if (isMouseOver && !systemData.isMouseOver) {
             systemData.isMouseOver = true;
@@ -43469,12 +43499,12 @@ void main() {
         if (!isAnimating) return;
         for (const [instanceId, systemData] of this.particleSystems) {
           if (!systemData.inView) continue;
-          const { system, options } = systemData;
+          const { system, options: options2 } = systemData;
           const rendererData = this.renderers.get(instanceId);
           if (!rendererData) continue;
           const { renderer, scene, camera } = rendererData;
           if (systemData.externalRadiusUpdate) {
-            systemData.targetEffectRadius = options.displaceRadius;
+            systemData.targetEffectRadius = options2.displaceRadius;
             systemData.externalRadiusUpdate = false;
           } else {
             if (systemData.isMouseOver) {
@@ -43483,7 +43513,7 @@ void main() {
               if (timeSinceLastMove > 100) {
                 systemData.isMoving = false;
               }
-              systemData.targetEffectRadius = systemData.isMoving ? options.displaceRadius : 0;
+              systemData.targetEffectRadius = systemData.isMoving ? options2.displaceRadius : 0;
             } else {
               systemData.targetEffectRadius = 0;
               systemData.isMoving = false;
@@ -43497,8 +43527,8 @@ void main() {
             systemData.effectRadius = systemData.targetEffectRadius;
           }
           if (system.rotation) {
-            system.rotation.x += (systemData.targetRotation.x - system.rotation.x) * options.tiltSpeed;
-            system.rotation.y += (systemData.targetRotation.y - system.rotation.y) * options.tiltSpeed;
+            system.rotation.x += (systemData.targetRotation.x - system.rotation.x) * options2.tiltSpeed;
+            system.rotation.y += (systemData.targetRotation.y - system.rotation.y) * options2.tiltSpeed;
           }
           if (systemData.isVideo) {
             this.updateVideoParticles(instanceId, systemData);
@@ -43518,7 +43548,7 @@ void main() {
             systemData.currentMouse.x * (visibleWidth / 2),
             systemData.currentMouse.y * (visibleHeight / 2)
           );
-          this.applyGlitchEffect(system, options, systemData, mouseWorld);
+          this.applyGlitchEffect(system, options2, systemData, mouseWorld);
           const canvas = renderer.domElement;
           const stacking = systemData.stacking;
           canvas.style.position = stacking.position;
@@ -43541,37 +43571,143 @@ void main() {
         }
         animationFrameId = requestAnimationFrame(() => this.animate());
       }
-      applyGlitchEffect(particleSystem, options, systemData, mouseWorld) {
+      applyGlitchEffect(particleSystem, options2, systemData, mouseWorld) {
         if (!particleSystem || !particleSystem.geometry) return;
         const posAttr = particleSystem.geometry.attributes.position;
         const originalPosAttr = particleSystem.geometry.attributes.originalPosition;
         if (!posAttr || !originalPosAttr) return;
         const currentRadius = systemData.effectRadius;
-        if (currentRadius < 1e-3) {
-          const positions2 = posAttr.array;
-          const originalPositions2 = originalPosAttr.array;
-          const held = systemData.cloudHoldUntil && performance.now() < systemData.cloudHoldUntil;
-          const lerpFactor = held ? 0 : options.returnSpeed;
-          for (let i = 0; i < positions2.length; i += 3) {
-            positions2[i] += (originalPositions2[i] - positions2[i]) * lerpFactor;
-            positions2[i + 1] += (originalPositions2[i + 1] - positions2[i + 1]) * lerpFactor;
-          }
-          posAttr.needsUpdate = true;
-          return;
-        }
+        const now = performance.now();
+        const held = systemData.cloudHoldUntil && now < systemData.cloudHoldUntil;
+        const gathering = systemData.gatherUntil && now < systemData.gatherUntil && !held;
         const positions = posAttr.array;
         const originalPositions = originalPosAttr.array;
+        const ambientStart = particleSystem.userData && particleSystem.userData.ambientStart || systemData.ambientStart || positions.length;
+        if (currentRadius < 1e-3) {
+          if (held) {
+            driftCloudPositions(positions, options2, now);
+            posAttr.needsUpdate = true;
+            if (typeof window !== "undefined" && window.__dustStory) {
+              if (window.__dustStory.phase !== "cloud") {
+                window.__dustStory.phase = "cloud";
+                (window.__dustPhaseLog || (window.__dustPhaseLog = [])).push({
+                  t: now,
+                  phase: "cloud"
+                });
+              }
+              window.__dustStory.now = now;
+            }
+            return;
+          }
+          const holdEnd = systemData.cloudHoldUntil || now;
+          const gatherEnd = systemData.gatherUntil || now;
+          const gatherSpan = Math.max(1, gatherEnd - holdEnd);
+          const gatherT = gathering ? Math.min(1, Math.max(0, (now - holdEnd) / gatherSpan)) : 1;
+          const ease = gatherT * gatherT * gatherT * (gatherT * (gatherT * 6 - 15) + 10);
+          const baseReturn = Number(options2.returnSpeed) || 0.08;
+          const lerpFactor = gathering ? 0.01 + ease * (0.09 + baseReturn * 0.35) : baseReturn;
+          const cohW = gathering && gatherT > 0.12 && gatherT < 0.88 ? 0.014 * (1 - Math.abs(gatherT - 0.5) * 2) : 0;
+          for (let i = 0; i < ambientStart; i += 3) {
+            const grain = i * 37e-5 % 1;
+            const localT = gathering ? Math.min(1, Math.max(0, (gatherT - grain * 0.22) / 0.78)) : 1;
+            const gEase = localT * localT * localT * (localT * (localT * 6 - 15) + 10);
+            const lf = gathering ? 9e-3 + gEase * (0.095 + baseReturn * 0.35) : lerpFactor;
+            positions[i] += (originalPositions[i] - positions[i]) * lf;
+            positions[i + 1] += (originalPositions[i + 1] - positions[i + 1]) * lf;
+            positions[i + 2] += (originalPositions[i + 2] - positions[i + 2]) * lf;
+            if (cohW > 0) {
+              let cx = 0;
+              let cy = 0;
+              let n = 0;
+              const stride = 63;
+              for (let k = 1; k <= 3; k++) {
+                const j = (i + k * stride * 3) % ambientStart;
+                cx += positions[j];
+                cy += positions[j + 1];
+                n++;
+              }
+              if (n > 0) {
+                positions[i] += (cx / n - positions[i]) * cohW;
+                positions[i + 1] += (cy / n - positions[i + 1]) * cohW;
+              }
+            }
+          }
+          if (gathering && gatherT < 0.42) {
+            driftCloudPositions(
+              positions,
+              Object.assign({}, options2, {
+                cloudDrift: (Number(options2.cloudDrift) || 62e-5) * (0.55 * (1 - gatherT / 0.42))
+              }),
+              now,
+              0,
+              ambientStart
+            );
+          }
+          const ambHome = gathering ? 0.012 + ease * 0.02 : 0.016;
+          for (let i = ambientStart; i < positions.length; i += 3) {
+            positions[i] += (originalPositions[i] - positions[i]) * ambHome;
+            positions[i + 1] += (originalPositions[i + 1] - positions[i + 1]) * ambHome;
+            positions[i + 2] += (originalPositions[i + 2] - positions[i + 2]) * ambHome;
+          }
+          const ambOpts = Object.assign({}, options2, {
+            // During gather ambient keeps swirling; finale = light haze forever.
+            cloudDrift: (Number(options2.cloudDrift) || 62e-5) * (gathering ? 0.95 : 1.42),
+            _hazeBreath: gathering ? 1.25 : 1.55
+          });
+          driftCloudPositions(
+            positions,
+            ambOpts,
+            now,
+            ambientStart,
+            positions.length
+          );
+          posAttr.needsUpdate = true;
+          if (typeof window !== "undefined" && window.__dustStory) {
+            const next = gathering ? "gather" : "finale";
+            if (window.__dustStory.phase !== next) {
+              window.__dustStory.phase = next;
+              (window.__dustPhaseLog || (window.__dustPhaseLog = [])).push({
+                t: now,
+                phase: next
+              });
+            }
+            window.__dustStory.now = now;
+            if (ambientStart < positions.length) {
+              window.__dustStory.ambientN = (positions.length - ambientStart) / 3;
+              window.__dustStory.ambientSample = [
+                positions[ambientStart],
+                positions[ambientStart + 1],
+                positions[ambientStart + 2]
+              ];
+            }
+          }
+          return;
+        }
         const currentMouse = systemData.currentMouse;
         const mouseVelocity = currentMouse.clone().sub(systemData.lastMousePos);
         systemData.lastMousePos.copy(currentMouse);
         const velocityAngle = Math.atan2(mouseVelocity.y, mouseVelocity.x);
+        const pokeScale = held ? 0.65 : gathering ? 0.28 : 0.55;
+        const holdEndM = systemData.cloudHoldUntil || now;
+        const gatherEndM = systemData.gatherUntil || now;
+        const gatherSpanM = Math.max(1, gatherEndM - holdEndM);
+        const gatherTM = gathering ? Math.min(1, Math.max(0, (now - holdEndM) / gatherSpanM)) : 1;
+        const easeM = gatherTM * gatherTM * gatherTM * (gatherTM * (gatherTM * 6 - 15) + 10);
+        const baseReturnM = Number(options2.returnSpeed) || 0.08;
+        const gatherLerp = gathering ? 0.01 + easeM * (0.085 + baseReturnM * 0.3) : baseReturnM;
+        if (held) {
+          driftCloudPositions(positions, options2, now);
+        }
         for (let i = 0; i < positions.length; i += 3) {
+          const isAmbient = i >= ambientStart;
           const tempVec = new Vector2(positions[i], positions[i + 1]);
           const distanceToMouse = mouseWorld.distanceTo(tempVec);
+          const homeLerp = isAmbient ? 0.04 : gatherLerp;
           if (distanceToMouse > currentRadius * 2) {
-            const lerpFactor = options.returnSpeed;
-            positions[i] += (originalPositions[i] - positions[i]) * lerpFactor;
-            positions[i + 1] += (originalPositions[i + 1] - positions[i + 1]) * lerpFactor;
+            if (!held) {
+              positions[i] += (originalPositions[i] - positions[i]) * homeLerp;
+              positions[i + 1] += (originalPositions[i + 1] - positions[i + 1]) * homeLerp;
+            }
             continue;
           }
           const normalizedDist = distanceToMouse / currentRadius;
@@ -43581,25 +43717,45 @@ void main() {
               tempVec.y - mouseWorld.y,
               tempVec.x - mouseWorld.x
             );
-            const finalAngle = baseAngle + velocityAngle * options.velocityInfluence;
+            const finalAngle = baseAngle + velocityAngle * options2.velocityInfluence;
             const randomAngle = (Math.random() - 0.5) * Math.PI * 0.5;
-            const strength = falloff * options.displaceStrength * (1 + Math.random() * 0.5);
+            const strength = falloff * options2.displaceStrength * pokeScale * (1 + Math.random() * 0.5);
             const displacement = new Vector2(
               Math.cos(finalAngle + randomAngle) * strength,
               Math.sin(finalAngle + randomAngle) * strength
             );
-            positions[i] = originalPositions[i] + displacement.x;
-            positions[i + 1] = originalPositions[i + 1] + displacement.y;
-          } else {
-            positions[i] += (originalPositions[i] - positions[i]) * options.returnSpeed;
-            positions[i + 1] += (originalPositions[i + 1] - positions[i + 1]) * options.returnSpeed;
+            if (held || isAmbient) {
+              positions[i] += displacement.x;
+              positions[i + 1] += displacement.y;
+            } else {
+              positions[i] = originalPositions[i] + displacement.x;
+              positions[i + 1] = originalPositions[i + 1] + displacement.y;
+            }
+          } else if (!held) {
+            positions[i] += (originalPositions[i] - positions[i]) * homeLerp;
+            positions[i + 1] += (originalPositions[i + 1] - positions[i + 1]) * homeLerp;
           }
+        }
+        if (!held && ambientStart < positions.length) {
+          driftCloudPositions(
+            positions,
+            Object.assign({}, options2, {
+              cloudDrift: (Number(options2.cloudDrift) || 62e-5) * 1.28,
+              _hazeBreath: 1.35
+            }),
+            now,
+            ambientStart,
+            positions.length
+          );
         }
         posAttr.needsUpdate = true;
       }
       updateVideoParticles(instanceId, systemData) {
         const currentTime = performance.now();
         if (systemData.gatherUntil && currentTime < systemData.gatherUntil) {
+          return;
+        }
+        if (systemData.gatherUntil && currentTime < systemData.gatherUntil + 900) {
           return;
         }
         if (currentTime - systemData.lastVideoUpdate < systemData.videoUpdateInterval) {
@@ -43629,7 +43785,7 @@ void main() {
           const imageData = systemData.videoContext.getImageData(0, 0, vcw, vch);
           const newPositions = [];
           const newColors = [];
-          const brightnessThreshold = 80;
+          const brightnessThreshold = 48;
           const useColorSampling = systemData.options.particleColor === "sample";
           for (let y = 0; y < vch; y += systemData.options.sampling) {
             for (let x = 0; x < vcw; x += systemData.options.sampling) {
@@ -43639,11 +43795,16 @@ void main() {
               const b = imageData.data[i + 2];
               const brightness = r * 0.299 + g * 0.587 + b * 0.114;
               const maxColorComponent = Math.max(r, g, b);
-              const hasSignificantColor = maxColorComponent > 50;
+              const hasSignificantColor = maxColorComponent > 36;
               if (brightness > brightnessThreshold && hasSignificantColor) {
-                const xPos = (x - vcw / 2) * systemData.options.particleSpacing;
-                const yPos = (vch / 2 - y) * systemData.options.particleSpacing;
-                newPositions.push(xPos, yPos, 0);
+                const mapped = pixelToFrustum(
+                  x,
+                  y,
+                  vcw,
+                  vch,
+                  systemData.options
+                );
+                newPositions.push(mapped.x, mapped.y, 0);
                 if (useColorSampling) {
                   const colorR = r / 255;
                   const colorG = g / 255;
@@ -43657,20 +43818,79 @@ void main() {
           const positionAttr = geometry.attributes.position;
           const originalPositionAttr = geometry.attributes.originalPosition;
           if (newPositions.length > 0) {
+            const oldPos = positionAttr && positionAttr.array;
+            const oldOrig = originalPositionAttr && originalPositionAttr.array;
+            const oldColors = geometry.attributes.color && geometry.attributes.color.array;
+            const oldOrigColors = geometry.attributes.originalColor && geometry.attributes.originalColor.array;
+            const prevAmb = systemData.system.userData && systemData.system.userData.ambientStart || systemData.ambientStart || (oldPos ? oldPos.length : 0);
+            const paired = pairInkHomes(
+              oldOrig,
+              prevAmb,
+              newPositions,
+              newColors,
+              useColorSampling
+            );
+            const inkFloats = paired.positions.length;
+            const originalMerged = paired.positions.slice();
+            if (useColorSampling && paired.colors.length) {
+              newColors.length = 0;
+              for (let ci = 0; ci < paired.colors.length; ci++) {
+                newColors.push(paired.colors[ci]);
+              }
+            }
+            newPositions.length = 0;
+            for (let pi = 0; pi < paired.positions.length; pi++) {
+              newPositions.push(paired.positions[pi]);
+            }
+            if (oldPos && prevAmb > 0 && newPositions.length === prevAmb && originalMerged.length >= prevAmb) {
+              const snap = Math.max(
+                0,
+                Math.min(
+                  1,
+                  Number(options.morphHomeSnap) >= 0 ? Number(options.morphHomeSnap) : 1
+                )
+              );
+              const keep = 1 - snap;
+              for (let i = 0; i < prevAmb; i++) {
+                newPositions[i] = snap >= 1 ? originalMerged[i] : oldPos[i] * keep + originalMerged[i] * snap;
+              }
+            }
+            if (oldPos && prevAmb < oldPos.length) {
+              for (let i = prevAmb; i < oldPos.length; i++) {
+                newPositions.push(oldPos[i]);
+              }
+              if (oldOrig && prevAmb < oldOrig.length) {
+                for (let i = prevAmb; i < oldOrig.length; i++) {
+                  originalMerged.push(oldOrig[i]);
+                }
+              } else {
+                for (let i = prevAmb; i < oldPos.length; i++) {
+                  originalMerged.push(oldPos[i]);
+                }
+              }
+              if (useColorSampling && oldColors && oldColors.length > prevAmb) {
+                for (let i = prevAmb; i < oldColors.length; i++) {
+                  newColors.push(oldColors[i]);
+                }
+              }
+            }
             geometry.setAttribute(
               "position",
               new Float32BufferAttribute(newPositions, 3)
             );
             geometry.setAttribute(
               "originalPosition",
-              new Float32BufferAttribute(newPositions, 3)
+              new Float32BufferAttribute(originalMerged, 3)
             );
+            const ambientStart = inkFloats;
+            systemData.ambientStart = ambientStart;
+            if (systemData.system.userData) {
+              systemData.system.userData.ambientStart = ambientStart;
+            }
             if (useColorSampling && newColors.length > 0) {
               const colorAttr = geometry.attributes.color;
               const originalColorAttr = geometry.attributes.originalColor;
               if (colorAttr) {
-                colorAttr.array = new Float32Array(newColors);
-                originalColorAttr.array = new Float32Array(newColors);
                 geometry.setAttribute(
                   "color",
                   new Float32BufferAttribute(newColors, 3)
@@ -43680,7 +43900,7 @@ void main() {
                   new Float32BufferAttribute(newColors, 3)
                 );
                 colorAttr.needsUpdate = true;
-                originalColorAttr.needsUpdate = true;
+                if (originalColorAttr) originalColorAttr.needsUpdate = true;
               }
             }
             positionAttr.needsUpdate = true;
@@ -43722,7 +43942,7 @@ void main() {
         this.renderers.clear();
       }
     }
-    async function elementToCanvas(element, options = {}) {
+    async function elementToCanvas(element, options2 = {}) {
       const canvas = document.createElement("canvas");
       const ctx = canvas.getContext("2d", { willReadFrequently: true });
       let canvasWidth, canvasHeight;
@@ -43832,7 +44052,7 @@ void main() {
             const canvasScale = 4;
             const canvasFontSize = originalFontSize * canvasScale;
             ctx.font = `${fontStyle} ${fontWeight} ${canvasFontSize}px ${fontFamily}`;
-            ctx.fillStyle = options.particleColor || computedStyle.color;
+            ctx.fillStyle = options2.particleColor || computedStyle.color;
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             ctx.fillText(text, canvasWidth / 2, canvasHeight / 2);
@@ -43850,7 +44070,7 @@ void main() {
       }
       return canvas;
     }
-    async function loadModelGeometry(modelSrc, options) {
+    async function loadModelGeometry(modelSrc, options2) {
       return new Promise((resolve, reject) => {
         if (!GLTFLoader) {
           console.error("particlesGL: GLTFLoader is required for model loading.");
@@ -43865,7 +44085,7 @@ void main() {
             const center = box.getCenter(new Vector3());
             const size = box.getSize(new Vector3());
             const maxDim = Math.max(size.x, size.y, size.z);
-            const scale = options.modelScale / maxDim;
+            const scale = options2.modelScale / maxDim;
             gltf.scene.traverse((child) => {
               if (child.isMesh) {
                 const geometry = child.geometry;
@@ -43898,35 +44118,236 @@ void main() {
         );
       });
     }
-    async function createParticleSystem(element, options) {
+    function frustumScale(options2) {
+      const fov2 = 75 * Math.PI / 180;
+      const cameraZ = 1.15;
+      const visH = 2 * Math.tan(fov2 / 2) * cameraZ;
+      const fillAspect = Number(options2.cloudFillAspect);
+      const aspect2 = Number.isFinite(fillAspect) && fillAspect > 0.25 ? fillAspect : 1 / Math.max(0.35, Number(options2.cloudAspect) || 0.56);
+      const visW = visH * aspect2;
+      const fill2 = Number(options2.cloudFill);
+      const f = Number.isFinite(fill2) && fill2 > 0 ? fill2 : 1.14;
+      return { sx: visW / 2 * f, sy: visH / 2 * f, visW, visH, aspect: aspect2 };
+    }
+    function pairInkHomes(oldOrig, prevAmb, newPos, newCol, useColor) {
+      const nNew = Math.floor(newPos.length / 3);
+      const nOld = Math.max(0, Math.floor((prevAmb || 0) / 3));
+      if (nNew === 0) {
+        return { positions: [], colors: [] };
+      }
+      const fresh = [];
+      for (let i = 0; i < nNew; i++) {
+        fresh.push({
+          x: newPos[i * 3],
+          y: newPos[i * 3 + 1],
+          z: newPos[i * 3 + 2],
+          r: useColor ? newCol[i * 3] : 0,
+          g: useColor ? newCol[i * 3 + 1] : 0,
+          b: useColor ? newCol[i * 3 + 2] : 0,
+          k: newPos[i * 3 + 1] * 1e3 + newPos[i * 3]
+        });
+      }
+      fresh.sort((a, b) => a.k - b.k);
+      if (!oldOrig || nOld === 0) {
+        const positions2 = [];
+        const colors2 = [];
+        for (let i = 0; i < fresh.length; i++) {
+          positions2.push(fresh[i].x, fresh[i].y, fresh[i].z);
+          if (useColor) colors2.push(fresh[i].r, fresh[i].g, fresh[i].b);
+        }
+        return { positions: positions2, colors: colors2 };
+      }
+      const prev = [];
+      for (let i = 0; i < nOld; i++) {
+        prev.push({
+          i,
+          x: oldOrig[i * 3],
+          y: oldOrig[i * 3 + 1],
+          k: oldOrig[i * 3 + 1] * 1e3 + oldOrig[i * 3]
+        });
+      }
+      prev.sort((a, b) => a.k - b.k);
+      const outCount = nNew > nOld ? nOld : nNew;
+      const assigned = new Array(outCount);
+      const nPair = Math.min(prev.length, fresh.length, outCount);
+      for (let i = 0; i < nPair; i++) {
+        assigned[i] = fresh[i];
+      }
+      for (let i = nPair; i < outCount; i++) {
+        const src = fresh.length ? fresh[Math.min(fresh.length - 1, Math.floor(i * fresh.length / outCount))] : null;
+        assigned[i] = src || {
+          x: prev[i % prev.length].x,
+          y: prev[i % prev.length].y,
+          z: 0,
+          r: 0,
+          g: 0,
+          b: 0
+        };
+      }
+      const byOldOrder = new Array(nOld);
+      for (let i = 0; i < nPair; i++) {
+        byOldOrder[prev[i].i] = assigned[i];
+      }
+      const positions = [];
+      const colors = [];
+      for (let i = 0; i < nOld; i++) {
+        const p = byOldOrder[i] || assigned[i] || (fresh.length ? fresh[i % fresh.length] : null);
+        if (!p) continue;
+        positions.push(p.x, p.y, p.z);
+        if (useColor) colors.push(p.r, p.g, p.b);
+      }
+      return { positions, colors };
+    }
+    function pixelToFrustum(x, y, width, height, options2) {
+      const { visW, visH } = frustumScale(options2);
+      return {
+        x: (x - width / 2) / width * visW,
+        y: (height / 2 - y) / height * visH
+      };
+    }
+    function scatterCloudPositions(positions, cloud, options2) {
+      const shape = String(options2.cloudShape || "disk");
+      const { sx, sy } = frustumScale(options2);
+      const depth = Math.max(sx, sy);
+      if (shape !== "galaxy" && shape !== "nebula") {
+        for (let i = 0; i < positions.length; i += 3) {
+          const ang = Math.random() * Math.PI * 2;
+          const rad = Math.sqrt(Math.random());
+          positions[i] = Math.cos(ang) * rad * sx;
+          positions[i + 1] = Math.sin(ang) * rad * sy;
+          positions[i + 2] = (Math.random() - 0.5) * depth * 0.06;
+        }
+        return;
+      }
+      const arms = Math.max(2, Math.min(7, Number(options2.cloudArms) || 3));
+      const twist = Number.isFinite(Number(options2.cloudTwist)) ? Number(options2.cloudTwist) : 2.7;
+      const rd = 0.34;
+      const expRad = () => {
+        let r;
+        do {
+          r = -rd * Math.log(1 - Math.random());
+        } while (r > 1.12);
+        return r;
+      };
+      for (let i = 0; i < positions.length; i += 3) {
+        const pick = Math.random();
+        let ux;
+        let uy;
+        let uz;
+        if (pick < 0.24) {
+          if (Math.random() < 0.38) {
+            ux = (Math.random() * 2 - 1) * 1.1;
+            uy = (Math.random() < 0.55 ? 1 : -1) * (0.72 + Math.random() * 0.38);
+          } else {
+            ux = (Math.random() * 2 - 1) * 1.1;
+            uy = (Math.random() * 2 - 1) * 1.1;
+          }
+          uz = (Math.random() - 0.5) * 0.34;
+        } else if (pick < 0.31) {
+          const rad = 0.14 * Math.pow(Math.random(), 0.55);
+          const ang = Math.random() * Math.PI * 2;
+          ux = Math.cos(ang) * rad;
+          uy = Math.sin(ang) * rad;
+          uz = (Math.random() - 0.5) * 0.28;
+        } else if (pick < 0.62) {
+          const arm = Math.floor(Math.random() * arms);
+          const armBase = arm / arms * Math.PI * 2;
+          const rad = Math.max(0.12, Math.min(1.05, expRad()));
+          const t = Math.min(1, rad);
+          const clump = Math.random() < 0.38 ? 0.018 * Math.sqrt(Math.random()) : 0;
+          const ang = armBase + rad * twist + (Math.random() - 0.5) * (0.045 + 0.03 * t) + clump;
+          const wobble = (Math.random() - 0.5) * (0.018 + (1 - t) * 0.012);
+          ux = Math.cos(ang) * rad + Math.cos(ang + Math.PI / 2) * wobble;
+          uy = Math.sin(ang) * rad + Math.sin(ang + Math.PI / 2) * wobble;
+          uz = (Math.random() - 0.5) * (0.04 + t * 0.12);
+        } else if (pick < 0.84) {
+          const ringIdx = Math.floor(Math.random() * Math.random() * 4);
+          const ring = 0.26 + ringIdx * 0.2;
+          const rad = ring + (Math.random() - 0.5) * 0.035;
+          const ang = Math.random() * Math.PI * 2;
+          if (Math.random() * Math.random() < 0.18) {
+            const skip = 0.05 + Math.random() * 0.16;
+            ux = Math.cos(ang) * Math.min(1.15, rad + skip);
+            uy = Math.sin(ang) * Math.min(1.15, rad + skip);
+          } else {
+            ux = Math.cos(ang) * rad;
+            uy = Math.sin(ang) * rad;
+          }
+          uz = (Math.random() - 0.5) * 0.09;
+        } else if (pick < 0.93) {
+          const rad = 0.88 + 0.55 * Math.pow(Math.random(), 0.45);
+          const ang = Math.random() * Math.PI * 2;
+          const ragged = 1 + (Math.random() - 0.5) * 0.3;
+          ux = Math.cos(ang) * rad * ragged;
+          uy = Math.sin(ang) * rad * ragged;
+          uz = (Math.random() - 0.5) * 0.18;
+        } else {
+          const cx = (Math.random() - 0.5) * 1.85;
+          const cy = (Math.random() - 0.5) * 1.45;
+          const cr = 0.02 + 0.1 * Math.sqrt(Math.random());
+          const ca = Math.random() * Math.PI * 2;
+          ux = cx + Math.cos(ca) * cr;
+          uy = cy + Math.sin(ca) * cr;
+          uz = (Math.random() - 0.5) * 0.22;
+        }
+        positions[i] = ux * sx;
+        positions[i + 1] = uy * sy;
+        positions[i + 2] = uz * depth;
+      }
+    }
+    function driftCloudPositions(positions, options2, nowMs, from = 0, to = -1) {
+      let speed = Number.isFinite(Number(options2.cloudDrift)) ? Number(options2.cloudDrift) : 42e-5;
+      if (options2._cloudPulseUntil && nowMs < options2._cloudPulseUntil) {
+        speed *= 2.4;
+      }
+      if (options2._ambientDriftScale) speed *= options2._ambientDriftScale;
+      if (!(speed > 0)) return;
+      const t = nowMs * 1e-3;
+      const hazeBreath = Number(options2._hazeBreath) > 0 ? Number(options2._hazeBreath) : 1;
+      const brown = 16e-5 * hazeBreath;
+      const end = to < 0 ? positions.length : Math.min(to, positions.length);
+      for (let i = from; i < end; i += 3) {
+        const x = positions[i];
+        const y = positions[i + 1];
+        const r = Math.hypot(x, y) || 1e-6;
+        const ang = Math.atan2(y, x) + speed * (0.55 + Math.min(r, 2) * 0.35);
+        const breath = 1 + Math.sin(t * 0.55 + r * 2.2 + i * 7e-4) * (0.012 * hazeBreath);
+        const shear = Math.sin(t * 0.32 + ang * 2) * (28e-4 * hazeBreath) * Math.min(r, 2);
+        const smoke = Math.sin(t * 0.22 + i * 11e-4) * 11e-4 * hazeBreath;
+        positions[i] = Math.cos(ang) * r * breath + Math.cos(ang) * shear + smoke + (Math.random() - 0.5) * brown;
+        positions[i + 1] = Math.sin(ang) * r * breath + Math.sin(ang) * shear + smoke * 0.65 + (Math.random() - 0.5) * brown;
+        positions[i + 2] += Math.sin(t * 0.7 + r * 3 + i * 1e-3) * (35e-5 * hazeBreath) + (Math.random() - 0.5) * brown * 0.4;
+      }
+    }
+    async function createParticleSystem(element, options2) {
       let particleData;
       const modelSrc = element.dataset.modelSrc;
       if (modelSrc) {
         try {
-          const positions2 = await loadModelGeometry(modelSrc, options);
+          const positions2 = await loadModelGeometry(modelSrc, options2);
           particleData = { positions: positions2, colors: [] };
         } catch (error2) {
           console.error(
             `particlesGL: Could not process model ${modelSrc}.`,
             error2
           );
-          const canvas = await elementToCanvas(element, options);
+          const canvas = await elementToCanvas(element, options2);
           particleData = { positions: [], colors: [] };
         }
-      } else if (options.geometry) {
-        particleData = { positions: options.geometry, colors: [] };
+      } else if (options2.geometry) {
+        particleData = { positions: options2.geometry, colors: [] };
       } else {
-        const canvas = await elementToCanvas(element, options);
+        const canvas = await elementToCanvas(element, options2);
         const ctx = canvas.getContext("2d");
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const tempPositions = [];
         const tempColors = [];
-        const useColorSampling2 = options.particleColor === "sample";
+        const useColorSampling2 = options2.particleColor === "sample";
         const isVideo = element.tagName.toLowerCase() === "video";
         const alphaThreshold = 128;
         const brightnessThreshold = 80;
-        for (let y = 0; y < canvas.height; y += options.sampling) {
-          for (let x = 0; x < canvas.width; x += options.sampling) {
+        for (let y = 0; y < canvas.height; y += options2.sampling) {
+          for (let x = 0; x < canvas.width; x += options2.sampling) {
             const i = (y * canvas.width + x) * 4;
             const r = imageData.data[i];
             const g = imageData.data[i + 1];
@@ -43946,19 +44367,15 @@ void main() {
               const isTextCanvas = !["img", "svg", "canvas", "video"].includes(
                 element.tagName.toLowerCase()
               );
-              if (isTextCanvas) {
-                const fov2 = 75 * (Math.PI / 180);
-                const cameraZ = 1.15;
-                const visibleHeight = 2 * Math.tan(fov2 / 2) * cameraZ;
-                const rect = element.getBoundingClientRect();
-                const elementAspect = rect.width / rect.height;
-                const visibleWidth = visibleHeight * elementAspect;
-                xPos = (x - canvas.width / 2) / canvas.width * visibleWidth;
-                yPos = (canvas.height / 2 - y) / canvas.height * visibleHeight;
-              } else {
-                xPos = (x - canvas.width / 2) * options.particleSpacing;
-                yPos = (canvas.height / 2 - y) * options.particleSpacing;
-              }
+              const mapped = pixelToFrustum(
+                x,
+                y,
+                canvas.width,
+                canvas.height,
+                options2
+              );
+              xPos = mapped.x;
+              yPos = mapped.y;
               tempPositions.push(xPos, yPos, 0);
               if (useColorSampling2) {
                 const colorR = r / 255;
@@ -43969,22 +44386,73 @@ void main() {
             }
           }
         }
-        particleData = { positions: tempPositions, colors: tempColors };
+        const { sx, sy } = frustumScale(options2);
+        const inkCount = Math.floor(tempPositions.length / 3);
+        const ambientN = Math.max(
+          700,
+          Math.min(5600, Math.floor(inkCount * 1.2))
+        );
+        const hazeN = Math.floor(ambientN * 0.62);
+        const starN = ambientN - hazeN;
+        for (let a = 0; a < hazeN; a++) {
+          const clump = Math.floor(Math.random() * 9);
+          const cx = (clump % 3 - 1) * 0.52 + (Math.random() - 0.5) * 0.32;
+          const cy = (Math.floor(clump / 3) - 1) * 0.38 + (Math.random() - 0.5) * 0.36;
+          const stretch = 0.55 + Math.random() * 0.9;
+          const spread = 0.06 + Math.random() * 0.22;
+          const ang = Math.random() * Math.PI * 2;
+          const rr = Math.pow(Math.random(), 0.7) * spread;
+          const ux = Math.max(
+            -1.12,
+            Math.min(1.12, cx + Math.cos(ang) * rr * stretch)
+          );
+          const uy = Math.max(
+            -1.05,
+            Math.min(1.05, cy + Math.sin(ang) * rr * 0.72)
+          );
+          const tau = Math.random();
+          const z = -0.04 - tau * 0.16;
+          tempPositions.push(ux * sx, uy * sy, z);
+          if (useColorSampling2) {
+            const dim = 0.1 + (1 - tau) * 0.14 + Math.random() * 0.06;
+            if (tau > 0.62) {
+              tempColors.push(dim * 0.74, dim * 0.86, dim * 1.1);
+            } else if (tau > 0.28) {
+              tempColors.push(dim * 0.88, dim * 0.93, dim * 1.02);
+            } else {
+              tempColors.push(dim * 1.06, dim * 0.9, dim * 0.72);
+            }
+          }
+        }
+        for (let a = 0; a < starN; a++) {
+          const edge = Math.random() < 0.42;
+          const ux = (Math.random() * 2 - 1) * (edge ? 1.18 : 1.02);
+          const uy = edge ? (Math.random() < 0.5 ? 1 : -1) * (0.48 + Math.random() * 0.62) : (Math.random() * 2 - 1) * 1.02;
+          tempPositions.push(ux * sx, uy * sy, (Math.random() - 0.5) * 0.14);
+          if (useColorSampling2) {
+            const dim = 0.28 + Math.random() * 0.24;
+            if (Math.random() < 0.18) {
+              tempColors.push(dim * 1.08, dim * 0.94, dim * 0.78);
+            } else {
+              tempColors.push(dim * 0.88, dim * 0.94, dim * 1.05);
+            }
+          }
+        }
+        particleData = {
+          positions: tempPositions,
+          colors: tempColors,
+          ambientStart: inkCount * 3
+        };
       }
       const { positions, colors } = particleData;
+      const ambientStart = particleData.ambientStart != null ? particleData.ambientStart : positions.length;
       const originalPositions = positions.slice();
       const originalColors = [...colors];
-      const cloud = options.cloud == null ? 1.05 : options.cloud;
+      const cloud = options2.cloud == null ? 1.05 : options2.cloud;
       if (cloud > 0) {
-        for (let i = 0; i < positions.length; i += 3) {
-          const ang = Math.random() * Math.PI * 2;
-          const rad = cloud * Math.sqrt(Math.random());
-          positions[i] = Math.cos(ang) * rad;
-          positions[i + 1] = Math.sin(ang) * rad * 0.62;
-          positions[i + 2] = (Math.random() - 0.5) * cloud * 0.06;
-        }
+        scatterCloudPositions(positions, cloud, options2);
       }
-      const useColorSampling = options.particleColor === "sample" && colors.length > 0;
+      const useColorSampling = options2.particleColor === "sample" && colors.length > 0;
       const geometry = new BufferGeometry();
       geometry.setAttribute(
         "position",
@@ -44005,25 +44473,31 @@ void main() {
         );
       }
       const material = new PointsMaterial({
-        size: options.particleSize,
-        map: createCharacterSprite(options.character, options, useColorSampling),
+        size: options2.particleSize,
+        map: createCharacterSprite(options2.character, options2, useColorSampling),
         transparent: true,
-        alphaTest: 0.5,
+        // Soft stars must survive; 0.5 alphaTest erased the ambient field.
+        alphaTest: 0.12,
         sizeAttenuation: true,
-        vertexColors: useColorSampling
+        vertexColors: useColorSampling,
+        depthWrite: false
       });
       const particleSystem = new Points(geometry, material);
-      particleSystem.userData = { options, useColorSampling };
+      particleSystem.userData = {
+        options: options2,
+        useColorSampling,
+        ambientStart
+      };
       return particleSystem;
     }
-    function createCharacterSprite(character, options, useColorSampling = false) {
+    function createCharacterSprite(character, options2, useColorSampling = false) {
       const canvas = document.createElement("canvas");
       const size = 64;
       canvas.width = size;
       canvas.height = size;
       const ctx = canvas.getContext("2d");
-      ctx.fillStyle = useColorSampling ? "#ffffff" : options.particleColor || "#8c8c8c";
-      ctx.font = `${options.fontSize || 48}px ${options.fontFamily || "monospace"}`;
+      ctx.fillStyle = useColorSampling ? "#ffffff" : options2.particleColor || "#8c8c8c";
+      ctx.font = `${options2.fontSize || 48}px ${options2.fontFamily || "monospace"}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(character, size / 2, size / 2);
@@ -44060,9 +44534,9 @@ void main() {
       };
     }
     class ParticlesGLInstance {
-      constructor(options, elements) {
+      constructor(options2, elements) {
         this.id = `particles-gl-${++instanceCounter}`;
-        this.options = options;
+        this.options = options2;
         this.elements = elements;
         this.initialized = false;
       }
@@ -44139,6 +44613,33 @@ void main() {
           this.updateLiveProperties(newOptions, oldOptions);
         }
       }
+      // Living screen: reshape the cloud to a new board aspect without tearing WebGL down.
+      reflowCloud(opts = {}) {
+        if (!this.initialized || !globalRenderer) return;
+        this.options = { ...this.options, ...opts };
+        const now = performance.now();
+        for (let i = 0; i < this.elements.length; i++) {
+          const element = this.elements[i];
+          const elementId = element.id || `element-${i}`;
+          const instanceId = this.id + "-" + elementId;
+          const systemData = globalRenderer.particleSystems.get(instanceId);
+          if (!systemData || !systemData.system || !systemData.system.geometry) {
+            continue;
+          }
+          systemData.options = { ...systemData.options, ...opts };
+          const held = systemData.cloudHoldUntil && now < systemData.cloudHoldUntil;
+          const posAttr = systemData.system.geometry.attributes.position;
+          if (!posAttr) continue;
+          if (held || opts.force) {
+            const cloud = systemData.options.cloud == null ? 1.05 : systemData.options.cloud;
+            scatterCloudPositions(posAttr.array, cloud, systemData.options);
+            posAttr.needsUpdate = true;
+            if (opts.pulse) {
+              systemData.options._cloudPulseUntil = now + 480;
+            }
+          }
+        }
+      }
       updateLiveProperties(newOptions, oldOptions) {
         if (!globalRenderer) return;
         for (let i = 0; i < this.elements.length; i++) {
@@ -44181,14 +44682,14 @@ void main() {
           }
         }
       }
-      createCharacterSprite(character, options, useColorSampling = false) {
+      createCharacterSprite(character, options2, useColorSampling = false) {
         const canvas = document.createElement("canvas");
         const size = 64;
         canvas.width = size;
         canvas.height = size;
         const ctx = canvas.getContext("2d");
-        ctx.fillStyle = useColorSampling ? "#ffffff" : options.particleColor || "#8c8c8c";
-        ctx.font = `${options.fontSize || 48}px ${options.fontFamily || "monospace"}`;
+        ctx.fillStyle = useColorSampling ? "#ffffff" : options2.particleColor || "#8c8c8c";
+        ctx.font = `${options2.fontSize || 48}px ${options2.fontFamily || "monospace"}`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(character, size / 2, size / 2);
@@ -44214,44 +44715,61 @@ void main() {
           const currentWidth = window.innerWidth;
           const currentHeight = window.innerHeight;
           const currentDevicePixelRatio = window.devicePixelRatio;
-          const widthChanged = Math.abs(currentWidth - lastWidth) > 10;
-          const heightChanged = isMobile ? false : Math.abs(currentHeight - lastHeight) > 100;
+          const vv = window.visualViewport;
+          const vvW = vv ? vv.width : currentWidth;
+          const vvH = vv ? vv.height : currentHeight;
+          const widthChanged = Math.abs(currentWidth - lastWidth) > 8;
+          const heightChanged = Math.abs(currentHeight - lastHeight) > 8;
           const pixelRatioChanged = currentDevicePixelRatio !== lastDevicePixelRatio;
           if (widthChanged || heightChanged || pixelRatioChanged) {
+            const aspect2 = Math.max(0.35, vvW / Math.max(vvH, 1));
             for (const [, instance] of activeInstances) {
-              if (instance && instance.initialized) {
-                instance.cleanup(true);
-                setTimeout(() => {
-                  instance.init();
-                }, 50);
+              if (instance && instance.initialized && instance.reflowCloud) {
+                instance.reflowCloud({
+                  cloudFillAspect: aspect2,
+                  pulse: true
+                });
               }
             }
             lastWidth = currentWidth;
             lastHeight = currentHeight;
             lastDevicePixelRatio = currentDevicePixelRatio;
           }
-        }, 250);
+        }, 120);
       };
       const handleOrientationChange = () => {
-        if (isMobile) {
-          setTimeout(() => {
-            handleResize();
-          }, 500);
-        }
+        setTimeout(() => {
+          handleResize();
+        }, isMobile ? 400 : 120);
       };
       window.addEventListener("resize", handleResize);
-      if (isMobile) {
-        window.addEventListener("orientationchange", handleOrientationChange);
+      window.addEventListener("orientationchange", handleOrientationChange);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", handleResize);
+        window.visualViewport.addEventListener("scroll", handleResize);
       }
-      resizeObserver = { handleResize, handleOrientationChange, isMobile };
+      resizeObserver = {
+        handleResize,
+        handleOrientationChange,
+        isMobile,
+        visualViewport: !!window.visualViewport
+      };
     }
     function cleanupGlobalResizeObserver() {
       if (resizeObserver) {
         window.removeEventListener("resize", resizeObserver.handleResize);
-        if (resizeObserver.isMobile) {
-          window.removeEventListener(
-            "orientationchange",
-            resizeObserver.handleOrientationChange
+        window.removeEventListener(
+          "orientationchange",
+          resizeObserver.handleOrientationChange
+        );
+        if (resizeObserver.visualViewport && window.visualViewport) {
+          window.visualViewport.removeEventListener(
+            "resize",
+            resizeObserver.handleResize
+          );
+          window.visualViewport.removeEventListener(
+            "scroll",
+            resizeObserver.handleResize
           );
         }
         resizeObserver = null;
@@ -44277,6 +44795,13 @@ void main() {
         velocityInfluence: 0.3,
         returnSpeed: 0.05,
         cloud: 1.05,
+        cloudShape: "disk",
+        cloudArms: 3,
+        cloudTwist: 2.55,
+        cloudAspect: 0.56,
+        cloudFill: 1.14,
+        cloudFillAspect: 16 / 9,
+        cloudDrift: 42e-5,
         fontSize: 48,
         fontFamily: "monospace",
         videoUpdateRate: 100,
@@ -44284,20 +44809,21 @@ void main() {
         geometry: null,
         on: {}
       };
-      const options = { ...defaults, ...userOptions };
-      const elements = document.querySelectorAll(options.target);
+      const options2 = { ...defaults, ...userOptions };
+      const elements = document.querySelectorAll(options2.target);
       if (elements.length === 0) {
         console.error(
-          `particlesGL: No elements found with selector "${options.target}"`
+          `particlesGL: No elements found with selector "${options2.target}"`
         );
         return null;
       }
-      const instance = new ParticlesGLInstance(options, Array.from(elements));
+      const instance = new ParticlesGLInstance(options2, Array.from(elements));
       instance.init();
       return {
         init: () => instance.init(),
         cleanup: () => instance.cleanup(),
         updateOptions: (newOptions) => instance.updateOptions(newOptions),
+        reflowCloud: (opts) => instance.reflowCloud(opts),
         options: instance.options
       };
     };
@@ -44305,25 +44831,189 @@ void main() {
   })();
   var particlesGL_default = particlesGL;
 
-  // public/widgets/nn-relu/dust.js
-  var SILVER = "#f4f7fb";
-  var TEXT = "#f7f9fb";
-  var DUST_SVG = "svg.nn-tv, svg.nn-dust, svg.dk-svg, svg.ig-triptych-svg, .ls-chart > svg";
-  var plates = [];
-  var dustSeq = 0;
-  var wordFx = null;
-  var loopOn = false;
-  var busy = false;
-  var readyResolve = () => {
+  // public/widgets/dust/dust-ui-kit.contract.js
+  var T27DustUiKit = {
+    "ID": "theme/dust-ui-kit",
+    "STAR_DUST_ONLY": 1,
+    "SCROLL_NATIVE_DECK": 1,
+    "SCROLL_WHEEL_HOST": 1,
+    "SCROLL_SNAP": "none",
+    "SCRUB_STABLE_KEY": 1,
+    "SCRUB_SINGLE_PLATE_BAKE": 1,
+    "SCRUB_COMMIT_THRESH_CENTI": 88,
+    "MORPH_HOME_SNAP_CENTI": 100,
+    "MORPH_RETURN_SPEED_E2": 92,
+    "SPEC_HOLD_HOMES": 1,
+    "SPEC_FORBID_GLYPH_MORPH": 1,
+    "SPEC_HOST_BG": "rgba(0,0,0,0.58)",
+    "K_CLOUD_HOLD_MS": 280,
+    "K_GATHER_MS": 1200,
+    "K_RETURN_SPEED_E2": 92,
+    "K_PARTICLE_SIZE_E4": 22,
+    "K_SAMPLING": 3,
+    "K_VELOCITY_INFLUENCE_E2": 8,
+    "K_CANVAS_LONG": 1920,
+    "K_GLYPH_LBL_PX": 58,
+    "K_GLYPH_SUB_PX": 32,
+    "K_GLYPH_SUB_STROKE_E2": 14,
+    "K_GLYPH_LETTER_SPACING": "0.03em",
+    "K_GLYPH_TEXT_FILL": "#f8fafc",
+    "K_GLYPH_SUB_FILL": "#e2e8f0",
+    "PAGER_OUTSIDE_SCROLL": 1,
+    "PAGER_DOT_PX": 3,
+    "PAGER_HIDE_COUNT": 1,
+    "BOOT_GATE": 1,
+    "BOOT_LOGO_ONLY": 1,
+    "BOOT_FORBID_PROSE": 1,
+    "BOOT_LOGO_HREF": "/widgets/dust/logo-t27.svg",
+    "BOOT_MARK_PX": 72,
+    "BOOT_FADE_MS": 280,
+    "BOOT_MAX_MS": 4200,
+    "BOOT_HOLD_MS": 120,
+    "METAL_BEAM_BW": 1,
+    "T27F_BRIDGE": "specs/theme/lesson_t27f_bridge.t27",
+    "KIT_BUTTON_HOST": ".ls-tab",
+    "KIT_LOADER_HOST": ".ls-boot",
+    "KIT_LAW_UI": "specs/t27f/ui_kit.t27",
+    "KIT_LAW_CATALOG": "specs/t27f/ui_kit_catalog.t27",
+    "KIT_LAW_THEME": "specs/t27f/vf_theme.t27",
+    "KIT_LAW_MOOD": "specs/t27f/vf_mood.t27",
+    "KIT_LAW_CHAT": "apps/website/specs/chat/course-chat.t27",
+    "KIT_FN_TEXT_MD": "kit_text_md",
+    "KIT_FN_CHAT_COMPOSER": "kit_chat_composer",
+    "KIT_FN_CHAT_SEND": "kit_chat_send",
+    "KIT_FN_TAB_PILL": "kit_tab_pill",
+    "KIT_METAL_MARK": 16316664,
+    "KIT_METAL_BG": 0,
+    "KIT_SEND_PX": 36,
+    "KIT_BOOT_MINIMAL": 1,
+    "KIT_STORY_HOST": "#/uikit"
   };
-  if (typeof window !== "undefined") {
-    window.__dustReady = new Promise((resolve) => {
-      readyResolve = resolve;
+  if (typeof window !== "undefined") window.T27DustUiKit = T27DustUiKit;
+
+  // public/widgets/dust/factory.js
+  var registry = /* @__PURE__ */ new Map();
+  var DEFAULT_PLATE = {
+    character: "\u25CF",
+    fontSize: 40,
+    fontFamily: "Inter, system-ui, sans-serif",
+    // dust_theme_factory.t27 — smaller grain + dense sample = sharper Cyrillic.
+    particleSize: (Number(T27DustUiKit.K_PARTICLE_SIZE_E4) || 28) / 1e4,
+    particleColor: T27DustUiKit.K_GLYPH_TEXT_FILL || "#f8fafc",
+    sampling: Number(T27DustUiKit.K_SAMPLING) || 3,
+    tilt: false,
+    cloud: 1.05,
+    // Galaxy spawn: exponential disk + spiral arms (not a flat oval).
+    cloudShape: "galaxy",
+    cloudArms: 3,
+    cloudTwist: 3.12,
+    cloudFill: 1.42,
+    cloudFillAspect: 16 / 9,
+    cloudDrift: 68e-5,
+    gather: true,
+    // FIRST PAINT knobs from dust_theme_factory.t27 / dust_ui_kit.t27 (emitted contract).
+    cloudHold: T27DustUiKit.K_CLOUD_HOLD_MS,
+    gatherMs: T27DustUiKit.K_GATHER_MS,
+    // Living poke: touch / pointer while cloud or formed drawing.
+    // Soft poke — living, not aggressive cursor chase.
+    displaceStrength: 0.28,
+    displaceRadius: 0.09,
+    velocityInfluence: (Number(T27DustUiKit.K_VELOCITY_INFLUENCE_E2) || 8) / 100,
+    returnSpeed: T27DustUiKit.K_RETURN_SPEED_E2 / 100,
+    morphHomeSnap: T27DustUiKit.MORPH_HOME_SNAP_CENTI / 100,
+    videoUpdateRate: 120
+  };
+  var DEFAULT_WORD = {
+    character: "\u25CF",
+    fontSize: 64,
+    fontFamily: "Inter, system-ui, sans-serif",
+    particleColor: "#f7f9fb",
+    sampling: Number(T27DustUiKit.K_SAMPLING) || 3,
+    tilt: false,
+    cloud: 1.7,
+    gather: true,
+    cloudHold: 180,
+    gatherMs: 700,
+    displaceStrength: 0.22,
+    displaceRadius: 0.08,
+    velocityInfluence: 0.15,
+    returnSpeed: 0.14
+  };
+  var DEFAULT_SHELF_POSES = {
+    "act-a": "translate(4px, 88px) scale(1.36)",
+    "act-b": "translate(532px, 88px) scale(1.36)",
+    "act-c": "translate(1060px, 88px) scale(1.36)"
+  };
+  function themeFromWidget(W2) {
+    const w = W2 || (typeof window !== "undefined" ? window.T27_WIDGET : null) || {};
+    const id = String(w.K_DUST_THEME || w.ID || "course-dust");
+    const colors = {
+      silver: w.K_DUST_SILVER || "#d5deea",
+      text: w.K_DUST_TEXT || "#eef3f9",
+      gold: w.K_DUST_GOLD || "#e4b15a"
+    };
+    return normalizeTheme({
+      id,
+      viewBox: w.K_DUST_VIEWBOX || "0 18 1600 612",
+      shelfClass: "nn-tv--shelf",
+      shelfPoses: Object.assign({}, DEFAULT_SHELF_POSES),
+      restPoseClasses: Array.isArray(w.K_DUST_REST) ? w.K_DUST_REST : [],
+      colors,
+      canvasLong: Number(w.K_DUST_CANVAS) || Number(T27DustUiKit.K_CANVAS_LONG) || 1920
     });
   }
-  function isGold(c) {
+  function normalizeTheme(raw) {
+    if (!raw || !raw.id) throw new Error("dust theme needs id");
+    const colors = Object.assign(
+      { silver: "#d5deea", text: "#eef3f9", gold: "#e4b15a" },
+      raw.colors || {}
+    );
+    return {
+      id: String(raw.id),
+      svgSelector: raw.svgSelector || "svg.nn-tv, svg.nn-dust, svg.dk-svg, svg.ig-triptych-svg, .ls-chart > svg",
+      wordSelector: raw.wordSelector || ".pgl-clip, .dust-word, .nn-ask",
+      viewBox: raw.viewBox || "0 18 1600 612",
+      shelfClass: raw.shelfClass || "nn-tv--shelf",
+      shelfPoses: Object.assign({}, DEFAULT_SHELF_POSES, raw.shelfPoses || {}),
+      restPoseClasses: Array.isArray(raw.restPoseClasses) ? raw.restPoseClasses.slice() : [],
+      colors,
+      canvasLong: raw.canvasLong || Number(T27DustUiKit.K_CANVAS_LONG) || 1920,
+      plateParticle: Object.assign({}, DEFAULT_PLATE, raw.plateParticle || {}),
+      wordParticle: Object.assign({}, DEFAULT_WORD, raw.wordParticle || {})
+    };
+  }
+  function registerTheme(theme) {
+    const t = normalizeTheme(theme);
+    registry.set(t.id, t);
+    return t;
+  }
+  function getTheme(idOrTheme) {
+    if (!idOrTheme) return null;
+    if (typeof idOrTheme === "string") return registry.get(idOrTheme) || null;
+    if (idOrTheme.id && registry.has(idOrTheme.id)) return registry.get(idOrTheme.id);
+    return normalizeTheme(idOrTheme);
+  }
+  function resolveTheme(idOrTheme) {
+    const W2 = typeof window !== "undefined" && window.T27_WIDGET ? window.T27_WIDGET : null;
+    const fromWidget = W2 && (W2.K_DUST_THEME || W2.ID);
+    const key = idOrTheme || fromWidget || "nn-relu";
+    let theme = typeof key === "string" ? getTheme(key) : getTheme(key);
+    if (!theme && W2) {
+      theme = registerTheme(themeFromWidget(W2));
+    }
+    if (!theme && typeof key === "string") {
+      theme = registerTheme(themeFromWidget({ ID: key, K_DUST_THEME: key }));
+    }
+    if (!theme) theme = getTheme("nn-relu");
+    if (!theme) throw new Error("dust theme not registered: " + key);
+    return theme;
+  }
+  function isGold(c, goldHex) {
     const m = String(c).match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-    if (!m) return /e4b15a/i.test(String(c));
+    if (!m) {
+      const hex = String(goldHex || "#e4b15a").replace("#", "");
+      return new RegExp(hex, "i").test(String(c));
+    }
     const r = +m[1];
     const g = +m[2];
     const b = +m[3];
@@ -44343,397 +45033,1346 @@ void main() {
     const fov2 = 75 * Math.PI / 180;
     const visH = 2 * Math.tan(fov2 / 2) * 1.15;
     const visW = visH * aspect2;
-    const sampleW = aspect2 >= 1 ? 2048 : Math.round(2048 * aspect2);
-    const sampleH = aspect2 >= 1 ? Math.round(2048 / aspect2) : 2048;
-    return Math.min(visW / sampleW, visH / sampleH) * 0.62;
+    const sampleW = aspect2 >= 1 ? 2200 : Math.round(2200 * aspect2);
+    const sampleH = aspect2 >= 1 ? Math.round(2200 / aspect2) : 2200;
+    return Math.min(visW / sampleW, visH / sampleH) * 0.52;
   }
   function cloudHold() {
     return /[?&]phase=cloud\b/.test(location.search);
   }
-  const SHELF = {
-    "act-a": "translate(40px, 250px) scale(1)",
-    "act-b": "translate(600px, 250px) scale(1)",
-    "act-c": "translate(1160px, 250px) scale(1)"
-  };
-  const DESK_VIEWBOX = "0 0 1600 900";
-  function lockTriptychShelf(svg) {
-    if (!svg || svg.classList.contains("nn-tv--shelf")) return;
-    svg.classList.add("nn-tv--shelf");
-    svg.setAttribute("viewBox", DESK_VIEWBOX);
-    const fig = svg.closest(".ig-triptych");
-    if (fig) fig.dataset.tripMode = "desk";
-  }
-  function bakeSvg(svg) {
-    const clone = svg.cloneNode(true);
-    clone.setAttribute("viewBox", DESK_VIEWBOX);
-    const style = clone.querySelector("style");
-    if (style && style.textContent) {
-      style.textContent = style.textContent.replace(/animation\s*:[^;]*;/g, "animation:none;");
-    }
-    const live = svg.querySelectorAll("*");
-    const copy = clone.querySelectorAll("*");
-    const kill = [];
-    for (let i = 0; i < live.length; i++) {
-      const src = live[i];
-      const el = copy[i];
-      const cs = getComputedStyle(src);
-      const tag = src.localName;
-      el.style.animation = "none";
-      if (cs.display === "none") {
-        kill.push(el);
-        continue;
-      }
-      el.style.visibility = "visible";
-      const shelf = src.classList && [...src.classList].map((c) => SHELF[c]).find(Boolean);
-      if (shelf) {
-        el.style.transform = shelf;
-        el.style.opacity = "1";
-      } else if (src.classList && (src.classList.contains("a-gate") || src.classList.contains("c-gate") || src.classList.contains("a-spike") || src.classList.contains("a-shadow") || src.classList.contains("b-hinge"))) {
-        el.style.transform = "none";
-      } else if (cs.transform && cs.transform !== "none") {
-        el.style.transform = cs.transform;
-      }
-      el.style.transformOrigin = cs.transformOrigin;
-      el.style.transformBox = cs.transformBox;
-      el.style.display = cs.display;
-      if (!shelf) {
-        const o = parseFloat(cs.opacity);
-        if (Number.isFinite(o)) el.style.opacity = String(lift(o));
-      }
-      if (tag === "text" || tag === "tspan") {
-        el.style.fontFamily = "Inter, system-ui, sans-serif";
-        const px2 = parseFloat(cs.fontSize) || 18;
-        const sub = src.classList && src.classList.contains("sub");
-        el.style.fontSize = (sub ? px2 * 1.2 : px2) + "px";
-        el.style.fontWeight = sub ? "600" : "700";
-        el.style.letterSpacing = cs.letterSpacing;
-        el.style.fill = isGold(cs.fill) ? cs.fill : TEXT;
-        el.style.stroke = "none";
-        el.style.paintOrder = "normal";
-        continue;
-      }
-      if (cs.stroke && cs.stroke !== "none") {
-        el.style.stroke = isGold(cs.stroke) ? "#e4b15a" : SILVER;
-        const sw = parseFloat(cs.strokeWidth) || 2;
-        el.style.strokeWidth = String(Math.max(sw * 1.35, sw + 1.2));
-        el.style.strokeLinecap = "round";
-        el.style.strokeLinejoin = "round";
-        el.style.strokeDasharray = "none";
-        el.style.strokeDashoffset = "0";
-      }
-      if (cs.fill && cs.fill !== "none") {
-        if (isGold(cs.fill)) el.style.fill = "#e4b15a";
-        else if (isBlack(cs.fill)) el.style.fill = "none";
-        else el.style.fill = SILVER;
-      }
-    }
-    for (const el of kill) {
-      if (el && el.parentNode) el.parentNode.removeChild(el);
-    }
-    clone.style.opacity = "1";
-    clone.style.visibility = "visible";
-    clone.removeAttribute("aria-hidden");
-    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-    return new XMLSerializer().serializeToString(clone);
-  }
-  function attach(svg) {
-    if (!svg || svg.dataset.dust === "1") return null;
-    const box = svg.getBoundingClientRect();
-    if (box.width < 24 || box.height < 24) return null;
-    lockTriptychShelf(svg);
-    svg.dataset.dust = "1";
-    svg.classList.add("nn-dust");
-    const host = svg.parentElement || svg;
-    if (getComputedStyle(host).position === "static") host.style.position = "relative";
-    const canvas = document.createElement("canvas");
-    const vb = (svg.getAttribute("viewBox") || "0 0 1600 900").trim().split(/[\s,]+/).map(Number);
-    const aspect2 = vb.length === 4 && vb[3] ? vb[2] / vb[3] : box.width / Math.max(box.height, 1);
-    const long = 1280;
-    canvas.width = aspect2 >= 1 ? long : Math.round(long * aspect2);
-    canvas.height = aspect2 >= 1 ? Math.round(long / aspect2) : long;
-    const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    const stream = canvas.captureStream(0);
-    const track = stream.getVideoTracks()[0];
-    const video = document.createElement("video");
-    const id = "nn-dust-" + ++dustSeq;
-    video.id = id;
-    video.className = "nn-dust-src";
-    video.muted = true;
-    video.defaultMuted = true;
-    video.playsInline = true;
-    video.autoplay = true;
-    video.srcObject = stream;
-    video.setAttribute("aria-hidden", "true");
-    video.style.cssText = "position:absolute;opacity:0;pointer-events:none;margin:0;padding:0;border:0";
-    host.appendChild(video);
-    const place = () => {
-      const hr = host.getBoundingClientRect();
-      const sr = svg.getBoundingClientRect();
-      video.style.left = sr.left - hr.left + "px";
-      video.style.top = sr.top - hr.top + "px";
-      video.style.width = Math.max(1, sr.width) + "px";
-      video.style.height = Math.max(1, sr.height) + "px";
+  function createDust(themeIdOrTheme, deps) {
+    const particlesGL2 = deps && deps.particlesGL;
+    if (!particlesGL2) throw new Error("createDust needs particlesGL");
+    const theme = resolveTheme(themeIdOrTheme);
+    const plates = [];
+    let dustSeq = 0;
+    let wordFx = null;
+    let loopOn = false;
+    let busy = false;
+    let readyResolve = () => {
     };
-    place();
-    const item = { svg, video, canvas, ctx, track, aspect: aspect2, id, fx: null };
-    item.flush = () => new Promise((resolve) => {
+    const ready = typeof window !== "undefined" ? new Promise((resolve) => {
+      readyResolve = resolve;
+    }) : Promise.resolve();
+    if (typeof window !== "undefined") {
+      window.__dustReady = ready;
+    }
+    function lockTriptychShelf(svg) {
+      if (!svg || theme.shelfClass && svg.classList.contains(theme.shelfClass)) return;
+      if (theme.shelfClass) svg.classList.add(theme.shelfClass);
+      if (!svg.getAttribute("viewBox") && !svg.classList.contains("nn-dust-story") && !svg.dataset.storyPin) {
+        svg.setAttribute("viewBox", theme.viewBox);
+      }
+      const fig = svg.closest(".ig-triptych");
+      if (fig) fig.dataset.tripMode = "desk";
+    }
+    function bakeSvg(svg) {
+      const clone = svg.cloneNode(true);
+      const liveVb = svg.getAttribute("viewBox") || theme.viewBox;
+      clone.setAttribute("viewBox", liveVb);
+      const vbParts = String(liveVb).trim().split(/[\s,]+/).map(Number);
+      const vbW = vbParts.length >= 4 && vbParts[2] > 0 ? vbParts[2] : 1600;
+      const vbH = vbParts.length >= 4 && vbParts[3] > 0 ? vbParts[3] : 720;
+      clone.setAttribute("width", String(vbW));
+      clone.setAttribute("height", String(vbH));
+      const style = clone.querySelector("style");
+      if (style && style.textContent) {
+        style.textContent = style.textContent.replace(/animation\s*:[^;}]+;?/gi, "animation:none;").replace(/transform\s*:[^;}]+;?/gi, "transform:none;");
+      }
+      const live = svg.querySelectorAll("*");
+      const copy = clone.querySelectorAll("*");
+      const kill = [];
+      const silver = theme.colors.silver;
+      const text = theme.colors.text;
+      const gold = theme.colors.gold;
+      const rest = theme.restPoseClasses;
+      for (let i = 0; i < live.length; i++) {
+        const src = live[i];
+        const el = copy[i];
+        const cs = getComputedStyle(src);
+        const tag = src.localName;
+        el.style.animation = "none";
+        const isMutedCaption = src.getAttribute && src.getAttribute("data-dust-caption") === "1";
+        if (cs.display === "none" && !isMutedCaption) {
+          kill.push(el);
+          continue;
+        }
+        el.style.visibility = "visible";
+        const shelf = src.classList && [...src.classList].map((c) => theme.shelfPoses[c]).find(Boolean);
+        if (shelf) {
+          el.style.transform = shelf;
+          el.style.opacity = "1";
+        } else if (src.classList && rest.some((c) => src.classList.contains(c))) {
+          el.style.transform = "none";
+        } else if (cs.transform && cs.transform !== "none") {
+          el.style.transform = cs.transform;
+        }
+        el.style.transformOrigin = cs.transformOrigin;
+        el.style.transformBox = cs.transformBox;
+        el.style.display = cs.display;
+        if (!shelf) {
+          const o = parseFloat(cs.opacity);
+          if (Number.isFinite(o)) el.style.opacity = String(lift(o));
+        }
+        if (tag === "text" || tag === "tspan") {
+          el.style.fontFamily = "Inter, system-ui, sans-serif";
+          const sub = src.classList && src.classList.contains("sub");
+          const lbl = src.classList && src.classList.contains("lbl");
+          const attrPx = parseFloat(src.getAttribute("font-size"));
+          const lblPx = Number(T27DustUiKit.K_GLYPH_LBL_PX) || 54;
+          const subPx = Number(T27DustUiKit.K_GLYPH_SUB_PX) || 28;
+          const classPx = lbl ? lblPx : sub ? subPx : 0;
+          const px2 = classPx || attrPx || parseFloat(cs.fontSize) || 18;
+          el.style.fontSize = px2 + "px";
+          el.setAttribute("font-size", String(px2));
+          el.style.fontWeight = lbl ? "800" : "700";
+          el.style.letterSpacing = T27DustUiKit.K_GLYPH_LETTER_SPACING || "0.03em";
+          el.style.opacity = "1";
+          el.style.visibility = "visible";
+          const ink = sub ? T27DustUiKit.K_GLYPH_SUB_FILL || "#e2e8f0" : T27DustUiKit.K_GLYPH_TEXT_FILL || text || "#f8fafc";
+          el.style.fill = isGold(cs.fill, gold) ? cs.fill : ink;
+          el.removeAttribute("aria-hidden");
+          const strokeE2 = Number(T27DustUiKit.K_GLYPH_SUB_STROKE_E2) || 10;
+          if (lbl && px2 >= 48) {
+            el.style.stroke = ink;
+            el.style.strokeWidth = String(Math.max(0.8, px2 * 0.018));
+            el.style.paintOrder = "stroke fill";
+          } else {
+            el.style.stroke = ink;
+            el.style.strokeWidth = String(Math.max(1.4, px2 * strokeE2 / 100));
+            el.style.paintOrder = "stroke fill";
+          }
+          el.setAttribute("dominant-baseline", "alphabetic");
+          el.style.dominantBaseline = "alphabetic";
+          continue;
+        }
+        if (cs.stroke && cs.stroke !== "none") {
+          el.style.stroke = isGold(cs.stroke, gold) ? gold : silver;
+          const sw = parseFloat(cs.strokeWidth) || 2;
+          el.style.strokeWidth = String(Math.max(sw * 1.35, sw + 1.2));
+          el.style.strokeLinecap = "round";
+          el.style.strokeLinejoin = "round";
+          el.style.strokeDasharray = "none";
+          el.style.strokeDashoffset = "0";
+        }
+        if (cs.fill && cs.fill !== "none") {
+          if (isGold(cs.fill, gold)) el.style.fill = gold;
+          else if (isBlack(cs.fill)) el.style.fill = "none";
+          else el.style.fill = silver;
+        }
+      }
+      for (const el of kill) {
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+      }
+      clone.style.opacity = "1";
+      clone.style.visibility = "visible";
+      clone.removeAttribute("aria-hidden");
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      return new XMLSerializer().serializeToString(clone);
+    }
+    function attach(svg) {
+      if (!svg || svg.dataset.dust === "1") return null;
+      if (svg.classList && svg.classList.contains("nn-tv") && !svg.dataset.storyPin) {
+        return null;
+      }
+      const box = svg.getBoundingClientRect();
+      const isStory = !!(svg.dataset && svg.dataset.storyPin === "1");
+      if (!isStory && (box.width < 24 || box.height < 24)) return null;
+      lockTriptychShelf(svg);
+      svg.dataset.dust = "1";
+      svg.classList.add("nn-dust");
+      svg.style.opacity = "0";
+      svg.style.visibility = "hidden";
+      svg.setAttribute("aria-hidden", "true");
+      const host = svg.parentElement || svg;
+      const board = svg.closest(".ig-triptych") || host;
+      const shell = svg.closest(".ls") || document.querySelector("html.embed .ls") || board;
+      if (getComputedStyle(shell).position === "static") shell.style.position = "relative";
+      const canvas = document.createElement("canvas");
+      const shellBox = shell.getBoundingClientRect();
+      const aspect2 = shellBox.width > 8 && shellBox.height > 8 ? shellBox.width / shellBox.height : box.width / Math.max(box.height, 1);
+      const long = theme.canvasLong;
+      canvas.width = aspect2 >= 1 ? long : Math.round(long * aspect2);
+      canvas.height = aspect2 >= 1 ? Math.round(long / aspect2) : long;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      const stream = canvas.captureStream(0);
+      const track = stream.getVideoTracks()[0];
+      const video = document.createElement("video");
+      const id = "nn-dust-" + ++dustSeq;
+      video.id = id;
+      video.className = "nn-dust-src";
+      video.dataset.dustBackdrop = "1";
+      video.muted = true;
+      video.defaultMuted = true;
+      video.playsInline = true;
+      video.autoplay = true;
+      video.srcObject = stream;
+      video.setAttribute("aria-hidden", "true");
+      video.style.cssText = "position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;margin:0;padding:0;border:0;z-index:0";
+      shell.appendChild(video);
+      const place = () => {
+        const sr = shell.getBoundingClientRect();
+        video.style.left = "0";
+        video.style.top = "0";
+        video.style.width = "100%";
+        video.style.height = "100%";
+        item.aspect = sr.width / Math.max(sr.height, 1);
+        const nextW = item.aspect >= 1 ? long : Math.round(long * item.aspect);
+        const nextH = item.aspect >= 1 ? Math.round(long / item.aspect) : long;
+        if (canvas.width !== nextW || canvas.height !== nextH) {
+          canvas.width = nextW;
+          canvas.height = nextH;
+        }
+      };
+      const item = {
+        svg,
+        video,
+        canvas,
+        ctx,
+        track,
+        aspect: aspect2,
+        id,
+        fx: null,
+        board,
+        host,
+        shell
+      };
       place();
-      let xml = "";
+      item.flush = () => new Promise((resolve) => {
+        place();
+        let xml = "";
+        try {
+          xml = bakeSvg(svg);
+        } catch (err) {
+          resolve();
+          return;
+        }
+        if (item._bakeXml === xml && item._bakeReady) {
+          resolve();
+          return;
+        }
+        item._bakeXml = xml;
+        const url = URL.createObjectURL(new Blob([xml], { type: "image/svg+xml;charset=utf-8" }));
+        const img = new Image();
+        img.onload = () => {
+          ctx.fillStyle = "#000";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          const padX = 0.05;
+          const vb = String(svg.getAttribute("viewBox") || theme.viewBox || "0 0 1600 720").trim().split(/[\s,]+/).map(Number);
+          const boardH = vb.length >= 4 && vb[3] > 0 ? vb[3] : 720;
+          const safeTop = boardH >= 1400 ? 72 : 56;
+          const safeBottom = boardH >= 1400 ? 200 : 112;
+          const padTop = Math.max(0.02, Math.min(0.08, safeTop / boardH));
+          const padBottom = Math.max(0.08, Math.min(0.18, safeBottom / boardH));
+          const maxW = canvas.width * (1 - 2 * padX);
+          const maxH = canvas.height * (1 - padTop - padBottom);
+          const iw = Math.max(1, img.naturalWidth || img.width || 1600);
+          const ih = Math.max(1, img.naturalHeight || img.height || 900);
+          const imgAspect = iw / ih;
+          let dw;
+          let dh;
+          if (maxW / maxH > imgAspect) {
+            dh = maxH;
+            dw = dh * imgAspect;
+          } else {
+            dw = maxW;
+            dh = dw / imgAspect;
+          }
+          const dx = (canvas.width - dw) / 2;
+          const dy = canvas.height * padTop + Math.max(0, (maxH - dh) / 2);
+          ctx.drawImage(img, dx, dy, Math.max(1, dw), Math.max(1, dh));
+          try {
+            const id2 = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const d = id2.data;
+            for (let i = 0; i < d.length; i += 4) {
+              const bright = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+              if (bright > 90) {
+                d[i] = 236;
+                d[i + 1] = 242;
+                d[i + 2] = 248;
+                d[i + 3] = 255;
+              } else {
+                d[i] = 0;
+                d[i + 1] = 0;
+                d[i + 2] = 0;
+                d[i + 3] = 255;
+              }
+            }
+            ctx.putImageData(id2, 0, 0);
+          } catch (_) {
+          }
+          URL.revokeObjectURL(url);
+          item._bakeReady = true;
+          if (track && track.requestFrame) track.requestFrame();
+          resolve();
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          resolve();
+        };
+        img.src = url;
+      });
+      plates.push(item);
+      return item;
+    }
+    function hidePlate(item) {
+      if (!item || !item.svg) return;
+      item.svg.style.opacity = "0";
+      item.svg.style.visibility = "hidden";
+      item.svg.setAttribute("aria-hidden", "true");
+      if (!item._captionKeep) {
+        item._captionKeep = true;
+        item.svg.querySelectorAll("text, tspan").forEach((t) => {
+          t.setAttribute("data-dust-caption", "1");
+          t.style.cssText = "fill:transparent!important;stroke:none!important;opacity:0!important;display:none!important";
+          t.setAttribute("display", "none");
+        });
+      }
+    }
+    function keepWebGLBuffer() {
+      if (window.__pglKeep) return;
+      window.__pglKeep = 1;
+      const orig = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function(type, attrs) {
+        if (/webgl/i.test(String(type))) {
+          attrs = Object.assign({}, attrs || {}, { preserveDrawingBuffer: true });
+        }
+        return orig.call(this, type, attrs);
+      };
+    }
+    function shootGather(canvas, key) {
+      if (!canvas || canvas.width < 2) return;
+      const s = document.createElement("canvas");
+      s.width = 520;
+      s.height = Math.max(1, Math.round(520 * canvas.height / canvas.width));
+      const ctx = s.getContext("2d");
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, s.width, s.height);
+      ctx.drawImage(canvas, 0, 0, s.width, s.height);
+      window.__gatherShots = window.__gatherShots || {};
+      window.__gatherShots[key] = s.toDataURL("image/jpeg", 0.72);
+    }
+    function plateOptions(item) {
+      const held = cloudHold();
+      const base = theme.plateParticle;
+      const shell = item.shell || item.svg && item.svg.closest && item.svg.closest(".ls") || item.board || null;
+      const br = shell ? shell.getBoundingClientRect() : null;
+      const fillAspect = br && br.width > 8 && br.height > 8 ? br.width / br.height : item.aspect || base.cloudFillAspect || 16 / 9;
+      return Object.assign({}, base, {
+        target: "#" + item.id,
+        particleSpacing: spacingFor(item.aspect),
+        cloudFillAspect: fillAspect,
+        cloudFill: base.cloudFill || 1.42,
+        // ?phase=cloud keeps the nebula living — do not start gather lerp.
+        cloudHold: held ? 12e4 : base.cloudHold,
+        gatherMs: held ? 12e4 : base.gatherMs,
+        displaceStrength: base.displaceStrength,
+        displaceRadius: base.displaceRadius,
+        velocityInfluence: base.velocityInfluence,
+        returnSpeed: base.returnSpeed,
+        morphHomeSnap: base.morphHomeSnap
+      });
+    }
+    function armLivingScreen(item) {
+      if (!item || item.living || !item.fx || !item.fx.reflowCloud) return;
+      item.living = true;
+      const board = item.shell || item.board || item.svg && item.svg.closest && item.svg.closest(".ls") || item.host || item.svg;
+      let timer = 0;
+      let lastKey = "";
+      const readKey = () => {
+        const r = board.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const vv = window.visualViewport;
+        const bw = getComputedStyle(board).getPropertyValue("--board-w").trim();
+        const bh = getComputedStyle(board).getPropertyValue("--board-h").trim();
+        return [
+          Math.round(r.width),
+          Math.round(r.height),
+          dpr.toFixed(2),
+          vv ? Math.round(vv.width) : 0,
+          vv ? Math.round(vv.height) : 0,
+          vv ? Math.round(vv.offsetTop || 0) : 0,
+          bw,
+          bh
+        ].join("|");
+      };
+      const pulse = () => {
+        if (!item.fx || !item.fx.reflowCloud) return;
+        const key = readKey();
+        if (key === lastKey) return;
+        lastKey = key;
+        const story = typeof window !== "undefined" && window.__dustStory;
+        if (story && (story.phase === "gather" || story.phase === "finale")) {
+          return;
+        }
+        const r = board.getBoundingClientRect();
+        const aspect2 = Math.max(0.35, r.width / Math.max(r.height, 1));
+        item.aspect = aspect2;
+        item.fx.reflowCloud({ cloudFillAspect: aspect2, pulse: true });
+        if (typeof item.flush === "function") item.flush();
+      };
+      const schedule = () => {
+        clearTimeout(timer);
+        timer = setTimeout(pulse, 110);
+      };
       try {
-        xml = bakeSvg(svg);
+        const ro = new ResizeObserver(schedule);
+        ro.observe(board);
+        if (board.parentElement) ro.observe(board.parentElement);
+        item._livingRo = ro;
+      } catch (_) {
+      }
+      window.addEventListener("resize", schedule);
+      window.addEventListener("orientationchange", schedule);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", schedule);
+        window.visualViewport.addEventListener("scroll", schedule);
+      }
+      item._livingOff = () => {
+        clearTimeout(timer);
+        window.removeEventListener("resize", schedule);
+        window.removeEventListener("orientationchange", schedule);
+        if (window.visualViewport) {
+          window.visualViewport.removeEventListener("resize", schedule);
+          window.visualViewport.removeEventListener("scroll", schedule);
+        }
+        if (item._livingRo) item._livingRo.disconnect();
+      };
+      schedule();
+    }
+    async function startOne(item) {
+      if (!item || item.fx || item.starting) return;
+      item.starting = true;
+      await item.flush();
+      await new Promise((resolve) => {
+        let done = false;
+        const go = () => {
+          if (done) return;
+          done = true;
+          item.video.play().then(resolve).catch(resolve);
+        };
+        if (item.video.readyState >= 2) go();
+        else item.video.addEventListener("loadeddata", go, { once: true });
+        setTimeout(go, 500);
+      });
+      await item.flush();
+      await new Promise((resolve) => {
+        const timer = setTimeout(resolve, 400);
+        const opts = plateOptions(item);
+        opts.on = {
+          init() {
+            hidePlate(item);
+            if (/[?&]proof=1\b/.test(location.search)) {
+              const c = document.querySelector(`canvas[data-particles-target="${item.id}"]`) || item.video.parentElement?.querySelector("canvas[data-particles-target]");
+              const hold = Number(opts.cloudHold) || 280;
+              const gather = Number(opts.gatherMs) || 1200;
+              shootGather(c, "cloud-" + item.id);
+              setTimeout(() => shootGather(c, "form-" + item.id), hold + gather + 200);
+            }
+            clearTimeout(timer);
+            resolve();
+          }
+        };
+        item.fx = particlesGL2(opts);
+        if (!item.fx) resolve();
+        else armLivingScreen(item);
+      });
+      item.starting = false;
+      window.__plateFx = item.fx;
+    }
+    async function startPlates() {
+      if (plates.length === 0) return;
+      if (/[?&]proof=1\b/.test(location.search)) keepWebGLBuffer();
+      const pending = plates.filter((p) => !p.fx && !p.starting);
+      await Promise.all(pending.map(startOne));
+      if (!loopOn) {
+        loopOn = true;
+        const loop = () => {
+          if (!loopOn) return;
+          if (busy) {
+            requestAnimationFrame(loop);
+            return;
+          }
+          busy = true;
+          Promise.all(plates.map((item) => item.flush())).then(() => {
+            busy = false;
+            setTimeout(loop, 180);
+          });
+        };
+        setTimeout(loop, 180);
+      }
+    }
+    function grainFor(el) {
+      const h = Math.max(24, el.getBoundingClientRect().height || 28);
+      return Math.min(0.22, Math.max(0.03, 1.7 / (h * 0.566)));
+    }
+    function startWords(root) {
+      const sel = theme.wordSelector;
+      let nodes = [];
+      if (root && root.matches && root.matches(sel)) nodes = [root];
+      else if (root && root.querySelectorAll) {
+        nodes = [...root.querySelectorAll(sel)];
+      } else {
+        nodes = [...document.querySelectorAll(sel)];
+      }
+      const live = nodes.filter((el) => {
+        if (el.dataset.dustWord === "1") return false;
+        const r = el.getBoundingClientRect();
+        return r.width > 8 && r.height > 8;
+      });
+      if (!live.length) return;
+      for (const el of live) {
+        el.dataset.dustWord = "1";
+        if (!el.classList.contains("pgl-clip") && !el.classList.contains("dust-word")) {
+          el.classList.add("dust-word");
+        }
+        if (!el.classList.contains("pgl-clip")) continue;
+        const bar = el.parentElement;
+        const buttons = bar ? [...bar.querySelectorAll("button")].reduce((n, b) => n + b.offsetWidth + 8, 0) : 80;
+        const max = Math.max(180, (bar ? bar.clientWidth : 640) - buttons - 12);
+        el.style.flex = "0 1 auto";
+        el.style.width = "max-content";
+        el.style.minWidth = "0";
+        el.style.maxWidth = max + "px";
+        el.style.overflow = "hidden";
+        el.style.whiteSpace = "nowrap";
+        el.style.fontFamily = "Inter, system-ui, sans-serif";
+        el.style.fontWeight = "600";
+        el.style.letterSpacing = "-0.4px";
+        let size = 22;
+        el.style.fontSize = size + "px";
+        while (size > 16 && el.scrollWidth > max) {
+          size -= 1;
+          el.style.fontSize = size + "px";
+        }
+      }
+      const held = cloudHold();
+      const batch = "dust-word-b" + Date.now().toString(36);
+      for (const el of live) el.classList.add(batch);
+      const wp = theme.wordParticle;
+      wordFx = particlesGL2(
+        Object.assign({}, wp, {
+          target: "." + batch,
+          particleSize: Math.min(0.045, grainFor(live[0])),
+          displaceStrength: held ? 0 : wp.displaceStrength,
+          displaceRadius: held ? 0 : wp.displaceRadius,
+          returnSpeed: held ? 0 : wp.returnSpeed
+        })
+      );
+    }
+    function collectSvgs(scope) {
+      const out = [];
+      const add = (svg) => {
+        if (svg && out.indexOf(svg) < 0) out.push(svg);
+      };
+      if (!scope) return out;
+      if (scope.matches && scope.matches("svg")) {
+        if (scope.classList.contains("nn-tv") || scope.classList.contains("nn-dust") || scope.classList.contains("dk-svg") || scope.classList.contains("ig-triptych-svg")) {
+          add(scope);
+        }
+      }
+      if (scope.querySelectorAll) {
+        scope.querySelectorAll(theme.svgSelector).forEach(add);
+      }
+      return out;
+    }
+    async function mount2(root) {
+      const scope = root && root.querySelectorAll ? root : document;
+      const svgs = collectSvgs(scope);
+      const added = svgs.map(attach).filter(Boolean);
+      try {
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+        startWords(scope === document ? document : scope);
+        if (added.length || plates.some((p) => !p.fx)) await startPlates();
       } catch (err) {
-        resolve();
-        return;
+        console.error(err);
       }
-      const url = URL.createObjectURL(new Blob([xml], { type: "image/svg+xml;charset=utf-8" }));
-      const img = new Image();
-      img.onload = () => {
-        ctx.fillStyle = "#000";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        URL.revokeObjectURL(url);
-        if (track && track.requestFrame) track.requestFrame();
-        resolve();
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(url);
-        resolve();
-      };
-      img.src = url;
-    });
-    plates.push(item);
-    return item;
-  }
-  function hidePlate(item) {
-    if (!item || !item.svg) return;
-    item.svg.style.opacity = "0";
-    item.svg.style.visibility = "hidden";
-    item.svg.setAttribute("aria-hidden", "true");
-  }
-  function keepWebGLBuffer() {
-    if (window.__pglKeep) return;
-    window.__pglKeep = 1;
-    const orig = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function(type, attrs) {
-      if (/webgl/i.test(String(type))) {
-        attrs = Object.assign({}, attrs || {}, { preserveDrawingBuffer: true });
+      readyResolve();
+    }
+    async function flush2() {
+      if (busy) {
+        await new Promise((resolve) => {
+          const wait = () => busy ? setTimeout(wait, 16) : resolve();
+          wait();
+        });
       }
-      return orig.call(this, type, attrs);
+      await Promise.all(plates.map((item) => item.flush()));
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }
+    let morphKey = "";
+    let morphBusy = false;
+    let morphPending = null;
+    const MORPH_COALESCE_MS = 48;
+    function primaryPlate() {
+      return plates.find((p) => p && p.svg && p.svg.dataset && p.svg.dataset.storyPin === "1") || plates[0] || null;
+    }
+    function rewritePrimaryFromSvg(srcSvg) {
+      const primary = primaryPlate();
+      if (!primary || !primary.svg || !srcSvg) return null;
+      const vb = srcSvg.getAttribute("viewBox");
+      if (vb) primary.svg.setAttribute("viewBox", vb);
+      while (primary.svg.firstChild) primary.svg.removeChild(primary.svg.firstChild);
+      const kids = [...srcSvg.childNodes];
+      for (const n of kids) {
+        primary.svg.appendChild(document.importNode(n, true));
+      }
+      primary._bakeXml = null;
+      primary._bakeReady = false;
+      primary._captionKeep = false;
+      return primary;
+    }
+    function rewritePrimaryMarkup(viewBox, innerHtml) {
+      const primary = primaryPlate();
+      if (!primary || !primary.svg) return null;
+      if (viewBox) primary.svg.setAttribute("viewBox", viewBox);
+      primary.svg.innerHTML = String(innerHtml || "");
+      primary._bakeXml = null;
+      primary._bakeReady = false;
+      primary._captionKeep = false;
+      return primary;
+    }
+    async function runMorphJob(job) {
+      morphBusy = true;
+      try {
+        if (job.key && job.key === morphKey) return;
+        const plate = job.apply();
+        if (!plate) return;
+        await plate.flush();
+        morphKey = job.key || morphKey;
+      } finally {
+        morphBusy = false;
+        const next = morphPending;
+        morphPending = null;
+        if (next) {
+          try {
+            await runMorphJob(next);
+            next.resolve();
+          } catch (err) {
+            next.reject(err);
+          }
+        }
+      }
+    }
+    function morphScene2(spec) {
+      if (!spec) return Promise.resolve();
+      const key = String(spec.key || "");
+      if (key && key === morphKey && !morphBusy && !morphPending) return Promise.resolve();
+      const apply = () => {
+        if (spec.svg) return rewritePrimaryFromSvg(spec.svg);
+        if (spec.html != null) return rewritePrimaryMarkup(spec.viewBox, spec.html);
+        return null;
+      };
+      return new Promise((resolve, reject) => {
+        const job = { key, apply, resolve, reject };
+        if (morphBusy) {
+          if (morphPending && morphPending.reject) {
+            try {
+              morphPending.resolve();
+            } catch (_) {
+            }
+          }
+          morphPending = job;
+          return;
+        }
+        runMorphJob(job).then(resolve).catch(reject);
+      });
+    }
+    async function morphTo2(svg) {
+      if (!svg) return;
+      const existing = plates.find((p) => p.svg === svg);
+      if (existing) {
+        const key = "self:" + (svg.getAttribute("viewBox") || "") + ":" + (svg.querySelector("[data-beat]")?.getAttribute("data-beat") || "") + ":" + svg.childNodes.length;
+        if (key === morphKey) return;
+        return morphScene2({
+          key,
+          html: svg.innerHTML,
+          viewBox: svg.getAttribute("viewBox")
+        });
+      }
+      const primary = primaryPlate();
+      if (primary && primary.svg) {
+        const key = "vb:" + (svg.getAttribute("viewBox") || "") + ":" + (svg.querySelector("[data-beat]")?.getAttribute("data-beat") || svg.innerHTML.length);
+        return morphScene2({ key, svg });
+      }
+      const item = attach(svg);
+      if (item) {
+        await startPlates();
+        morphKey = "mount";
+      }
+    }
+    return {
+      theme,
+      mount: mount2,
+      flush: flush2,
+      morphTo: morphTo2,
+      morphScene: morphScene2,
+      words: startWords,
+      lockTriptychShelf,
+      bakeSvg,
+      hidePlate
     };
   }
-  function shootGather(canvas, key) {
-    if (!canvas || canvas.width < 2) return;
-    const s = document.createElement("canvas");
-    s.width = 520;
-    s.height = Math.max(1, Math.round(520 * canvas.height / canvas.width));
-    const ctx = s.getContext("2d");
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, s.width, s.height);
-    ctx.drawImage(canvas, 0, 0, s.width, s.height);
-    window.__gatherShots = window.__gatherShots || {};
-    window.__gatherShots[key] = s.toDataURL("image/jpeg", 0.72);
+  function installGlobals(api2) {
+    if (typeof window === "undefined") return api2;
+    window.T27Dust = {
+      mount: api2.mount,
+      flush: api2.flush,
+      morphTo: api2.morphTo,
+      morphScene: api2.morphScene,
+      words: api2.words
+    };
+    window.T27DustFactory = {
+      registerTheme,
+      createDust,
+      getTheme,
+      resolveTheme,
+      themeFromWidget,
+      themes: registry
+    };
+    return api2;
   }
-  function plateOptions(item) {
-    const held = cloudHold();
-    return {
-      target: "#" + item.id,
+
+  // public/widgets/dust/themes/nn-relu.js
+  var nnReluTheme = {
+    id: "nn-relu",
+    svgSelector: "svg.nn-tv, svg.nn-dust, svg.dk-svg, svg.ig-triptych-svg, .ls-chart > svg",
+    wordSelector: ".pgl-clip, .dust-word, .nn-ask",
+    // Wide board; contain-bake fills the live shell without a cropped strip.
+    viewBox: "0 18 1600 612",
+    shelfClass: "nn-tv--shelf",
+    shelfPoses: {
+      "act-a": "translate(4px, 88px) scale(1.36)",
+      "act-b": "translate(532px, 88px) scale(1.36)",
+      "act-c": "translate(1060px, 88px) scale(1.36)"
+    },
+    // Rest pose on the shared origin — never bake mid-spike / mid-swing.
+    restPoseClasses: ["a-gate", "c-gate", "a-spike", "a-shadow", "b-hinge"],
+    colors: {
+      // Lunar silver + warm gold — soft light for dust bake (not chalk-white).
+      silver: "#d5deea",
+      text: "#eef3f9",
+      gold: "#e4b15a"
+    },
+    canvasLong: 1600,
+    plateParticle: {
       character: "\u25CF",
       fontSize: 40,
       fontFamily: "Inter, system-ui, sans-serif",
-      particleSize: 36e-4,
-      particleSpacing: spacingFor(item.aspect),
-      particleColor: "sample",
-      sampling: 1,
+      particleSize: 34e-4,
+      particleColor: "#e8eef6",
+      sampling: 3,
       tilt: false,
-      cloud: 1.15,
+      cloud: 1.05,
+      // Galaxy = exponential-disk spiral + clumpy haze (feel from RT/ISM lit.).
+      cloudShape: "galaxy",
+      cloudArms: 3,
+      cloudTwist: 3.12,
+      cloudFill: 1.42,
+      cloudFillAspect: 16 / 9,
+      cloudDrift: 68e-5,
       gather: true,
-      cloudHold: 700,
-      gatherMs: held ? 12e4 : 2e3,
-      // Soft mouse only — hard scatter made the assemble look crooked.
-      displaceStrength: held ? 0 : 0.32,
-      displaceRadius: held ? 0 : 0.11,
-      velocityInfluence: 0.22,
-      returnSpeed: held ? 0 : 0.085,
-      videoUpdateRate: 160
-    };
-  }
-  async function startOne(item) {
-    if (!item || item.fx || item.starting) return;
-    item.starting = true;
-    await item.flush();
-    await new Promise((resolve) => {
-      let done = false;
-      const go = () => {
-        if (done) return;
-        done = true;
-        item.video.play().then(resolve).catch(resolve);
-      };
-      if (item.video.readyState >= 2) go();
-      else item.video.addEventListener("loadeddata", go, { once: true });
-      setTimeout(go, 500);
-    });
-    await item.flush();
-    await new Promise((resolve) => {
-      const timer = setTimeout(resolve, 1600);
-      const opts = plateOptions(item);
-      opts.on = {
-        init() {
-          hidePlate(item);
-          if (/[?&]proof=1\b/.test(location.search)) {
-            const c = document.querySelector(`canvas[data-particles-target="${item.id}"]`) || item.video.parentElement?.querySelector("canvas[data-particles-target]");
-            shootGather(c, "cloud-" + item.id);
-            setTimeout(() => shootGather(c, "form-" + item.id), 1600);
-          }
-          clearTimeout(timer);
-          resolve();
-        }
-      };
-      item.fx = particlesGL_default(opts);
-      if (!item.fx) resolve();
-    });
-    item.starting = false;
-    window.__plateFx = item.fx;
-  }
-  async function startPlates() {
-    if (plates.length === 0) return;
-    if (/[?&]proof=1\b/.test(location.search)) keepWebGLBuffer();
-    const pending = plates.filter((p) => !p.fx && !p.starting);
-    await Promise.all(pending.map(startOne));
-    if (!loopOn) {
-      loopOn = true;
-      const loop = () => {
-        if (!loopOn) return;
-        if (busy) {
-          requestAnimationFrame(loop);
-          return;
-        }
-        busy = true;
-        Promise.all(plates.map((item) => item.flush())).then(() => {
-          busy = false;
-          setTimeout(loop, 180);
-        });
-      };
-      setTimeout(loop, 180);
-    }
-  }
-  function grainFor(el) {
-    const h = Math.max(24, el.getBoundingClientRect().height || 28);
-    return Math.min(0.22, Math.max(0.03, 1.7 / (h * 0.566)));
-  }
-  function startWords(root) {
-    let nodes = [];
-    if (root && root.matches && root.matches(".pgl-clip, .dust-word, .nn-ask")) nodes = [root];
-    else if (root && root.querySelectorAll) {
-      nodes = [...root.querySelectorAll(".pgl-clip, .dust-word, .nn-ask")];
-    } else {
-      nodes = [...document.querySelectorAll(".pgl-clip, .dust-word, .nn-ask")];
-    }
-    const live = nodes.filter((el) => {
-      if (el.dataset.dustWord === "1") return false;
-      const r = el.getBoundingClientRect();
-      return r.width > 8 && r.height > 8;
-    });
-    if (!live.length) return;
-    for (const el of live) {
-      el.dataset.dustWord = "1";
-      if (!el.classList.contains("pgl-clip") && !el.classList.contains("dust-word")) {
-        el.classList.add("dust-word");
-      }
-      if (!el.classList.contains("pgl-clip")) continue;
-      const bar = el.parentElement;
-      const buttons = bar ? [...bar.querySelectorAll("button")].reduce((n, b) => n + b.offsetWidth + 8, 0) : 80;
-      const max = Math.max(180, (bar ? bar.clientWidth : 640) - buttons - 12);
-      el.style.flex = "0 1 auto";
-      el.style.width = "max-content";
-      el.style.minWidth = "0";
-      el.style.maxWidth = max + "px";
-      el.style.overflow = "hidden";
-      el.style.whiteSpace = "nowrap";
-      el.style.fontFamily = "Inter, system-ui, sans-serif";
-      el.style.fontWeight = "600";
-      el.style.letterSpacing = "-0.4px";
-      let size = 22;
-      el.style.fontSize = size + "px";
-      while (size > 16 && el.scrollWidth > max) {
-        size -= 1;
-        el.style.fontSize = size + "px";
-      }
-    }
-    const held = cloudHold();
-    const batch = "dust-word-b" + Date.now().toString(36);
-    for (const el of live) el.classList.add(batch);
-    wordFx = particlesGL_default({
-      target: "." + batch,
+      // FIRST PAINT — skill: cloudHold 280 + gatherMs 1200 + returnSpeed 0.16.
+      cloudHold: 280,
+      gatherMs: 1200,
+      // Soft poke — less aggressive than the default cursor shove.
+      displaceStrength: 0.28,
+      displaceRadius: 0.09,
+      velocityInfluence: 0.18,
+      returnSpeed: 0.16,
+      videoUpdateRate: 120
+    },
+    wordParticle: {
       character: "\u25CF",
       fontSize: 64,
       fontFamily: "Inter, system-ui, sans-serif",
-      particleSize: Math.min(0.045, grainFor(live[0])),
       particleColor: "#f7f9fb",
-      sampling: 1,
+      sampling: 3,
       tilt: false,
       cloud: 1.7,
       gather: true,
-      cloudHold: 700,
-      gatherMs: 2200,
-      displaceStrength: held ? 0 : 0.28,
-      displaceRadius: held ? 0 : 0.11,
-      velocityInfluence: 0.3,
-      returnSpeed: held ? 0 : 0.07
-    });
-  }
-  function collectSvgs(scope) {
-    const out = [];
-    const add = (svg) => {
-      if (svg && out.indexOf(svg) < 0) out.push(svg);
+      cloudHold: 180,
+      gatherMs: 700,
+      displaceStrength: 0.22,
+      displaceRadius: 0.08,
+      velocityInfluence: 0.15,
+      returnSpeed: 0.14
+    }
+  };
+  var nn_relu_default = nnReluTheme;
+
+  // public/widgets/dust/scene.js
+  var BEATS = ["cover", "ask", "stake", "shape", "rule", "work", "sense", "trap", "spec", "cta"];
+  var LAYOUTS = ["cover", "title", "body", "art", "formula", "art", "art", "art", "stack", "cta"];
+  var AFFORD = ["scroll", "scroll", "scroll", "drag_x", "scroll", "drag_x", "drag_x", "poke", "scroll", "open"];
+  var SCROLL_LEAD = 0;
+  var SCRUB_STEPS = 32;
+  var X_LO = -6;
+  var X_HI = 6;
+  var X_DEFAULT = 2;
+  var NARROW_MAX_PX = 640;
+  var LOGO_FALLBACK_INNER = '<g transform="translate(320 320) scale(1.05) translate(-539.547 -455.758)"> <path fill="#e8eef6" d="M543.609 639.667L490.537 546.456L468.444 585.304L543.609 717.477V639.667Z"/> <path fill="#e8eef6" d="M489.786 545.199L438.209 453.966H393.861L467.788 584.09L489.786 545.199Z"/> <path fill="#e8eef6" d="M384.525 360.512L436.994 452.791L393.091 452.811L319.18 322.035L384.525 360.512Z"/> <path fill="#e8eef6" d="M319.922 320.841L385.231 358.858H489.638L468.408 320.815L319.922 320.841Z"/> <path fill="#e8eef6" d="M469.854 320.81L491.695 358.618L596.337 358.912L618.433 320.801L469.854 320.81Z"/> <path fill="#e8eef6" d="M703.129 359.011L598.207 358.965L619.983 321.06L767.697 321.125L703.129 359.011Z"/> <path fill="#e8eef6" d="M702.54 360.827L650.501 452.677L695.338 452.697L769.614 321.531L702.54 360.827Z"/> <path fill="#e8eef6" d="M598.155 544.433L620.701 584.062L694.724 453.922L649.575 453.972L598.155 544.433Z"/> <path fill="#e8eef6" d="M544.819 639.162L597.407 545.611L619.959 585.522L544.819 717.812V639.162Z"/> <path fill="#e8eef6" d="M543.946 567.149L511.486 510.031L491.755 544.962L543.946 636.825V567.149Z"/> <path fill="#e8eef6" d="M510.857 508.805L479.79 454.184H440.322L490.965 543.644L510.857 508.805Z"/> <path fill="#e8eef6" d="M479.052 452.892L447.096 396.758L387.857 362.23L439.599 453.267L479.052 452.892Z"/> <path fill="#e8eef6" d="M389.427 361.072L447.673 395.597L511.235 395.595L491.23 360.678L389.427 361.072Z"/> <path fill="#e8eef6" d="M512.836 395.557L576.043 395.537L595.834 360.751H492.923L512.836 395.557Z"/> <path fill="#e8eef6" d="M577.573 395.548L641.433 395.482L700.284 360.835H597.379L577.573 395.548Z"/> <path fill="#e8eef6" d="M641.979 396.644L609.958 452.951L649.135 452.858L700.736 362.59L641.979 396.644Z"/> <path fill="#e8eef6" d="M578.24 508.803L597.734 543.266L648.408 454.174L609.263 454.131L578.24 508.803Z"/> <path fill="#e8eef6" d="M545.483 567.025L577.45 510.047L597.043 544.548L545.483 635.215V567.025Z"/> <path fill="#e8eef6" d="M543.157 496.408L530.886 474.893L511.632 508.976L543.157 564.23V496.408Z"/> <path fill="#e8eef6" d="M510.799 507.831L530.268 473.478L519.428 454.358L480.586 454.341L510.799 507.831Z"/> <path fill="#e8eef6" d="M506.749 432.127L518.606 453.09L479.871 453.107L448.64 398.108L506.749 432.127Z"/> <path fill="#e8eef6" d="M507.208 431.026L530.649 431.016L511.365 397.077L449.27 397.105L507.208 431.026Z"/> <path fill="#e8eef6" d="M512.645 397.101L531.982 430.989H555.007L574.428 397.101H512.645Z"/> <path fill="#e8eef6" d="M580.435 431.079L556.539 431.069L575.922 397.106L638.353 397.134L580.435 431.079Z"/> <path fill="#e8eef6" d="M580.705 432.287L568.987 453.102L607.741 453.119L638.937 398.141L580.705 432.287Z"/> <path fill="#e8eef6" d="M576.766 507.787L557.383 473.503L568.216 454.334L607.09 454.317L576.766 507.787Z"/> <path fill="#e8eef6" d="M544.716 496.337L556.648 474.865L575.81 509.007L544.716 564.007V496.337Z"/> </g>';
+  function metrics(phone) {
+    if (phone) {
+      return {
+        phone: true,
+        W: 900,
+        H: 1600,
+        SAFE_TOP: 72,
+        SAFE_BOTTOM: 200,
+        SAFE_X: 40,
+        GAP: 36,
+        DESCENDER: 36,
+        CHIP_H: 132,
+        CHIP_GAP: 40,
+        CHIP_W: 780,
+        kick: 28,
+        title: 64,
+        body: 40,
+        formula: 56,
+        stack: 48,
+        lab: 36,
+        tick: 28,
+        wrapKick: 22,
+        wrapTitle: 18,
+        wrapBody: 28,
+        maxContentW: 820
+      };
+    }
+    return {
+      phone: false,
+      W: 1600,
+      H: 720,
+      SAFE_TOP: 56,
+      SAFE_BOTTOM: 112,
+      SAFE_X: 48,
+      GAP: 28,
+      DESCENDER: 28,
+      CHIP_H: 76,
+      CHIP_GAP: 44,
+      CHIP_W: 880,
+      kick: 30,
+      title: 54,
+      body: 36,
+      formula: 72,
+      stack: 40,
+      lab: 34,
+      tick: 26,
+      wrapKick: 36,
+      wrapTitle: 32,
+      wrapBody: 48,
+      maxContentW: 1400
     };
-    if (!scope) return out;
-    if (scope.matches && scope.matches("svg")) {
-      if (scope.classList.contains("nn-tv") || scope.classList.contains("nn-dust") || scope.classList.contains("dk-svg") || scope.classList.contains("ig-triptych-svg")) {
-        add(scope);
+  }
+  function contentFloor(m) {
+    return m.H - m.SAFE_BOTTOM;
+  }
+  function baselineFloor(m, fontPx) {
+    const desc = Math.max(m.DESCENDER || 28, Math.ceil((Number(fontPx) || 36) * 0.35));
+    return contentFloor(m) - desc;
+  }
+  function detectPhone(opts) {
+    if (opts && opts.phone != null) return !!opts.phone;
+    if (typeof window === "undefined") return false;
+    try {
+      if (window.matchMedia && window.matchMedia("(max-width: " + NARROW_MAX_PX + "px)").matches) {
+        return true;
+      }
+      const w = window.innerWidth || 0;
+      const h = window.innerHeight || 0;
+      return w > 0 && w <= NARROW_MAX_PX && h / Math.max(w, 1) >= 1.15;
+    } catch (_) {
+      return false;
+    }
+  }
+  function esc(s) {
+    return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function wrapLines(text, maxChars, maxLines) {
+    const words2 = String(text || "").trim().split(/\s+/).filter(Boolean);
+    const lines = [];
+    let cur = "";
+    for (const w of words2) {
+      const next = cur ? cur + " " + w : w;
+      if (next.length > maxChars && cur) {
+        lines.push(cur);
+        cur = w;
+        if (lines.length >= maxLines) break;
+      } else cur = next;
+    }
+    if (cur && lines.length < maxLines) lines.push(cur);
+    return lines.length ? lines : [""];
+  }
+  function clampX(x) {
+    const n = Number(x);
+    if (!Number.isFinite(n)) return X_DEFAULT;
+    return Math.max(X_LO, Math.min(X_HI, n));
+  }
+  function sigma(x) {
+    const z = clampX(x);
+    if (z >= 20) return 1;
+    if (z <= -20) return 0;
+    return 1 / (1 + Math.exp(-z));
+  }
+  function slopeAt(x) {
+    const s = sigma(x);
+    return s * (1 - s);
+  }
+  function fmt(n, digits) {
+    const d = digits == null ? 2 : digits;
+    return (Math.round(n * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d);
+  }
+  function styleBlock(m) {
+    const kick = m.kick;
+    const ttl = m.title;
+    const body = m.body;
+    const formula = m.formula;
+    const stack = m.stack;
+    const lab = m.lab;
+    const tick = m.tick;
+    return "<style>.ink{fill:none;stroke:#d5deea;stroke-linecap:round;stroke-linejoin:round}.wA{stroke-width:12;stroke:#f2f5f9}.wB{stroke-width:8;stroke:#e0e6ef}.wD{stroke-width:3;opacity:.7;stroke:#9aa6b6}.mark{stroke:#c8d0da;fill:#c8d0da}.kick{fill:#9aa6b6;font:600 " + kick + "px Inter,system-ui,sans-serif;letter-spacing:.14em}.ttl{fill:#f8f8f8;font:700 " + ttl + "px Inter,system-ui,sans-serif;stroke:#aeb9c9;stroke-width:1.5;paint-order:stroke fill}.ttl-lg{fill:#f8f8f8;font:700 " + (ttl + 8) + "px Inter,system-ui,sans-serif;stroke:#aeb9c9;stroke-width:1.5;paint-order:stroke fill}.body{fill:#c8d0da;font:500 " + body + "px Inter,system-ui,sans-serif;stroke:#9aa6b6;stroke-width:1.5;paint-order:stroke fill}.formula{fill:#f2f5f9;font:700 " + formula + "px Inter,system-ui,sans-serif}.stack{fill:#e8eef6;font:700 " + stack + "px Inter,system-ui,sans-serif;stroke:#9aa6b6;stroke-width:1.25;paint-order:stroke fill}.lab{fill:#e8eef6;font:700 " + lab + "px Inter,system-ui,sans-serif;stroke:#9aa6b6;stroke-width:1.25;paint-order:stroke fill}.tick{fill:#aeb9c9;font:600 " + tick + "px Inter,system-ui,sans-serif;stroke:#6e7a8a;stroke-width:1;paint-order:stroke fill}.box{fill:none;stroke:#d5deea;stroke-width:" + (m.phone ? 5 : 3.5) + "}</style>";
+  }
+  function textAt(x, y, cls, lines, lineH, size) {
+    return lines.map((ln, i) => {
+      return '<text class="' + cls + '" x="' + x + '" y="' + (y + i * lineH) + '" text-anchor="middle"' + (size ? ' font-size="' + size + '"' : "") + ">" + esc(ln) + "</text>";
+    }).join("");
+  }
+  function plotGeom(cx, cy, w, h) {
+    const x0 = cx - w / 2;
+    const y0 = cy - h / 2;
+    return {
+      x0,
+      y0,
+      w,
+      h,
+      xOf: (xv) => x0 + (clampX(xv) - X_LO) / (X_HI - X_LO) * w,
+      yOf: (s) => y0 + h - Math.max(0, Math.min(1, s)) * h
+    };
+  }
+  function sigmoidPath(g, samples) {
+    const n = samples || 48;
+    let d = "";
+    for (let i = 0; i <= n; i++) {
+      const xv = X_LO + (X_HI - X_LO) * i / n;
+      const px2 = g.xOf(xv);
+      const py2 = g.yOf(sigma(xv));
+      d += (i === 0 ? "M" : "L") + px2.toFixed(1) + " " + py2.toFixed(1);
+    }
+    return d;
+  }
+  function slopePath(g, samples) {
+    const n = samples || 48;
+    let d = "";
+    for (let i = 0; i <= n; i++) {
+      const xv = X_LO + (X_HI - X_LO) * i / n;
+      const px2 = g.xOf(xv);
+      const py2 = g.yOf(slopeAt(xv) / 0.25);
+      d += (i === 0 ? "M" : "L") + px2.toFixed(1) + " " + py2.toFixed(1);
+    }
+    return d;
+  }
+  function axes(g) {
+    const midY = g.yOf(0.5);
+    const zeroX = g.xOf(0);
+    return '<path class="ink wD" d="M' + g.x0 + " " + (g.y0 + g.h) + " H" + (g.x0 + g.w) + '"/><path class="ink wD" d="M' + zeroX + " " + g.y0 + " V" + (g.y0 + g.h) + '"/><path class="ink wD" opacity=".35" d="M' + g.x0 + " " + midY + " H" + (g.x0 + g.w) + '"/>';
+  }
+  function labelTick(g, xv, text, dy) {
+    const px2 = g.xOf(xv);
+    const py2 = g.y0 + g.h + (dy || 28);
+    return '<text class="tick" x="' + px2.toFixed(1) + '" y="' + py2 + '" text-anchor="middle">' + esc(text) + "</text>";
+  }
+  function calloutAway(g, ax, ay, text, prefer, pad) {
+    const p = pad || 28;
+    let lx;
+    let ly;
+    let anchor = "start";
+    if (prefer === "peak") {
+      lx = ax + p + 36;
+      ly = g.y0 - 20;
+      if (lx + 180 > g.x0 + g.w) {
+        lx = g.x0 + g.w - 8;
+        anchor = "end";
+      }
+    } else if (prefer === "marker") {
+      lx = g.x0 + 4;
+      ly = g.y0 - 20;
+      anchor = "start";
+    } else {
+      lx = g.x0 + 4;
+      ly = g.y0 - 20;
+    }
+    return '<text class="lab" x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="' + anchor + '">' + esc(text) + "</text>";
+  }
+  function artSigmoidLive(cx, cy, w, h, x, mode, m) {
+    const g = plotGeom(cx, cy, w, h);
+    const xv = clampX(x);
+    const s = sigma(xv);
+    const sl = slopeAt(xv);
+    const px2 = g.xOf(xv);
+    const py2 = mode === "slope" ? g.yOf(sl / 0.25) : g.yOf(s);
+    const path = mode === "slope" ? '<path class="ink wB" d="' + slopePath(g) + '"/>' : '<path class="ink wA" d="' + sigmoidPath(g) + '"/>';
+    let extra = "";
+    if (mode === "sat") {
+      const left = g.xOf(-4);
+      const right = g.xOf(4);
+      const y1 = g.y0;
+      const y2 = g.y0 + g.h;
+      extra = '<path class="ink wD" stroke-dasharray="10 8" d="M' + g.x0.toFixed(1) + " " + y1.toFixed(1) + " H" + left.toFixed(1) + " V" + y2.toFixed(1) + " H" + g.x0.toFixed(1) + '"/><path class="ink wD" stroke-dasharray="10 8" d="M' + right.toFixed(1) + " " + y1.toFixed(1) + " H" + (g.x0 + g.w).toFixed(1) + " V" + y2.toFixed(1) + " H" + right.toFixed(1) + '"/><path class="ink mark" stroke-width="3" d="M' + left.toFixed(1) + " " + (y1 + 12).toFixed(1) + " V" + (y1 - 4).toFixed(1) + " H" + (left + 14).toFixed(1) + '"/><path class="ink mark" stroke-width="3" d="M' + right.toFixed(1) + " " + (y1 + 12).toFixed(1) + " V" + (y1 - 4).toFixed(1) + " H" + (right - 14).toFixed(1) + '"/>';
+    }
+    let callouts = "";
+    const pad = m && m.GAP || 28;
+    if (mode === "slope") {
+      const peakX = g.xOf(0);
+      const peakY = g.yOf(1);
+      extra += '<circle class="mark" cx="' + peakX.toFixed(1) + '" cy="' + peakY.toFixed(1) + '" r="11"/>';
+      callouts += calloutAway(g, px2, py2, "x=" + fmt(xv, 1) + "  slope=" + fmt(sl, 2), "marker", pad);
+      callouts += calloutAway(g, peakX, peakY, "peak 0.25", "peak", pad);
+    } else {
+      callouts += calloutAway(g, px2, py2, "x=" + fmt(xv, 1) + "  \u2192  \u03C3=" + fmt(s, 2), "marker", pad);
+    }
+    const marker = '<circle class="mark" cx="' + px2.toFixed(1) + '" cy="' + py2.toFixed(1) + '" r="14"/><path class="ink mark" stroke-width="3.5" d="M' + px2.toFixed(1) + " " + (g.y0 + g.h) + " V" + py2.toFixed(1) + '"/>';
+    const yLabX = g.x0 - 18;
+    const tickDy = m && m.phone ? 48 : 40;
+    return axes(g) + extra + path + marker + callouts + labelTick(g, -4, "-4", tickDy) + labelTick(g, 0, "0", tickDy) + labelTick(g, 2, "2", tickDy) + labelTick(g, 4, "4", tickDy) + '<text class="tick" x="' + yLabX.toFixed(1) + '" y="' + (g.yOf(1) + 8).toFixed(1) + '" text-anchor="end">' + (mode === "slope" ? "0.25" : "1") + '</text><text class="tick" x="' + yLabX.toFixed(1) + '" y="' + (g.yOf(0.5) + 8).toFixed(1) + '" text-anchor="end">' + (mode === "slope" ? "0.12" : "0.5") + '</text><text class="tick" x="' + yLabX.toFixed(1) + '" y="' + (g.yOf(0) + 8).toFixed(1) + '" text-anchor="end">0</text>';
+  }
+  var SPEC_STAGES = [
+    { id: "source", label: "SOURCE", blurb: "Raw .t27 bytes \u2014 the rule as written." },
+    { id: "lexer", label: "LEXER", blurb: "Tokens from the source stream." },
+    { id: "parser", label: "PARSER", blurb: "AST \u2014 structure the compiler checks." },
+    { id: "backends", label: "BACKENDS", blurb: "Seven targets from the same tree." }
+  ];
+  function stackBoxes(startY, selectedId, m) {
+    const steps = SPEC_STAGES;
+    const n = steps.length;
+    const floor = contentFloor(m);
+    const y0 = Math.max(m.SAFE_TOP + (m.phone ? 160 : 100), Number(startY) || (m.phone ? 420 : 340));
+    let gap = m.CHIP_GAP;
+    let chipH = m.CHIP_H;
+    const room = floor - y0;
+    const need = chipH * n + gap * (n - 1);
+    if (need > room) {
+      gap = Math.max(m.phone ? 28 : 24, Math.floor((room - chipH * n) / (n - 1)));
+      if (chipH * n + gap * (n - 1) > room) {
+        chipH = Math.floor((room - gap * (n - 1)) / n);
       }
     }
-    if (scope.querySelectorAll) {
-      scope.querySelectorAll(DUST_SVG).forEach(add);
-    }
-    return out;
+    if (m.phone && chipH < 112) chipH = 112;
+    if (!m.phone && chipH < 48) chipH = 48;
+    if (chipH > (m.phone ? 160 : 88)) chipH = m.phone ? 160 : 88;
+    const chipW = Math.min(m.CHIP_W, m.W - 2 * m.SAFE_X);
+    const chipX = (m.W - chipW) / 2;
+    const fontPx = Math.min(m.stack + 8, Math.max(m.phone ? 40 : 28, Math.round(chipH * 0.42)));
+    const chips = [];
+    const svg = steps.map((s, i) => {
+      const y = y0 + i * (chipH + gap);
+      const cy = y + chipH / 2;
+      const on = selectedId && selectedId === s.id;
+      chips.push({ id: s.id, label: s.label, blurb: s.blurb, x: chipX, y, w: chipW, h: chipH });
+      return '<rect class="box' + (on ? " box-on" : "") + '" data-chip="' + s.id + '" x="' + chipX + '" y="' + y + '" width="' + chipW + '" height="' + chipH + '" rx="' + (m.phone ? 22 : 16) + '"' + (on ? ' stroke-width="6" stroke="#f2f5f9"' : "") + '/><text class="stack" data-chip="' + s.id + '" x="' + (m.W / 2).toFixed(1) + '" y="' + cy.toFixed(1) + '" text-anchor="middle" dominant-baseline="middle" font-size="' + fontPx + '">' + s.label + "</text>";
+    }).join("");
+    return { svg, chips, chipH, gap, y0, boardW: m.W, boardH: m.H };
   }
-  async function mount(root) {
-    const scope = root && root.querySelectorAll ? root : document;
-    const svgs = collectSvgs(scope);
-    const added = svgs.map(attach).filter(Boolean);
-    try {
-      if (document.fonts && document.fonts.ready) await document.fonts.ready;
-      startWords(scope === document ? document : scope);
-      if (added.length || plates.some((p) => !p.fx)) await startPlates();
-    } catch (err) {
-      console.error(err);
-    }
-    readyResolve();
+  function stripStyle(svgMarkup) {
+    return String(svgMarkup || "").replace(/<style[\s\S]*?<\/style>/gi, "");
   }
-  async function flush() {
-    if (busy) {
-      await new Promise((resolve) => {
-        const wait = () => busy ? setTimeout(wait, 16) : resolve();
-        wait();
+  function easeScroll(t) {
+    const x = Math.max(0, Math.min(1, Number(t) || 0));
+    return x * x * x * (x * (x * 6 - 15) + 10);
+  }
+  function blendScenes(sceneA, sceneB, t) {
+    const raw = Math.max(0, Math.min(1, Number(t) || 0));
+    const s = easeScroll(raw);
+    const viewBox = sceneA && sceneA.viewBox || sceneB && sceneB.viewBox || "0 0 1600 720";
+    if (!sceneB || s <= 0.02) {
+      return {
+        viewBox,
+        svg: sceneA && sceneA.svg || "",
+        layout: "scrub",
+        beat: sceneA && sceneA.beat,
+        t: 0,
+        s: 0,
+        from: sceneA && sceneA.beat,
+        to: sceneB && sceneB.beat,
+        phone: sceneA && sceneA.phone,
+        chips: sceneA && sceneA.chips
+      };
+    }
+    if (!sceneA || s >= 0.98) {
+      return {
+        viewBox,
+        svg: sceneB && sceneB.svg || "",
+        layout: "scrub",
+        beat: sceneB && sceneB.beat,
+        t: 1,
+        s: 1,
+        from: sceneA && sceneA.beat,
+        to: sceneB && sceneB.beat,
+        phone: sceneB && sceneB.phone,
+        chips: sceneB && sceneB.chips
+      };
+    }
+    const oa = (1 - s).toFixed(4);
+    const ob = s.toFixed(4);
+    const aInner = stripStyle(sceneA.svg);
+    const bInner = stripStyle(sceneB.svg);
+    const svg = styleBlock(metrics(!!(sceneA && sceneA.phone))) + '<g class="scrub-a" opacity="' + oa + '">' + aInner + '</g><g class="scrub-b" opacity="' + ob + '">' + bInner + "</g>";
+    return {
+      viewBox,
+      svg,
+      layout: "scrub",
+      beat: s < 0.85 ? sceneA.beat : sceneB.beat,
+      t: s,
+      s,
+      from: sceneA.beat,
+      to: sceneB.beat,
+      phone: !!(sceneA.phone || sceneB.phone),
+      chips: s < 0.85 ? sceneA.chips : sceneB.chips
+    };
+  }
+  function sceneFromSlide(slide, opts = {}) {
+    const isRu = !!opts.isRu;
+    const phone = detectPhone(opts);
+    const m = metrics(phone);
+    const i = slide.i != null ? Number(slide.i) : 0;
+    const beat = slide.beat || BEATS[i] || "ask";
+    const layout = LAYOUTS[Math.max(0, Math.min(LAYOUTS.length - 1, i))] || "body";
+    const afford = AFFORD[Math.max(0, Math.min(AFFORD.length - 1, i))] || "scroll";
+    const lessonTitle = slide.lessonTitle || "";
+    const kicker = slide.kicker || "";
+    const title = slide.title || "";
+    const body = slide.body || "";
+    const x = clampX(opts.x != null ? opts.x : slide.x != null ? slide.x : X_DEFAULT);
+    const s = sigma(x);
+    const sl = slopeAt(x);
+    const cx = m.W / 2;
+    const GAP = m.GAP;
+    let y = m.SAFE_TOP;
+    let chipsOut = null;
+    let inner = "";
+    if (layout === "cover" || beat === "cover") {
+      return {
+        viewBox: "0 18 1600 612",
+        svg: '<g class="deck-slide" data-beat="cover" data-layout="cover" data-afford="scroll"></g>',
+        layout: "cover",
+        beat: "cover",
+        afford: "scroll",
+        x,
+        sigma: s,
+        slope: sl,
+        chips: null,
+        stages: SPEC_STAGES,
+        waveMs: 120,
+        panels: null,
+        phone,
+        boardW: m.W,
+        boardH: m.H,
+        cover: true
+      };
+    } else if (layout === "title") {
+      const lines = wrapLines(lessonTitle || title, m.wrapTitle, phone ? 4 : 3);
+      const size = phone ? lines.join(" ").length > 36 ? 52 : 68 : lines.join(" ").length > 40 ? 48 : 60;
+      if (kicker) {
+        inner += textAt(cx, y + m.kick, "kick", [kicker.toUpperCase()], m.kick + 4, m.kick - 2);
+        y += m.kick + GAP;
+      }
+      inner += textAt(cx, y + size, "ttl-lg", lines, size + 10, size);
+      y += lines.length * (size + 10) + GAP;
+      const bodyLines = wrapLines(body, m.wrapBody, phone ? 3 : 2);
+      const bodyStep = m.body + 8;
+      const bodyBlock = bodyLines.length * bodyStep;
+      const floor = baselineFloor(m, m.body);
+      const minPlot = phone ? 240 : 140;
+      const plotBudget = Math.max(minPlot, floor - y - bodyBlock - GAP * 2 - (phone ? 24 : 16));
+      const plotH = Math.min(phone ? 400 : 240, plotBudget);
+      const bodyFirst = Math.min(y + m.body, floor - plotH - GAP - (bodyLines.length - 1) * bodyStep);
+      inner += textAt(cx, bodyFirst, "body", bodyLines, bodyStep, m.body);
+      y = bodyFirst + (bodyLines.length - 1) * bodyStep + GAP + (phone ? 24 : 16);
+      inner += artSigmoidLive(cx, y + plotH / 2, m.W - 2 * m.SAFE_X - (phone ? 40 : 80), plotH, 0, "curve", m);
+    } else if (layout === "formula") {
+      const formula = "\u03C3(x) = 1 / (1 + e\u207B\u02E3)";
+      inner += textAt(cx, y + m.kick, "kick", [kicker.toUpperCase()], m.kick + 4, m.kick);
+      y += m.kick + GAP;
+      const tLines = wrapLines(title, m.wrapTitle, 2);
+      inner += textAt(cx, y + m.title, "ttl", tLines, m.title + 8, m.title);
+      y += tLines.length * (m.title + 8) + GAP + (phone ? 24 : 16);
+      inner += textAt(cx, y + m.formula, "formula", [formula], m.formula + 8, m.formula);
+      y += m.formula + GAP;
+      inner += textAt(cx, y + m.lab, "lab", ["x=" + fmt(x, 1) + "  \u2192  \u03C3=" + fmt(s, 2)], m.lab + 6, m.lab);
+      y += m.lab + GAP;
+      inner += textAt(cx, y + m.body, "body", wrapLines(body, m.wrapBody, phone ? 3 : 2), m.body + 6, m.body);
+    } else if (layout === "art") {
+      const mode = beat === "sense" ? "slope" : beat === "trap" ? "sat" : "curve";
+      inner += textAt(cx, y + m.kick, "kick", [kicker.toUpperCase()], m.kick + 4, m.kick);
+      y += m.kick + GAP;
+      const tLines = wrapLines(title, m.wrapTitle, phone ? 3 : 2);
+      inner += textAt(cx, y + m.title, "ttl", tLines, m.title + 8, m.title - 2);
+      y += tLines.length * (m.title + 8) + GAP + (phone ? 20 : 12);
+      y += phone ? 36 : 28;
+      const bodyLines = wrapLines(body, m.wrapBody, phone ? 3 : 2);
+      const bodyStep = m.body + 6;
+      const bodyBlock = bodyLines.length * bodyStep + (phone ? 48 : 36);
+      const floor = baselineFloor(m, m.body);
+      const maxPlotH = Math.max(phone ? 280 : 160, floor - bodyBlock - y - GAP);
+      const plotH = Math.max(
+        phone ? 280 : 160,
+        Math.min(phone ? 480 : 280, maxPlotH)
+      );
+      const plotCy = y + plotH / 2;
+      inner += artSigmoidLive(cx, plotCy, m.W - 2 * m.SAFE_X - (phone ? 48 : 100), plotH, x, mode, m);
+      const bodyFirst = Math.min(
+        plotCy + plotH / 2 + (phone ? 48 : 36) + m.body,
+        floor - (bodyLines.length - 1) * bodyStep
+      );
+      inner += textAt(cx, bodyFirst, "body", bodyLines, bodyStep, m.body);
+    } else if (layout === "stack") {
+      inner += textAt(cx, y + m.kick, "kick", [kicker.toUpperCase()], m.kick + 4, m.kick - 2);
+      y += m.kick + GAP;
+      const rawTitle = String(title || "");
+      const colon = rawTitle.indexOf(":");
+      let head = rawTitle;
+      let file = "";
+      if (colon >= 0) {
+        head = rawTitle.slice(0, colon + 1).trim();
+        file = rawTitle.slice(colon + 1).trim();
+      }
+      const headLines = wrapLines(head, m.wrapTitle, phone ? 3 : 2);
+      inner += textAt(cx, y + m.title, "ttl", headLines, m.title + 6, m.title - 4);
+      y += headLines.length * (m.title + 6) + GAP + 8;
+      if (file) {
+        inner += textAt(cx, y + m.lab, "lab", [file], m.lab + 6, m.lab);
+        y += m.lab + (phone ? 56 : 96);
+      } else {
+        y += phone ? 48 : 72;
+      }
+      y = Math.max(y, phone ? 380 : 340);
+      const stack = stackBoxes(y, opts.chipId || slide.chipId || "", m);
+      inner += stack.svg;
+      chipsOut = stack.chips;
+    } else if (layout === "cta") {
+      const nextCta = slide.nextCta || opts.nextCta || (isRu ? "\u041A \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0435\u043C\u0443 \u0443\u0440\u043E\u043A\u0443" : "Open next lesson");
+      inner += textAt(cx, y + m.kick, "kick", [kicker.toUpperCase()], m.kick + 4, m.kick - 2);
+      y += m.kick + GAP;
+      const tLines = wrapLines(title || "Next lesson", m.wrapTitle, phone ? 4 : 2);
+      inner += textAt(cx, y + m.title, "ttl", tLines, m.title + 8, m.title - 4);
+      y += tLines.length * (m.title + 8) + GAP;
+      const logoMarkup = String(opts.logoInner || "").trim() || LOGO_FALLBACK_INNER;
+      const logoY = y + (phone ? 20 : 8);
+      const logoH = Math.min(
+        phone ? 420 : 320,
+        Math.max(phone ? 280 : 220, contentFloor(m) - logoY - (phone ? 280 : 160))
+      );
+      const logoScale = logoH / 640;
+      const logoX = (m.W - 640 * logoScale) / 2;
+      inner += '<g class="cta-logo" data-logo="t27" transform="translate(' + logoX.toFixed(1) + "," + logoY + ") scale(" + logoScale.toFixed(3) + ')" fill="#e8eef6">' + logoMarkup + "</g>";
+      y = logoY + logoH + GAP;
+      const whyLines = wrapLines(body, m.wrapBody, phone ? 4 : 2);
+      const whyStep = m.body + 6;
+      const whyH = whyLines.length * whyStep;
+      const labY = baselineFloor(m, m.lab + (phone ? 4 : 0));
+      const whyLast = labY - m.GAP - whyStep;
+      const whyFirst = Math.min(y + m.body, whyLast - (whyLines.length - 1) * whyStep);
+      inner += textAt(cx, whyFirst, "body", whyLines, whyStep, m.body);
+      inner += textAt(cx, labY, "lab", [nextCta], m.lab + 6, m.lab + (phone ? 4 : 0));
+    } else {
+      inner += textAt(cx, y + m.kick, "kick", [kicker.toUpperCase()], m.kick + 4, m.kick);
+      y += m.kick + GAP;
+      const tLines = wrapLines(title, m.wrapTitle, phone ? 4 : 3);
+      inner += textAt(cx, y + m.title, "ttl", tLines, m.title + 10, m.title);
+      y += tLines.length * (m.title + 10) + GAP + (phone ? 36 : 24);
+      inner += textAt(cx, y + m.body, "body", wrapLines(body, m.wrapBody, phone ? 6 : 5), m.body + 10, m.body + 4);
+      if (beat === "stake") {
+        y += phone ? 280 : 220;
+        inner += textAt(cx, Math.min(y, baselineFloor(m, m.lab + 4)), "lab", ["output \u2208 (0, 1)"], m.lab + 6, m.lab + 4);
+      }
+    }
+    const svg = styleBlock(m) + '<g class="deck-slide" data-beat="' + esc(beat) + '" data-layout="' + layout + '" data-afford="' + esc(afford) + '" data-phone="' + (phone ? "1" : "0") + '" data-x="' + fmt(x, 2) + '">' + inner + "</g>";
+    return {
+      viewBox: "0 0 " + m.W + " " + m.H,
+      svg,
+      layout,
+      beat,
+      afford,
+      x,
+      sigma: s,
+      slope: sl,
+      chips: chipsOut,
+      stages: SPEC_STAGES,
+      waveMs: 120,
+      panels: null,
+      phone,
+      boardW: m.W,
+      boardH: m.H
+    };
+  }
+  function pointsFromScene(scene, sample = 8) {
+    const W2 = scene && scene.boardW || 1600;
+    const safe = scene && scene.phone ? 40 : 48;
+    const pts = [];
+    for (let i = 0; i < sample; i++) {
+      pts.push({
+        x: (safe + (W2 - 2 * safe) * (i + 0.5) / sample) / W2,
+        y: 0.42,
+        panel: "stage"
       });
     }
-    await Promise.all(plates.map((item) => item.flush()));
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return pts;
   }
-  if (typeof window !== "undefined") {
-    window.__dustFlush = flush;
-    window.T27Dust = { mount, flush, words: startWords };
+  function installSceneApi(target) {
+    const api2 = target || (typeof window !== "undefined" ? window : null);
+    if (!api2) return;
+    api2.T27DustScene = {
+      sceneFromSlide,
+      blendScenes,
+      easeScroll,
+      pointsFromScene,
+      metrics,
+      contentFloor,
+      baselineFloor,
+      detectPhone,
+      sigma,
+      slopeAt,
+      BEATS,
+      LAYOUTS,
+      AFFORD,
+      SCROLL_LEAD,
+      SCRUB_STEPS,
+      X_LO,
+      X_HI,
+      X_DEFAULT,
+      NARROW_MAX_PX
+    };
+    if (api2.T27DustFactory) {
+      api2.T27DustFactory.sceneFromSlide = sceneFromSlide;
+      api2.T27DustFactory.blendScenes = blendScenes;
+      api2.T27DustFactory.easeScroll = easeScroll;
+      api2.T27DustFactory.pointsFromScene = pointsFromScene;
+      api2.T27DustFactory.metrics = metrics;
+      api2.T27DustFactory.contentFloor = contentFloor;
+      api2.T27DustFactory.baselineFloor = baselineFloor;
+      api2.T27DustFactory.detectPhone = detectPhone;
+    }
   }
+  if (typeof window !== "undefined") installSceneApi(window);
+
+  // public/widgets/nn-relu/dust.js
+  registerTheme(nn_relu_default);
+  var W = typeof window !== "undefined" && window.T27_WIDGET ? window.T27_WIDGET : {};
+  var themeId = W.K_DUST_THEME || W.ID || nn_relu_default.id;
+  if (!getTheme(themeId)) {
+    registerTheme(themeFromWidget(W));
+  }
+  var api = installGlobals(createDust(themeId, { particlesGL: particlesGL_default }));
+  installSceneApi(typeof window !== "undefined" ? window : void 0);
+  if (typeof window !== "undefined" && window.T27DustFactory) {
+    window.T27DustFactory.sceneFromSlide = sceneFromSlide;
+    window.T27DustFactory.blendScenes = blendScenes;
+    window.T27DustFactory.easeScroll = easeScroll;
+    window.T27DustFactory.pointsFromScene = pointsFromScene;
+  }
+  var mount = api.mount;
+  var flush = api.flush;
+  var morphTo = api.morphTo;
+  var morphScene = api.morphScene;
+  var words = api.words;
   return __toCommonJS(dust_exports);
 })();
-/*! Bundled license information:
-
-three/build/three.core.js:
-three/build/three.module.js:
-  (**
-   * @license
-   * Copyright 2010-2026 Three.js Authors
-   * SPDX-License-Identifier: MIT
-   *)
-*/
-window.T27Dust={mount:T27DustMod.mount,flush:T27DustMod.flush,words:T27DustMod.words};
+window.T27Dust={mount:T27DustMod.mount,flush:T27DustMod.flush,morphTo:T27DustMod.morphTo,morphScene:T27DustMod.morphScene,words:T27DustMod.words};

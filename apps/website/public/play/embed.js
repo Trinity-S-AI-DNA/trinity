@@ -20,6 +20,10 @@
 //        backend=<one of the spec's BACKENDS, the terminal's first>
 
 
+// One viewer. A lesson or the Kit host frames this page; html.in-frame lets their dust
+// show through the matte glass already painted here. Standalone /play stays on black.
+if (window.parent !== window) document.documentElement.classList.add('in-frame')
+
 const $ = (sel) => document.querySelector(sel)
 const root = new URL('../', import.meta.url)
 const query = new URLSearchParams(location.search)

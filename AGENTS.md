@@ -18,7 +18,8 @@ Site shell and T27OS / UI Kit **state transitions** are an **ECSM**, not ad-hoc 
 - **Visual identity (sole):** **звёздная пыль** (star dust) — black cosmos + cool gray dust + minimal black/white controls; our kit buttons only (metal silver on black). No Material blue, no yellow, no purple gradients, no colorful chrome
 - **Tokens / theme:** `specs/t27f/vf_theme.t27`, `vf_tokens.t27`, `theme_contract.t27`, `ui_kit.t27` (in t27); dust lesson factory stays skill `dust-theme-factory`
 - **Binding index (one design system):** `specs/t27f/ui_kit_rebuild.t27` + `design_system_law.t27` — paths for kit, catalog, mood, chat, dust bridge, host stories; T27OS + website + lesson consume the same Kit (no second `#00FF88` language)
-- **Kit host:** `http://127.0.0.1:5173/#/uikit` (`UIKit.tsx`); metal HUD `?story=hud-buttons`, Text `?story=text-md-doc`
+- **Kit host:** `http://127.0.0.1:5173/#/uikit` (`UIKit.tsx`); metal HUD `?story=hud-buttons`, chat `?story=chat-card`, Text `?story=text-md-doc`
+- **Single inheritance (owner 2026-12-10):** Website + lesson + T27OS **inherit** the Kit. Change a token/component in Kit → the whole system follows. New themes = **token swap** in `vf_theme` / `vf_tokens` — **no per-screen refactor**. Off-kit buttons/text/inputs are forbidden (`FORBID_NEW_OFF_KIT_UI`). Host mirrors: `apps/website/src/lib/kitTokens.ts`, `kitMetal.ts`, `kitChat.ts`.
 - M0+ view/route/panel transitions emit/consume ECSM events — not parallel flag machines
 
 ### Reuse-first (owner 2026-12-10) — HARD: research, then propose reuse

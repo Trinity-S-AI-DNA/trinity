@@ -260,7 +260,7 @@ ${meta('name', 'twitter:player:width', f.PLAYER_WIDTH)}
 ${meta('name', 'twitter:player:height', f.PLAYER_HEIGHT)}
 ${meta('name', 'twitter:image', image)}
 ${meta('name', 'twitter:image:alt', alt)}
-<style>html,body{margin:0;height:100%;background:#000}iframe{display:block;border:0;width:100%;height:100%}noscript p{color:#888;font:15px system-ui;padding:1em}a{color:#00ff88}</style>
+<style>html,body{margin:0;height:100%;background:#000}iframe{display:block;border:0;width:100%;height:100%}noscript p{color:#888;font:15px system-ui;padding:1em}a{color:#f8f8f8}</style>
 </head>
 <body>
 <iframe src="${up}${esc(f.EMBED)}?${esc(q)}&amp;autoplay=1" title="${esc(title)}" allow="clipboard-write"></iframe>

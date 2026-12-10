@@ -21,6 +21,7 @@ import { SpecCodeView } from '../components/SpecCodeView'
 import { SpecChipView } from '../components/SpecChipView'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import { SpecEditor } from '../components/SpecEditor'
+import UniversalSpecViewer from '../components/UniversalSpecViewer'
 import { SpecGraphView, type GraphNodeClick } from '../components/SpecGraphView'
 import { SpecMetrics } from '../components/SpecMetrics'
 import { SpecShare } from '../components/SpecShare'
@@ -278,15 +279,15 @@ type Ui = Record<keyof typeof UI.en, string>
 const C = {
   bg: '#000000',
   panel: '#0b0d0c',
-  raised: '#121614',
-  border: 'rgba(0,255,136,0.10)',
-  borderBright: 'rgba(0,255,136,0.34)',
+  raised: '#121412',
+  border: 'rgba(248,248,248,0.10)',
+  borderBright: 'rgba(248,248,248,0.34)',
   text: '#FFFFFF',
-  muted: '#8b9490',
-  accent: '#00FF88',
-  golden: '#FFD700',
+  muted: '#888888',
+  accent: '#F8F8F8',
+  golden: '#B0B0B0',
   bad: '#f85149',
-  warn: '#f0a020',
+  warn: '#B0B0B0',
   mono: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
 }
 
@@ -329,6 +330,9 @@ function kindColor(kind: string): string {
 }
 
 const LAYERS = [
+  // Player first: the universal Spec viewer (/play/embed.html) is the default
+  // surface for every spec (owner law, 2026-12-10); the editor is one click away.
+  { id: 'player', kind: 'player' },
   { id: 'source', kind: 'source' },
   { id: 'graph', kind: 'graph' },
   { id: 'tokens', kind: 'tokens' },
@@ -358,6 +362,7 @@ void _everyBackendHasALayer
 // The backend names come from t27Compiler's TARGET_LABEL, which every other
 // page that names t27's outputs reads too -- one list, not one per page.
 const LAYER_LABEL: Record<LayerId, string> = {
+  player: 'Player',
   source: 'Source',
   graph: 'Graph',
   tokens: 'Tokens',
@@ -525,10 +530,10 @@ export default function SpecExplorer() {
   const [result, setResult] = useState<T27Analysis | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
-  // Source first: the page is an input surface, so what loads is the thing you
-  // can type into. Every other layer is one click away and already computed.
-  // `view=graph` in the address opens the Graph layer (T27F, public/t27f/graph); no other layer is addressed.
-  const [layer, setLayer] = useState<LayerId>(() => (new URLSearchParams(window.location.hash.split('?')[1] || '').get('view') === 'graph' ? 'graph' : 'source'))
+  // Universal Player first: the page opens on the one Spec viewer; the editor
+  // is one click away and already computed. `view=graph` in the address opens
+  // the Graph layer (T27F, public/t27f/graph); no other layer is addressed.
+  const [layer, setLayer] = useState<LayerId>(() => (new URLSearchParams(window.location.hash.split('?')[1] || '').get('view') === 'graph' ? 'graph' : 'player'))
   const layerRef = useRef(layer)
   layerRef.current = layer
   /** The lines a click on a graph box asked the Source layer to show. */
@@ -786,7 +791,7 @@ export default function SpecExplorer() {
   useEffect(() => {
     const onHash = () => {
       const graph = new URLSearchParams(window.location.hash.split('?')[1] || '').get('view') === 'graph'
-      setLayer((l) => (graph ? 'graph' : l === 'graph' ? 'source' : l))
+      setLayer((l) => (graph ? 'graph' : l === 'graph' ? 'player' : l))
     }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
@@ -1763,6 +1768,14 @@ export default function SpecExplorer() {
                   {/* Keyed on spec+layer so switching either replays the
                       90ms enter; the AST tree inside is never animated. */}
                   <div className="spec-x-swap" key={`${selected.path}:${layer}`}>
+                  {/* player -- the universal Spec viewer (/play/embed.html), the
+                      default surface for every spec; Source keeps the editor. */}
+                  {layer === 'player' && (
+                    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, padding: 10 }}>
+                      <UniversalSpecViewer specPath={selected.path} fill width="100%" />
+                    </div>
+                  )}
+
                   {/* source -- read-only until edited, then a plain textarea.
                       A textarea rather than a contenteditable overlay: the
                       whole point is that what you type is exactly what the

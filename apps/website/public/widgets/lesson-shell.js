@@ -219,6 +219,7 @@ export function playSpecCandidates(W) {
   return out
 }
 
+/** Single Spec surface: public/play/embed.html (specs/x/player.t27). No per-lesson chrome. */
 export function playEmbedSrc(path) {
   const q = new URLSearchParams()
   q.set('spec', path)
@@ -412,7 +413,7 @@ function usesDustTv(W) {
   return Boolean(W && (dustTvHref(W) || W.K_DUST_THEME || W.ID === 'nn-relu'))
 }
 
-const DUST_BUNDLE_VER = 'pgl88'
+const DUST_BUNDLE_VER = 'pgl89'
 
 function dustBundleHref() {
   return new URL('/widgets/dust/dust.bundle.js?v=' + DUST_BUNDLE_VER, location.origin).href
@@ -2431,76 +2432,6 @@ export function installLessonShell(Wraw) {
     mountTriptych(trip, W, reduce)
   }
 
-  function paintSpecType(frame) {
-    try {
-      const doc = frame.contentDocument
-      if (!doc || !doc.head) return
-      /* Black-based matte glass (course-chat spirit): dust shows through, text reads. */
-      const frost = 'rgba(0,0,0,.68)'
-      const frostSoft = 'rgba(0,0,0,.55)'
-      const frostChip = 'rgba(0,0,0,.78)'
-      const blur = 'backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)'
-      const blurChip = 'backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)'
-      const css = [
-        'html,body{background:transparent!important;background-color:transparent!important;color:#eef3f9!important;color-scheme:dark}',
-        'html,body{font-family:Inter,system-ui,sans-serif!important;letter-spacing:-0.2px}',
-        '#app,main,.wrap,.view,.ctl{background:transparent!important;background-color:transparent!important;color:#eef3f9!important}',
-        'canvas,svg{background:transparent!important}',
-        'header,footer,nav{' +
-          'background:' + frostSoft + '!important;' + blur + ';' +
-          'border-color:rgba(255,255,255,.12)!important;color:#eef3f9!important}',
-        '.sh,.code pre,.ed,.rtl .try,.ed pre .l::before,.code,.sh-out pre.blk,.rtl .bits{' +
-          'background:' + frost + '!important;' + blur + ';' +
-          'border-color:rgba(255,255,255,.12)!important;color:#eef3f9!important}',
-        'nav button{color:rgba(238,243,249,.62)!important}',
-        'nav button[aria-selected=true]{background:rgba(255,255,255,.12)!important;color:#fbfbfb!important}',
-        '*{--bg:transparent}',
-        /* Panes + compile plate: matte glass over dust — not clear, not white wall */
-        '.pane.on,.tests{' +
-          'background:' + frostSoft + '!important;' + blur + ';border-radius:14px}',
-        '.cmp{' +
-          'background:' + frostSoft + '!important;' + blur + ';' +
-          'border-radius:14px;padding:10px 12px;border:1px solid rgba(255,255,255,.1)}',
-        '.viz{' +
-          'background:' + frostSoft + '!important;' + blur + ';' +
-          'border-radius:12px;padding:8px 10px;border:1px solid rgba(255,255,255,.08)}',
-        /* Stage chips (SOURCE…PARSER…backends): frosted chips so white bars never eat letters */
-        '.stages{background:transparent!important;gap:6px}',
-        '.stages li{' +
-          'background:' + frostChip + '!important;' + blurChip + ';' +
-          'border:1px solid rgba(255,255,255,.14);border-radius:12px;' +
-          'padding:8px 12px;margin:0 0 6px;box-sizing:border-box}',
-        '.stages li.on{border-color:rgba(255,255,255,.28);background:rgba(0,0,0,.84)!important}',
-        '.stages .lb{color:rgba(236,242,248,.92)!important;font-weight:600}',
-        '.stages .vl,.stages .vl i{color:#f4f7fb!important}',
-        '.stages .vl i{color:rgba(210,218,228,.78)!important}',
-        '.viz h4{color:rgba(220,228,238,.82)!important}',
-        '.bars{background:transparent!important}',
-        '.bars span{color:rgba(210,218,228,.82)!important}',
-        '.bars em{color:#eef3f9!important}',
-        '.bars div{background:rgba(255,255,255,.08)!important;border-radius:4px}',
-        '.bars div i{background:rgba(255,255,255,.88)!important}',
-        'footer .st,footer{color:rgba(200,210,222,.78)!important}',
-        'footer .st b,footer .ok{color:#f4f7fb!important}',
-      ].join('')
-      let style = doc.getElementById('ls-type')
-      if (!style) {
-        const link = doc.createElement('link')
-        link.rel = 'stylesheet'
-        link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap'
-        style = doc.createElement('style')
-        style.id = 'ls-type'
-        doc.head.append(link, style)
-      }
-      style.textContent = css
-      try {
-        doc.documentElement.style.background = 'transparent'
-        doc.body.style.background = 'transparent'
-        doc.documentElement.style.colorScheme = 'dark'
-      } catch (_) {}
-    } catch (_) { /* a foreign frame keeps its own type */ }
-  }
-
   const mountPlay = async () => {
     if (mounted) return
     mounted = true
@@ -2528,7 +2459,6 @@ export function installLessonShell(Wraw) {
     frame.setAttribute('allow', 'clipboard-write')
     frame.addEventListener('load', () => {
       frame.dataset.lsReady = '1'
-      paintSpecType(frame)
     })
     frame.src = playEmbedSrc(playPath)
     body.append(frame)
