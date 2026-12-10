@@ -7,6 +7,17 @@ import { CourseChatComposer, SEND_MARK } from '../components/CourseChatComposer'
 import UniversalSpecViewer, { KIT_LAW_SPEC } from '../components/UniversalSpecViewer'
 import { ensureLessonMetalCss, MFX_CONIC, KIT_METAL, KIT_METAL_MARK_STOPS } from '../lib/kitMetal'
 import { ensureCourseChatCss, KIT_CHAT } from '../lib/kitChat'
+import {
+  AgStateDot, AgPill, AgTag, AgGlyph, AgShimmer,
+  AgToolCallRow, AgApprovalCard, AgPlanCard, AgSubagentCard, AgSessionRow, AgBehaviorScene,
+  AgStatusLine, AgTerminalRow, AgPermMode, ensureAgentKitCss,
+  AgCheckpoint, AgRewindGraph, AgContextMeter, AgDiffHunk, AgReviewQueue, AgQueue, AgCitation,
+  AgLedger, AgPermissionRequest, AgRunControls, AgDecisionCard, AgThinkingLoader, AgActivityLog,
+  AgUsage, AgContextCompaction, AgTraceWaterfall, AgTestResults, AgCommit, AgInbox, AgRunningNow,
+  AgRecap, AgMemoryPanel, AgAutonomyDial, AgSteering, AgSources, AgActivityTimeline,
+  KIT_AGENT_REGISTRY, KIT_AGENT_LAWS,
+  type AgState,
+} from '../lib/kitAgent'
 import * as ChatG from '../lib/courseChat.gen'
 
 // ── Design tokens ──────────────────────────────────────────────
@@ -591,14 +602,86 @@ const CHAT_PROPS: StoryProp[] = [
   { name: 'CHAT_AVATAR', type: 'str', def: 'ghashtag-avatar.jpg', note: 'Face lock — do not replace' },
 ]
 
-const STORIES: Story[] = [
-  // Lesson metal FIRST (reuse mfxBeam / CHAT_SEND / bridge TOKEN_METAL) — default landing
+// Exported: the HUD UI Kit library (QueenUIKit) renders this same catalog.
+// ── Chat × Agent: the real composer, every permission mode, live (owner law) ──
+type ChatMode = 'chat' | 'act'
+type Phase = 'idle' | 'thinking' | 'running' | 'awaiting' | 'done'
+function UiChatAgentModes() {
+  const [mode, setMode] = useState<ChatMode>('act')
+  const [perm, setPerm] = useState<'manual' | 'acceptEdits' | 'plan' | 'auto'>('manual')
+  const [phase, setPhase] = useState<Phase>('idle')
+  const [log, setLog] = useState<string[]>([])
+  const [needsApproval, setNeedsApproval] = useState(false)
+  const [text, setText] = useState('')
+  const box = useRef<HTMLTextAreaElement | null>(null)
+  const timers = useRef<number[]>([])
+  useEffect(() => () => { timers.current.forEach((t) => window.clearTimeout(t)) }, [])
+  const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
+  const run = (input: string) => {
+    timers.current.forEach((t) => window.clearTimeout(t)); timers.current = []
+    setLog([`you · ${input}`]); setNeedsApproval(false)
+    if (mode === 'chat') {
+      setPhase('thinking')
+      later(() => { setPhase('done'); setLog(l => [...l, 'kit-curator · answer (chat mode: no tools run)']) }, 900)
+      return
+    }
+    setPhase('thinking')
+    later(() => { setPhase('running'); setLog(l => [...l, 'bash · t27c compile specs/t27f/ui_kit_agent.t27 — running']) }, 700)
+    later(() => {
+      if (perm === 'manual') { setPhase('awaiting'); setNeedsApproval(true); setLog(l => [...l, 'bash · approval needed before the write lands']) }
+      else { setPhase('done'); setLog(l => [...l, `bash · exit 0 (${perm}: no approval gate)`]) }
+    }, 1900)
+  }
+  const approve = () => { setNeedsApproval(false); setPhase('done'); setLog(l => [...l, 'write · allowed — exit 0']) }
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }} data-testid="chat-agent-modes">
+      {/* the mode axes */}
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+        <AgPill active={mode === 'chat'} onClick={() => setMode('chat')}>chat</AgPill>
+        <AgPill active={mode === 'act'} onClick={() => setMode('act')}>act</AgPill>
+        <span style={{ color: '#555' }}>·</span>
+        <AgPermMode mode={perm} onChange={setPerm} />
+      </div>
+      {/* the log */}
+      <div style={{ minHeight: 130, padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,0.08)', fontFamily: "'JetBrains Mono', monospace", fontSize: 11.5, color: '#B0B0B0', display: 'flex', flexDirection: 'column', gap: 5 }}>
+        {log.length === 0 && <span style={{ color: '#888' }}>send a line — the agent runs it through the current mode</span>}
+        {log.map((l, i) => <span key={i}>{l}</span>)}
+        {phase === 'thinking' && <AgShimmer text="Thinking…" />}
+        {phase === 'running' && <AgShimmer text="bash — running" />}
+        {phase === 'awaiting' && needsApproval && <AgShimmer text="awaiting your approval" />}
+      </div>
+      {/* approval gate — only where the mode demands it */}
+      {needsApproval && (
+        <AgApprovalCard
+          title="Approval · write outside Kit"
+          subject="write specs/t27f/ui_kit_agent.t27"
+          requester="subagent kit-curator"
+        />
+      )}
+      {/* the REAL composer, frozen law */}
+      <CourseChatComposer
+        text={text}
+        maxLength={KIT_CHAT.msgMax}
+        placeholder="type for the agent…"
+        label="type for the agent"
+        sendLabel="Send"
+        box={box}
+        onText={setText}
+        onSubmit={() => { if (text.trim()) { run(text.trim()); setText('') } }}
+      />
+    </div>
+  )
+}
+
+// Exported: the HUD UI Kit library (QueenUIKit) renders this same catalog.
+export const STORIES: readonly Story[] = [
   { id: 'hud-buttons',               title: 'HUD / All buttons (lesson metal)', component: 'hud',  render: () => <UiHudButtonRow />,                       specPath: 'apps/website/specs/theme/lesson_shell.t27', description: 'mfxBeam + Metal disc — same as .ls-tab / cc-go' },
   { id: 'spec-viewer',               title: 'Spec / Universal viewer',       component: 'spec',      render: () => <UiSpecViewer />,                        specPath: 'apps/website/public/play/embed.html', description: 'One Spec viewer — /play/embed.html. Lesson Spec tab and this story load the same player.' },
   { id: 'button-metal',              title: 'HUD / Metal pill',              component: 'hud',       render: () => <UiMetalPill />,                          specPath: 'apps/website/specs/theme/lesson_t27f_bridge.t27' },
   { id: 'button-tab-pill',           title: 'HUD / Tab pill (mfxBeam)',      component: 'hud',       render: () => <div style={{ display: 'flex', gap: 8 }}><UiTabPill selected={false} label="Lesson" /><UiTabPill selected label="Spec" /></div>, specPath: 'apps/website/specs/theme/lesson_shell.t27', description: 'Selected Spec tab = CSS_LIBDEV mfxBeam' },
   { id: 'chat-card',                 title: 'Chat / Glass card',             component: 'chat',      render: () => <UiChatCard />,                           specPath: 'apps/website/specs/chat/course-chat.t27', description: 'Frozen course helper — face lock, oval composer, no close pill', props: CHAT_PROPS, code: '<CourseChatComposer … /> + CHAT_CSS_GLASS' },
   { id: 'chat-composer',             title: 'Chat / Composer',               component: 'chat',      render: () => <UiChatComposer />,                       specPath: 'apps/website/specs/chat/course-chat.t27', description: 'Real CourseChatComposer oval + Metal send', props: CHAT_PROPS },
+  { id: 'agent-chat-modes',          title: 'Chat × Agent / All modes live', component: 'chat',      render: () => <UiChatAgentModes />,                     specPath: 'specs/t27f/ui_kit_agent.t27', description: 'The REAL composer (frozen law) + the agent running it: chat/act × manual/acceptEdits/plan/auto. Send a line and watch the gate move.' },
   { id: 'chat-input',                title: 'Chat / Ask input',              component: 'chat',      render: () => <UiChatInput />,                          specPath: 'apps/website/specs/chat/course-chat.t27', description: '.cc-in inside oval — no bright rectangle' },
   { id: 'chat-bubbles',              title: 'Chat / Message bubbles',        component: 'chat',      render: () => <UiChatBubbles />,                        specPath: 'apps/website/specs/chat/course-chat.t27', description: '.cc-m / .cc-you matte glass bubbles' },
   { id: 'chat-send',                 title: 'Chat / Send disc 36',           component: 'chat',      render: () => <UiSendDisc />,                           specPath: 'apps/website/specs/chat/course-chat.t27', description: 'CHAT_SEND metal + metallic 27-petal mark' },
@@ -661,10 +744,384 @@ const STORIES: Story[] = [
   { id: 'container-row',             title: 'Container / Row',               component: 'container', render: t => <UiContainer theme={t} />,                 specPath: 'specs/t27f/vf_storybook.t27' },
   { id: 'text-particle',             title: 'Text / Particle',               component: 'dust',      render: t => <UiTextParticle theme={t} />,              specPath: 'specs/t27f/ui_kit_catalog.t27', description: 'Wensity knobs → particlesGL; reduced-motion solid' },
   { id: 'logo-loader',               title: 'Boot / Logo loader',            component: 'boot',      render: () => <UiLogoLoader />,                         specPath: 'scripts/boot-shell.ts', description: 'Minimal star-dust boot — petal only' },
+  // ── AGENT / Behavior — atoms & molecules systematized from deepseek-harness (dsh) ──
+  { id: 'agent-state-dot',           title: 'Agent / State dot',             component: 'agent',     render: () => (
+      <div style={{ display: 'flex', gap: 18, alignItems: 'center', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        {(['done', 'warning', 'ongoing', 'error', 'idle'] as AgState[]).map(s => (
+          <span key={s} style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#B0B0B0', fontSize: 12 }}>
+            <AgStateDot state={s} edge={12} /> {s}
+          </span>
+        ))}
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_state_dot — dsh StateDot semantic, Kit metal beam for ongoing' },
+  { id: 'agent-pill',                title: 'Agent / Pill',                  component: 'agent',     render: () => (
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgPill>static</AgPill>
+        <AgPill active>selected</AgPill>
+        <AgPill onClick={() => {}}>interactive</AgPill>
+        <AgPill active onClick={() => {}}>active + click</AgPill>
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_pill — interactive iff onClick (dsh Pill law), active = mfxBeam border' },
+  { id: 'agent-tag',                 title: 'Agent / Tag',                   component: 'agent',     render: () => (
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgTag>neutral</AgTag><AgTag tone="metal">metal</AgTag><AgTag tone="warn">warn</AgTag><AgTag tone="error">error</AgTag>
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_tag — 11px read-only badge; size separates it from Pill (dsh law)' },
+  { id: 'agent-glyph',               title: 'Agent / Tool glyph',            component: 'agent',     render: () => (
+      <div style={{ display: 'flex', gap: 14, fontFamily: 'Outfit, system-ui, sans-serif', color: '#B0B0B0', fontSize: 12, alignItems: 'center' }}>
+        {['bash', 'read', 'search', 'web', 'write', 'ask', 'todo', 'plan'].map(tool => (
+          <span key={tool} style={{ display: 'flex', alignItems: 'center', gap: 4 }}><AgGlyph tool={tool} /> {tool}</span>
+        ))}
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_glyph — wire-name keyed dispatch (dsh keyed toolviews); unknown tool falls back to ·' },
+  { id: 'agent-shimmer',             title: 'Agent / Shimmer',               component: 'agent',     render: () => (
+      <div style={{ display: 'flex', gap: 24, fontFamily: 'Outfit, system-ui, sans-serif', fontSize: 13, alignItems: 'center' }}>
+        <AgShimmer text="Running t27c compile" />
+        <AgShimmer text="awaiting args" duration={3} />
+        <span style={{ color: '#B0B0B0' }}>settled — static</span>
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_shimmer — motion only on running-now states; KIT colors, pauses offscreen, reduced-motion static' },
+  { id: 'agent-tool-call',           title: 'Agent / Tool call (3 phases)',  component: 'agent',     render: () => (
+      <div style={{ display: 'flex', flexDirection: 'column', width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgToolCallRow phase="preparing" tool="write" summary="specs/t27f/ui_kit_agent.t27" meta="awaiting args" />
+        <AgToolCallRow phase="start" tool="bash" summary="t27c compile specs/uikit/stories.t27" meta="running" />
+        <AgToolCallRow phase="result" tool="read" summary="src/lib/kitTokens.ts" meta="74 lines">
+          export const KIT = {'{'} bg: '#000000', metal: '#F8F8F8', dust: '#B0B0B0' {'}'}
+        </AgToolCallRow>
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_tool_call — preparing|start|result wire phases; active rows shimmer their tool name, result rows keep the dot' },
+  { id: 'agent-status-line',         title: 'Agent / Status line',           component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgStatusLine action="Running t27c compile specs/uikit/stories.t27" elapsed="12s" />
+        <AgStatusLine action="Reading kitAgent review notes" elapsed="3s" />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_status — the one line saying what the agent is doing now (Hermes law), shimmer + elapsed' },
+  { id: 'agent-terminal-row',        title: 'Agent / Terminal row',          component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgTerminalRow command="t27c gen ts specs/t27f/ui_kit.t27" exit={0} duration="3.1s" output="wrote src/lib/courseChat.gen.ts (412 lines)" />
+        <AgTerminalRow command="t27c compile specs/broken.t27" exit={1} duration="0.4s" output="error: expected type u8, found i8" />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_terminal — command + exit code, output under the disclosure (assistant-ui law)' },
+  { id: 'agent-perm-mode',           title: 'Agent / Permission modes',      component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgPermMode mode="manual" onChange={() => {}} />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_perm_mode — manual · acceptEdits · plan · auto (Claude Code law); active reads metal with an underline' },
+  { id: 'agent-tool-tree',           title: 'Agent / Tool tree',             component: 'agent',     render: () => (
+      <div style={{ display: 'flex', flexDirection: 'column', width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgToolCallRow phase="result" tool="search" summary="grep kitMetal — 5 matches" meta="12ms" />
+        <AgToolCallRow phase="result" tool="read" summary="src/lib/kitMetal.ts" meta="69 lines" />
+        <AgToolCallRow phase="result" tool="web" summary="deepseek-harness docs · slots.ts" meta="200" />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_tool_tree — composed call rows on hairlines (dsh ToolCallTree)' },
+  { id: 'agent-approval-card',       title: 'Agent / Approval card',         component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgApprovalCard
+          title="Approval · write outside Kit"
+          description="The agent asks to write beyond apps/website/src/lib/kitAgent.tsx."
+          subject="write apps/website/specs/theme/lesson_shell.t27"
+          warning="Host shell is FROZEN (owner law 2026-12-10)."
+          requester="subagent kit-curator"
+        />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_approval — no box: dust vertical line, text actions, subagent attribution (Claude Code law)' },
+  { id: 'agent-plan-card',           title: 'Agent / Plan card',             component: 'agent',     render: () => (
+      <AgPlanCard title="Plan · systematize agent kit" steps={[
+        { text: 'inventory dsh ui-* packages', state: 'done' },
+        { text: 'atoms: dot / pill / tag / glyph', state: 'done' },
+        { text: 'molecules: call / approval / plan', state: 'ongoing' },
+        { text: 'thinking trace + timeline', state: 'idle' },
+      ]} />
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_plan — submitted plan checklist (dsh PlanCard)' },
+  { id: 'agent-subagent-card',       title: 'Agent / Subagent row',          component: 'agent',     render: () => (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgSubagentCard name="kit-curator" lineage="owner → kit-curator · 2 hops" state="ongoing" progress="3/7" />
+        <AgSubagentCard name="spec-auditor" lineage="owner → kit-curator → spec-auditor" state="done" progress="7/7" />
+        <AgSubagentCard name="film-render" lineage="owner → film-render" state="error" progress="4/9" />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_subagent — lineage + live progress (dsh SubagentsSection + HeaderLineage)' },
+  { id: 'agent-session-status',      title: 'Agent / Session status',        component: 'agent',     render: () => (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgSessionRow title="session · kit-agent-demo" state="ongoing" unread />
+        <AgSessionRow title="session · dust-lesson" state="done" />
+        <AgSessionRow title="session · nn-relu-film" state="warning" unread />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_session — read/unread/failed reading state (dsh ui-session-status)' },
+  { id: 'agent-behavior-scene',      title: 'Agent / Behavior scene',        component: 'agent',     render: () => <AgBehaviorScene />, specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_scene — a whole turn composed from the atoms above, in Kit dust/metal' },
+  // ── AGENT / Wave 1 — control, edits, dialogue (owner one-shot, .t27 → WASM → gen) ──
+  { id: 'agent-checkpoint',          title: 'Agent / Checkpoint',            component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgCheckpoint label="checkpoint · before write spec" time="14:02" current />
+        <AgCheckpoint label="checkpoint · after dsh audit" time="13:47" />
+        <AgCheckpoint label="checkpoint · kit wave 1" time="13:31" />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_checkpoint — return point per turn: restore · fork · replay (LAW_AGENT_CHECKPOINT)' },
+  { id: 'agent-rewind-graph',        title: 'Agent / Rewind graph',          component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgRewindGraph points={['cp:0 start', 'cp:1 dsh audit', 'cp:2 forked write', 'cp:3 live']} liveIndex={1} />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_rewind_graph — checkpoint chain; the abandoned branch reads gray' },
+  { id: 'agent-context-meter',       title: 'Agent / Context meter',         component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgContextMeter used={61200} limit={200000} />
+        <AgContextMeter used={9400} />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_context_meter — % only when computable (LAW_AGENT_CONTEXT_HONEST); second row has no limit' },
+  { id: 'agent-diff-hunk',           title: 'Agent / Diff hunk',             component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgDiffHunk file="src/lib/kitAgent.tsx" lines={[
+          { kind: 'ctx', text: 'export function AgPlanCard({ title, steps }) {' },
+          { kind: 'del', text: '  return <div style={GLASS}>' },
+          { kind: 'add', text: '  return <div style={{ display: flex, flexDirection: column }}>' },
+          { kind: 'ctx', text: '  // …' },
+        ]} />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_diff_hunk — Keep · Undo · Apply per block' },
+  { id: 'agent-review-queue',        title: 'Agent / Review queue',          component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgReviewQueue items={[
+          { title: 'push fix/course-hud-spec-chat', risk: 'high' },
+          { title: 'edit specs/uikit/stories.t27', risk: 'med' },
+          { title: 'read t27f contract', risk: 'low' },
+        ]} />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_review_queue — by risk, riskiest first with actions in reach' },
+  { id: 'agent-queue',               title: 'Agent / Queue',                 component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgQueue items={[
+          { text: 'и проверь спеки после', state: 'sending' },
+          { text: 'потом коммить', state: 'queued' },
+        ]} />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_queue — messages typed while generating wait in line' },
+  { id: 'agent-citation',            title: 'Agent / Citation',              component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgCitation
+          text="The kit holds no colours of its own — the theme layer resolves them later."
+          source="specs/t27f/ui_kit.t27"
+          quote="The kit holds no colours, no pixel sizes and no layout code."
+        />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_citation — marker opens the verbatim quote and its source' },
+  { id: 'agent-ledger',              title: 'Agent / Ledger',                component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgLedger entries={[
+          { what: 'wrote src/lib/kitAgent.tsx', time: '14:05' },
+          { what: 'wrote specs/t27f/ui_kit_agent.t27', time: '14:01' },
+          { what: 'pushed fix/course-hud-spec-chat', time: '13:52', irreversible: true },
+        ]} />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_ledger — every change Undo-able or marked irreversible (LAW_AGENT_LEDGER)' },
+  { id: 'agent-permission-request',  title: 'Agent / Permission request',    component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgPermissionRequest who="kit-curator" why="the law file lives outside the host mirror" what="write specs/t27f/ui_kit_agent.t27" />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_permission_request — one right: once | hour | always, Revoke visible after grant (LAW_AGENT_PERMISSION_SCOPE)' },
+  { id: 'agent-run-controls',        title: 'Agent / Run controls',          component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgRunControls />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_run_controls — Stop · Resume · Retry · Steer · Queue, Chat/Act axis' },
+  { id: 'agent-decision-card',       title: 'Agent / Decision card',         component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgDecisionCard question="Which wave first: control or edits?" options={['control', 'edits', 'both in parallel']} />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_decision_card — options plus a line for your own answer' },
+  { id: 'agent-thinking-loader',     title: 'Agent / Thinking loader',       component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgThinkingLoader />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_thinking_loader — one shimmer line, the phrase changes calmly' },
+  { id: 'agent-activity-log',        title: 'Agent / Activity log',          component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgActivityLog events={[
+          { time: '14:02', text: 'read the one-shot order: waves 1 and 2' },
+          { time: '14:03', text: 'compiled the spec through the WASM' },
+          { time: '14:05', text: 'writing kitAgent.gen.ts consumers', live: true },
+        ]} />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_activity_log — the run as a story, one quiet sentence per row' },
+  // ── AGENT / Wave 2 — context, observability, multi-agent, trust ──
+  { id: 'agent-usage',               title: 'Agent / Usage',                 component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgUsage input={48210} output={6140} reasoning={12900} cache={24000} limit={200000} />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_usage — input / output / reasoning / cache; % only against a declared limit' },
+  { id: 'agent-context-compaction',  title: 'Agent / Context compaction',    component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgContextCompaction slices={[
+          { label: 'turn 1-4 · dsh audit', tokens: 18400 },
+          { label: 'turn 5-9 · kit atoms', tokens: 22800 },
+          { label: 'turn 10-12 · review', tokens: 12200 },
+        ]} />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_context_compaction — slice strip folds into one summary row' },
+  { id: 'agent-trace-waterfall',     title: 'Agent / Trace waterfall',       component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgTraceWaterfall steps={[
+          { name: 'analyze spec (WASM)', ms: 410, cost: 0 },
+          { name: 'thinking', ms: 8600, cost: 0.021 },
+          { name: 'write kitAgent.tsx', ms: 1900, cost: 0.004 },
+          { name: 'tsc + vite build', ms: 41000, cost: 0 },
+        ]} />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_trace_waterfall — time per step, slowest marked, cost at the right' },
+  { id: 'agent-test-results',        title: 'Agent / Test results',          component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgTestResults suites={[
+          { name: 'kit spec compile', pass: 3, fail: 0 },
+          { name: 'uikit bilingual contract', pass: 12, fail: 1, stack: 'expected en/ru parity on key agent_commit_note\n  got: ru missing 1 key' },
+          { name: 'secrets scan', pass: 5, fail: 0 },
+        ]} />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_test_results — suites on rows, failures open their stack' },
+  { id: 'agent-commit',              title: 'Agent / Commit',                component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgCommit hash="97f88c037e" message="feat(site): universal spec viewer everywhere" files={234} verified />
+        <AgCommit hash="acd844975f" message="feat(site): save UI Kit host metal HUD Text boot stories" files={18} />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_commit — hash, message, files; signed / unsigned reads honestly' },
+  { id: 'agent-inbox',               title: 'Agent / Inbox',                 component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgInbox items={[
+          { title: 'rebuild dust-lesson film after atlas change', state: 'ongoing', note: '7/12' },
+          { title: 'RFQ mail wave-2 sweep', state: 'done', note: '0 new' },
+          { title: 'sigmoid triptych rerender', state: 'warning' },
+        ]} />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_inbox — background tasks as quiet rows' },
+  { id: 'agent-running-now',         title: 'Agent / Running now',           component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgRunningNow count={2} />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_running_now — the one shimmer pill for the header' },
+  { id: 'agent-recap',               title: 'Agent / Recap',                 component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgRecap
+          needsYou={['approval: write lesson_shell.t27 (frozen host)']}
+          failed={['nn-sigmoid lipsync pass 2']}
+          done={['wave 1 catalog in .t27', 'WASM integration green']}
+        />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_recap — while you were away: needs you / failed / done' },
+  { id: 'agent-memory-panel',        title: 'Agent / Memory panel',          component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgMemoryPanel items={[
+          { text: 'owner law: Kit = SSOT, only-t27' },
+          { text: 'course-chat FROZEN 2026-12-09', paused: true },
+          { text: 'remote moved to Trinity-S-AI-DNA/trinity' },
+        ]} />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_memory_panel — pause / forget with Undo on every row' },
+  { id: 'agent-autonomy-dial',       title: 'Agent / Autonomy dial',         component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgAutonomyDial alwaysAsk={['push to origin', 'write outside apps/website']} />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_autonomy_dial — acts on its own vs asks first; locked items always ask' },
+  { id: 'agent-steering',            title: 'Agent / Steering',              component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgSteering />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_steering — a note for the next step or interrupt now' },
+  { id: 'agent-sources',             title: 'Agent / Sources',               component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgSources items={[
+          { title: 'DeepSeek Harness · ui-tool contract slots.ts', ref: 'local src' },
+          { title: 'dsh ui-primitives StateDot.tsx', ref: 'local src' },
+          { title: 'owner review: Hermes / Claude Code / assistant-ui', ref: 'chat' },
+        ]} />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_sources — where the answer came from, quiet refs' },
+  { id: 'agent-activity-timeline',   title: 'Agent / Activity timeline',     component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <AgActivityTimeline groups={[
+          { time: '13:31', events: ['owner review landed', 'minimalism law applied'] },
+          { time: '13:49', events: ['one-shot order: waves 1+2', 'spec rewritten as one t27 module'] },
+          { time: '13:55', events: ['WASM compile green', 'kitAgent.gen.ts written'] },
+        ]} />
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'agent_activity_timeline — run events grouped by time' },
+  { id: 'agent-registry',            title: 'Agent / Registry (.t27)',       component: 'agent',     render: () => (
+      <div style={{ width: 'min(560px, 100%)', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+          <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 11, color: '#888' }}>
+            specs/t27f/ui_kit_agent.t27 · WASM · v{KIT_AGENT_REGISTRY.length > 0 ? '1' : '0'} · {KIT_AGENT_REGISTRY.length} components · laws: {KIT_AGENT_LAWS.length}
+          </span>
+        </div>
+        {KIT_AGENT_REGISTRY.map(x => (
+          <div key={x.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 0', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+            <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 11, color: '#F8F8F8', width: 26 }}>w{x.wave}</span>
+            <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 12, color: x.kind === 'composition' ? '#F8F8F8' : '#B0B0B0', flex: 1 }}>{x.id}</span>
+            <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 11, color: '#888' }}>{x.from}</span>
+          </div>
+        ))}
+      </div>
+    ), specPath: 'specs/t27f/ui_kit_agent.t27', description: 'The .t27 catalog as the WASM compiler read it — the host renders this registry, not its own list' },
+]
+
+// ── Group "All" — every behavior of a group on one page (owner, 2026-12-10) ──
+/** Renders every story of one group, top to bottom, each under its own label. */
+function UiGroupAll({ group }: { group: string }) {
+  const rows = STORIES.filter(s => s.component === group)
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 0, width: '100%' }} data-testid={`all-${group}`}>
+      {rows.map(s => (
+        <div key={s.id} style={{ padding: '18px 0 22px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 12 }}>
+            <span style={{ fontSize: 14, fontWeight: 700, color: '#FFFFFF' }}>{s.title}</span>
+            <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: '#888' }}>{s.id}</span>
+          </div>
+          {s.description && <p style={{ margin: '-8px 0 12px', fontSize: 12, color: '#888', maxWidth: 640 }}>{s.description}</p>}
+          <div style={{ padding: 16, border: '1px solid rgba(255,255,255,0.10)', borderRadius: 12, background: 'rgba(0,0,0,0.5)', display: 'inline-block', minWidth: 200 }}>
+            {s.render('t27')}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** One All story per group, FIRST in the group (owner, 2026-12-10), plus the one
+ * global All: the whole kit — every group, every behavior — on a single page. */
+function UiGroupAllAll() {
+  const groups = [...new Set(STORIES.map(s => s.component))]
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }} data-testid="all-everything">
+      {groups.map(g => (
+        <div key={g}>
+          <div style={{ padding: '26px 0 4px', fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#888', fontFamily: "'JetBrains Mono', monospace" }}>
+            {g} · {STORIES.filter(s => s.component === g).length}
+          </div>
+          <UiGroupAll group={g} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+const ALL_STORIES: Story[] = [
+  {
+    id: 'all',
+    title: 'All / everything',
+    component: 'all',
+    render: () => <UiGroupAllAll />,
+    specPath: 'specs/t27f/ui_kit.t27',
+    description: `The whole kit on one page — ${STORIES.length} stories across ${new Set(STORIES.map(s => s.component)).size} groups, live`,
+  },
+  ...[...new Set(STORIES.map(s => s.component))].map(group => ({
+    id: `all-${group}`,
+    title: `All / ${group}`,
+    component: group,
+    render: () => <UiGroupAll group={group} />,
+    specPath: 'specs/t27f/ui_kit.t27',
+    description: `Every behavior of the ${group} group on one page — ${STORIES.filter(s => s.component === group).length} stories, live`,
+  })),
 ]
 
 // ── Layout ─────────────────────────────────────────────────────
-const COMPONENTS = [...new Set(STORIES.map(s => s.component))]
+// All stories first: the owner opens a group and sees everything before singles.
+export const CATALOG: readonly Story[] = [...ALL_STORIES, ...STORIES]
+const COMPONENTS = [...new Set(CATALOG.map(s => s.component))]
 
 type Tab = 'stories' | 'gallery' | 'netlist' | 'badge-vr'
 type DetailPane = 'preview' | 'spec' | 'props' | 'code'
@@ -673,7 +1130,7 @@ function storyIdFromHash(): string {
   const p = new URLSearchParams(window.location.hash.split('?')[1] ?? '')
   const id = p.get('story')
   // Default = lesson metal row (not buried primary button)
-  return STORIES.some(x => x.id === id) ? (id as string) : 'hud-buttons'
+  return CATALOG.some(x => x.id === id) ? (id as string) : 'hud-buttons'
 }
 
 export default function UIKit() {
@@ -686,9 +1143,9 @@ export default function UIKit() {
 
   // Host chrome stays the lesson dust shell. `theme` only swaps the story under preview.
   const t = tok('t27')
-  const story = STORIES.find(s => s.id === activeId)!
+  const story = CATALOG.find(s => s.id === activeId)!
 
-  useEffect(() => { ensureLessonMetalCss(); ensureCourseChatCss() }, [])
+  useEffect(() => { ensureLessonMetalCss(); ensureCourseChatCss(); ensureAgentKitCss() }, [])
   useEffect(() => { setStepResults([]); setDetail('preview') }, [activeId])
 
   // At <=640px the sidebar becomes an off-canvas drawer toggled from the
@@ -743,14 +1200,14 @@ export default function UIKit() {
       <aside style={asideStyle}>
         <div style={{ padding: '14px 12px 10px', borderBottom: `1px solid ${t.cardBorder}` }}>
           <div style={{ color: t.accent, fontWeight: 800, fontSize: '15px', letterSpacing: '0.04em' }}>t27 UI Kit</div>
-          <div style={{ color: t.muted, fontSize: '11px', marginTop: '2px' }}>SSOT · {STORIES.length} stories · inherit</div>
+          <div style={{ color: t.muted, fontSize: '11px', marginTop: '2px' }}>SSOT · {CATALOG.length} stories · inherit</div>
         </div>
         {COMPONENTS.map(comp => (
           <div key={comp}>
             <button onClick={() => toggle(comp)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '6px 12px', background: 'none', border: 'none', color: t.muted, fontSize: '11px', letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'inherit' }}>
               {comp}
             </button>
-            {openGroups.has(comp) && STORIES.filter(s => s.component === comp).map(s => (
+            {openGroups.has(comp) && CATALOG.filter(s => s.component === comp).map(s => (
               <button key={s.id} onClick={() => { setActiveId(s.id); setTab('stories'); setDrawerOpen(false) }} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '5px 20px', background: activeId === s.id ? (theme === 't27' ? '#111' : '#EEE') : 'none', border: 'none', borderLeft: activeId === s.id ? `2px solid ${t.accent}` : '2px solid transparent', color: activeId === s.id ? t.accent : t.text, fontSize: '12px', cursor: 'pointer', fontFamily: 'inherit' }}>
                 {s.title.split(' / ').slice(-2).join(' / ')}
               </button>
@@ -789,6 +1246,10 @@ export default function UIKit() {
             <div style={{ maxWidth: 920 }}>
               <h1 style={{ color: t.text, fontSize: 22, fontWeight: 700, margin: '0 0 6px', letterSpacing: '-0.02em' }}>{story.title}</h1>
               {story.description && <p style={{ color: t.muted, fontSize: 13, margin: '0 0 14px', maxWidth: 640 }}>{story.description}</p>}
+              {/* the agent reads the page you are on, in context (owner law) */}
+              <div style={{ borderBottom: `1px solid ${t.border}`, marginBottom: 14, padding: '2px 0' }}>
+                <AgStatusLine action={`kit-curator on page ${story.id}`} elapsed="live" />
+              </div>
               <div style={{ display: 'flex', gap: 14, fontSize: 11, color: t.muted, marginBottom: 10, flexWrap: 'wrap', fontFamily: 'monospace' }}>
                 <span>id: {story.id}</span>
                 <span>component: {story.component}</span>
