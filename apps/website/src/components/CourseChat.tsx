@@ -306,7 +306,14 @@ export default function CourseChat(p: Props) {
   // Persist open state across lesson navigations (trinity#1959): the embed always starts open; otherwise the reader's last choice comes back.
   const [open, setOpen] = useState(() => {
     if (emb) return true
-    try { return localStorage.getItem('course-chat-open') === '1' } catch { return false }
+    try {
+      // ?kit=demo — UI Kit demo: the chat opens so the agent strip is visible
+      // without a real agent session (owner order 2026-12-10). The param may
+      // live in the hash query (#/route?kit=demo) or the real search.
+      const q = window.location.hash.split('?')[1] ?? window.location.search
+      if (new URLSearchParams(q).get('kit') === 'demo') return true
+      return localStorage.getItem('course-chat-open') === '1'
+    } catch { return false }
   })
   const [text, setText] = useState('')
   const [lines, setLines] = useState<Line[]>([])
