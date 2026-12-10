@@ -29,7 +29,6 @@ const nnReluTheme = {
     character: "●",
     fontSize: 40,
     fontFamily: "Inter, system-ui, sans-serif",
-    particleSize: 0.0034,
     particleColor: "#e8eef6",
     sampling: 3,
     tilt: false,

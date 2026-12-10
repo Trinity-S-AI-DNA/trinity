@@ -18,8 +18,7 @@ const nnSigmoidTheme = {
   colors: { silver: "#d5deea", text: "#eef3f9", gold: "#e4b15a" },
   canvasLong: 1600,
   plateParticle: {
-    character: "●", fontSize: 40, fontFamily: "Inter, system-ui, sans-serif",
-    particleSize: 0.0034, particleColor: "#e8eef6", sampling: 3, tilt: false,
+    character: "●", fontSize: 40, fontFamily: "Inter, system-ui, sans-serif", particleColor: "#e8eef6", sampling: 3, tilt: false,
     cloud: 1.05, cloudShape: "galaxy", cloudArms: 3, cloudTwist: 3.12,
     cloudFill: 1.42, cloudFillAspect: 16 / 9, cloudDrift: 0.00068, gather: true,
     cloudHold: 280, gatherMs: 1200, displaceStrength: 0.28, displaceRadius: 0.09,
