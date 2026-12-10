@@ -1456,6 +1456,11 @@ const particlesGL = (function () {
       const tempColors = [];
 
       const useColorSampling = options.particleColor === "sample";
+      // Ambient dim (owner 2026-12-11 "слайды нечитабельны"): vertex colors are
+      // ALWAYS built — ink rides (1,1,1), haze/stars use their optical-depth
+      // dims — so the static reads faint without dimming the glyphs. Decoupled
+      // from "sample" (bake ink arrives pre-dimmed there).
+      const forceVertexColors = true;
 
       const isVideo = element.tagName.toLowerCase() === "video";
       const alphaThreshold = 128;
@@ -1509,6 +1514,9 @@ const particlesGL = (function () {
               const colorG = g / 255;
               const colorB = b / 255;
               tempColors.push(colorR, colorG, colorB);
+            } else {
+              // Ink rides full white; dimming happens on the ambient only.
+              tempColors.push(1, 1, 1);
             }
           }
         }
@@ -1521,9 +1529,11 @@ const particlesGL = (function () {
       const inkCount = Math.floor(tempPositions.length / 3);
       const ambientN = Math.max(
         700,
-        // 0.6 (owner 2026-12-11 "particles a bit less"): 1.2 made haze ~34% of
-        // all particles and drowned the glyphs; 0.6 keeps depth, halves speckle.
-        Math.min(5600, Math.floor(inkCount * 0.6)),
+        // 0.35 (owner 2026-12-11 "слайды нечитабельны"): 1.2 -> haze ~34% of
+        // particles drowning glyphs; 0.6 still too noisy at 3.7px grain; 0.35
+        // keeps depth cues, static reads as faint background. ("sample" vertex
+        // colors were tried too: bake ink arrives pre-dimmed, text lost 8x.)
+        Math.min(5600, Math.floor(inkCount * 0.35)),
       );
       const hazeN = Math.floor(ambientN * 0.62);
       const starN = ambientN - hazeN;
@@ -1550,7 +1560,7 @@ const particlesGL = (function () {
         const tau = Math.random();
         const z = -0.04 - tau * 0.16;
         tempPositions.push(ux * sx, uy * sy, z);
-        if (useColorSampling) {
+        if (useColorSampling || forceVertexColors) {
           const dim = 0.1 + (1 - tau) * 0.14 + Math.random() * 0.06;
           if (tau > 0.62) {
             // Deep cool silver-blue (short-lambda scatter feel).
@@ -1572,7 +1582,7 @@ const particlesGL = (function () {
           ? (Math.random() < 0.5 ? 1 : -1) * (0.48 + Math.random() * 0.62)
           : (Math.random() * 2 - 1) * 1.02;
         tempPositions.push(ux * sx, uy * sy, (Math.random() - 0.5) * 0.14);
-        if (useColorSampling) {
+        if (useColorSampling || forceVertexColors) {
           const dim = 0.28 + Math.random() * 0.24;
           // Sparse warm flecks among cool stars (wavelength mix).
           if (Math.random() < 0.18) {
@@ -1605,6 +1615,9 @@ const particlesGL = (function () {
       options.particleColor === "sample" && colors.length > 0;
 
     const geometry = new THREE.BufferGeometry();
+    // Vertex colors: built whenever available (ink white / ambient dims).
+    const hasColors = colors.length === positions.length && colors.length > 0;
+
     geometry.setAttribute(
       "position",
       new THREE.Float32BufferAttribute(positions, 3),
@@ -1614,7 +1627,7 @@ const particlesGL = (function () {
       new THREE.Float32BufferAttribute(originalPositions, 3),
     );
 
-    if (useColorSampling) {
+    if (hasColors) {
       geometry.setAttribute(
         "color",
         new THREE.Float32BufferAttribute(colors, 3),
@@ -1627,12 +1640,12 @@ const particlesGL = (function () {
 
     const material = new THREE.PointsMaterial({
       size: options.particleSize,
-      map: createCharacterSprite(options.character, options, useColorSampling),
+      map: createCharacterSprite(options.character, options, hasColors),
       transparent: true,
       // Soft stars must survive; 0.5 alphaTest erased the ambient field.
       alphaTest: 0.12,
       sizeAttenuation: true,
-      vertexColors: useColorSampling,
+      vertexColors: hasColors,
       depthWrite: false,
     });
 

@@ -44343,6 +44343,7 @@ void main() {
         const tempPositions = [];
         const tempColors = [];
         const useColorSampling2 = options.particleColor === "sample";
+        const forceVertexColors = true;
         const isVideo = element.tagName.toLowerCase() === "video";
         const alphaThreshold = 128;
         const brightnessThreshold = 80;
@@ -44382,6 +44383,8 @@ void main() {
                 const colorG = g / 255;
                 const colorB = b / 255;
                 tempColors.push(colorR, colorG, colorB);
+              } else {
+                tempColors.push(1, 1, 1);
               }
             }
           }
@@ -44390,9 +44393,11 @@ void main() {
         const inkCount = Math.floor(tempPositions.length / 3);
         const ambientN = Math.max(
           700,
-          // 0.6 (owner 2026-12-11 "particles a bit less"): 1.2 made haze ~34% of
-          // all particles and drowned the glyphs; 0.6 keeps depth, halves speckle.
-          Math.min(5600, Math.floor(inkCount * 0.6))
+          // 0.35 (owner 2026-12-11 "слайды нечитабельны"): 1.2 -> haze ~34% of
+          // particles drowning glyphs; 0.6 still too noisy at 3.7px grain; 0.35
+          // keeps depth cues, static reads as faint background. ("sample" vertex
+          // colors were tried too: bake ink arrives pre-dimmed, text lost 8x.)
+          Math.min(5600, Math.floor(inkCount * 0.35))
         );
         const hazeN = Math.floor(ambientN * 0.62);
         const starN = ambientN - hazeN;
@@ -44415,7 +44420,7 @@ void main() {
           const tau = Math.random();
           const z = -0.04 - tau * 0.16;
           tempPositions.push(ux * sx, uy * sy, z);
-          if (useColorSampling2) {
+          if (useColorSampling2 || forceVertexColors) {
             const dim = 0.1 + (1 - tau) * 0.14 + Math.random() * 0.06;
             if (tau > 0.62) {
               tempColors.push(dim * 0.74, dim * 0.86, dim * 1.1);
@@ -44431,7 +44436,7 @@ void main() {
           const ux = (Math.random() * 2 - 1) * (edge ? 1.18 : 1.02);
           const uy = edge ? (Math.random() < 0.5 ? 1 : -1) * (0.48 + Math.random() * 0.62) : (Math.random() * 2 - 1) * 1.02;
           tempPositions.push(ux * sx, uy * sy, (Math.random() - 0.5) * 0.14);
-          if (useColorSampling2) {
+          if (useColorSampling2 || forceVertexColors) {
             const dim = 0.28 + Math.random() * 0.24;
             if (Math.random() < 0.18) {
               tempColors.push(dim * 1.08, dim * 0.94, dim * 0.78);
@@ -44456,6 +44461,7 @@ void main() {
       }
       const useColorSampling = options.particleColor === "sample" && colors.length > 0;
       const geometry = new BufferGeometry();
+      const hasColors = colors.length === positions.length && colors.length > 0;
       geometry.setAttribute(
         "position",
         new Float32BufferAttribute(positions, 3)
@@ -44464,7 +44470,7 @@ void main() {
         "originalPosition",
         new Float32BufferAttribute(originalPositions, 3)
       );
-      if (useColorSampling) {
+      if (hasColors) {
         geometry.setAttribute(
           "color",
           new Float32BufferAttribute(colors, 3)
@@ -44476,12 +44482,12 @@ void main() {
       }
       const material = new PointsMaterial({
         size: options.particleSize,
-        map: createCharacterSprite(options.character, options, useColorSampling),
+        map: createCharacterSprite(options.character, options, hasColors),
         transparent: true,
         // Soft stars must survive; 0.5 alphaTest erased the ambient field.
         alphaTest: 0.12,
         sizeAttenuation: true,
-        vertexColors: useColorSampling,
+        vertexColors: hasColors,
         depthWrite: false
       });
       const particleSystem = new Points(geometry, material);
