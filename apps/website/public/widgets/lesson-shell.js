@@ -1,6 +1,6 @@
-// lesson-shell.js -- Triptych / Lesson / Spec / Tutorial.
+// lesson-shell.js -- Triptych / Lesson / Spec / Clip.
 // SSOT: specs/theme/lesson_shell.t27.
-// Tutorial mounts only when both SAY_TUTORIAL_VIDEO_16X9 and
+// Clip mounts only when both SAY_TUTORIAL_VIDEO_16X9 and
 // SAY_TUTORIAL_VIDEO_9X16 are set. Viewport picks 9:16 on a tall phone;
 // the bar still offers both. Autoplay on select, like Spec.
 // nn-relu mounts one 16:9 tv.svg. Other lessons keep cube parts. Reduce = static SVG.
@@ -12,20 +12,46 @@ function prefersReducedMotion() {
   catch (_) { return false }
 }
 
-// Living assistant: the approved portrait stays. A recorded clip of the owner's
-// voice (owner_voice_reel.t27) plays only when that file is already on disk.
+// Living assistant: the approved portrait stays. One longer owner-voice clip
+// (welcome.mp4, the full reel speech) plays once per lesson open. Tab changes
+// do not post again. A missing welcome falls back to that tab's chapter.
 function postOwnerLipsync(which) {
+  try { if (parent && parent.t27LipFilm) parent.t27LipFilm(which === 'tutorial') } catch (_) {}
+  if (which === 'tutorial') return
+  if (window.__t27LipPosted) return
+  window.__t27LipPosted = 1
   const id = (window.T27_WIDGET && window.T27_WIDGET.ID) || ''
-  const src = id ? '/media/owner-lipsync/' + id + '/' + which + '.webm' : ''
-  const msg = { type: 'course-avatar-lipsync', lesson: id, tab: which, src: '', poster: '/ghashtag-avatar.jpg', reduced: prefersReducedMotion() }
+  const base = id ? '/media/owner-lipsync/' + id + '/' : ''
+  const msg = { type: 'course-avatar-lipsync', lesson: id, tab: 'welcome', src: '', srcRu: '', srcEn: '', poster: '/ghashtag-avatar.jpg', reduced: prefersReducedMotion() }
   const send = () => { try { parent.postMessage(msg, location.origin) } catch (_) {} }
-  if (msg.reduced || !src) { send(); return }
-  fetch(src, { method: 'HEAD' }).then((res) => {
+  const usable = (url) => fetch(url, { method: 'HEAD' }).then((res) => {
     const ct = res.headers.get('content-type') || ''
-    if (res.ok && ct.indexOf('text/html') < 0) msg.src = src
-    send()
-  }).catch(send)
+    return res.ok && ct.indexOf('text/html') < 0
+  }).catch(() => false)
+  if (msg.reduced || !base) { send(); return }
+  const chain = [base + 'welcome.mp4', base + 'welcome.webm', base + which + '.mp4', base + which + '.webm']
+  const next = (i) => {
+    if (i >= chain.length) { send(); return }
+    usable(chain[i]).then((ok) => {
+      if (!ok) { next(i + 1); return }
+      msg.src = chain[i]
+      msg.srcRu = chain[i]
+      msg.srcEn = chain[i]
+      send()
+    })
+  }
+  next(0)
 }
+
+// Clicks hit this iframe. Unlock the parent face in the same turn.
+function armParentVoice() {
+  if (window.__t27ParentVoice) return
+  window.__t27ParentVoice = 1
+  const kick = () => { try { if (parent && parent.t27LipUnlock) parent.t27LipUnlock() } catch (_) {} }
+  addEventListener('pointerdown', kick, true)
+  addEventListener('keydown', kick, true)
+}
+armParentVoice()
 
 function applyRu(W0) {
   if (!window.T27_WIDGET_RU) return W0
@@ -161,7 +187,9 @@ function fitTriptychBoard(fig) {
     fig.style.setProperty('--board-h', h + 'px')
     const portraitMin = 1.25
     let mode = 'desk'
-    if (w <= 640 && h / w >= portraitMin) mode = 'phone'
+  // tv.svg triptych is always three abreast on one shelf — phone column breaks Y alignment.
+  if (fig.classList.contains('ig-triptych--tv')) mode = 'desk'
+  else if (w <= 640 && h / w >= portraitMin) mode = 'phone'
     fig.dataset.tripMode = mode
     const tv = fig.querySelector('svg.nn-tv')
     if (tv) tv.setAttribute('viewBox', mode === 'phone' ? '0 0 900 1900' : '0 0 1600 900')
@@ -283,20 +311,43 @@ function mountSvgTriptych(fig, svg, alt, motion, W) {
   mountCubeParts(fig, parts, alt, false, null)
 }
 
+function bootDust(fig, svgUrl) {
+  const run = () => { if (window.T27Dust && fig) window.T27Dust.mount(fig) }
+  if (window.T27Dust) { run(); return }
+  if (document.querySelector('script[data-t27-dust]')) {
+    document.querySelector('script[data-t27-dust]').addEventListener('load', run, { once: true })
+    return
+  }
+  const s = document.createElement('script')
+  s.dataset.t27Dust = '1'
+  s.src = new URL('dust.bundle.js?v=pgl15', new URL(svgUrl, location.href)).href
+  s.onload = run
+  document.head.appendChild(s)
+}
+
 function mountTvCanvas(fig, href, alt, onFail) {
   let url = String(href)
-  if (url.indexOf('v=tv14') < 0) url += (url.indexOf('?') < 0 ? '?' : '&') + 'v=tv14'
+  if (url.indexOf('v=axis7') < 0) url += (url.indexOf('?') < 0 ? '?' : '&') + 'v=axis7'
   fig.classList.add('ig-triptych--tv')
   fetch(url).then(r => r.ok ? r.text() : Promise.reject()).then(txt => {
     const svg = new DOMParser().parseFromString(txt, 'image/svg+xml').documentElement
     if (!svg || svg.localName !== 'svg' || svg.querySelector('parsererror')) throw 0
     const node = document.importNode(svg, true)
     node.classList.add('nn-tv')
+    try {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches && node.pauseAnimations) node.pauseAnimations()
+    } catch (_) {}
     node.setAttribute('role', 'img')
     node.setAttribute('preserveAspectRatio', 'xMidYMid meet')
     if (alt) node.setAttribute('aria-label', alt)
     node.removeAttribute('width'); node.removeAttribute('height')
+    node.classList.add('nn-tv--shelf')
+    node.setAttribute('viewBox', '0 0 1600 900')
+    fig.dataset.tripMode = 'desk'
     fig.append(node); fitTriptychBoard(fig)
+    let reduceDust = false
+    try { reduceDust = window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch (_) {}
+    if (!reduceDust) bootDust(fig, url)
   }).catch(() => { fig.classList.remove('ig-triptych--tv'); if (onFail) onFail() })
 }
 
@@ -315,7 +366,7 @@ function mountTriptych(panel, W, reduce) {
   if (motion) fig.classList.add('ig-triptych--motion')
   if (W.ID === 'nn-relu' || W.SAY_TRIPTYCH_TV) {
     if (dark) fig.classList.add('ig-triptych--dark')
-    mountTvCanvas(fig, W.SAY_TRIPTYCH_TV || './tv.svg', alt, () => mountRasterTriptych(fig, href, alt, dark, W))
+    mountTvCanvas(fig, W.SAY_TRIPTYCH_TV || './tv.svg', alt, () => mountRasterTriptych(fig, href, alt, dark, W), W.ID === 'nn-relu' && motion)
     return
   }
   const parts = triptychPartHrefs(W, href)
@@ -397,14 +448,14 @@ function shareSvg(variant, w, h, model) {
   const titleY = og ? 36 : pad
   const titleLines = wrapLines(model.title, og ? 28 : 24)
   const titleBlock = titleLines.map((line, i) =>
-    `<text x="${boxX}" y="${titleY + titleSize + i * Math.round(titleSize * 1.15)}" fill="#fff" font-size="${titleSize}" font-family="ui-monospace,monospace" font-weight="700">${xmlText(line.toUpperCase())}</text>`
+    `<text x="${boxX + Math.round(boxW / 2)}" y="${titleY + titleSize + i * Math.round(titleSize * 1.15)}" fill="#fbfbfb" font-size="${titleSize}" font-family="Inter,system-ui,sans-serif" font-weight="600" text-anchor="middle">${xmlText(line)}</text>`
   ).join('')
   const labsY = titleY + titleSize + titleLines.length * Math.round(titleSize * 1.15) + 18
   const col = Math.floor(boxW / 3)
   const labs = model.labels.slice(0, 3).map((lb, i) => {
     const x = boxX + i * col
-    return `<text x="${x}" y="${labsY}" fill="#b3b3b3" font-size="${Math.max(18, Math.round(valueSize * 0.55))}" font-family="ui-monospace,monospace">${xmlText(lb.k.toUpperCase())}</text>`
-      + `<text x="${x}" y="${labsY + valueSize + 8}" fill="#fff" font-size="${valueSize}" font-family="ui-monospace,monospace" font-weight="700">${xmlText(lb.v)}</text>`
+    return `<text x="${x}" y="${labsY}" fill="#b3b3b3" font-size="${Math.max(18, Math.round(valueSize * 0.55))}" font-family="Inter,system-ui,sans-serif" font-weight="600">${xmlText(lb.k)}</text>`
+      + `<text x="${x}" y="${labsY + valueSize + 8}" fill="#fbfbfb" font-size="${valueSize}" font-family="Inter,system-ui,sans-serif" font-weight="600">${xmlText(lb.v)}</text>`
   }).join('')
   const chartY = labsY + valueSize + 36
   const chartH = Math.max(120, (og ? 300 : h - chartY - takeSize * 3 - pad))
@@ -414,14 +465,14 @@ function shareSvg(variant, w, h, model) {
   const takeY = Math.min(h - pad - takeSize, chartY + chartH + takeSize)
   const takeLines = wrapLines(model.take, og ? 42 : 36).slice(0, 2)
   const take = takeLines.map((line, i) =>
-    `<text x="${boxX}" y="${takeY + i * Math.round(takeSize * 1.2)}" fill="#fff" font-size="${takeSize}" font-family="ui-monospace,monospace">${xmlText(line)}</text>`
+    `<text x="${boxX}" y="${takeY + i * Math.round(takeSize * 1.2)}" fill="#fbfbfb" font-size="${takeSize}" font-family="Inter,system-ui,sans-serif">${xmlText(line)}</text>`
   ).join('')
   const markY = h - Math.round(pad * 0.45)
   return `<?xml version="1.0" encoding="UTF-8"?>`
     + `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`
     + `<rect width="${w}" height="${h}" fill="#000"/>`
     + titleBlock + labs + chart + take
-    + `<text x="${boxX}" y="${markY}" fill="#b3b3b3" font-size="${og ? 16 : 22}" font-family="ui-monospace,monospace">${xmlText(model.mark)}</text>`
+    + `<text x="${boxX}" y="${markY}" fill="#b3b3b3" font-size="${og ? 16 : 22}" font-family="Inter,system-ui,sans-serif">${xmlText(model.mark)}</text>`
     + `</svg>`
 }
 
@@ -442,7 +493,7 @@ function shareModel(scene) {
     clone.classList.add('ls-drawn')
     clone.querySelectorAll('.ls-slope,.ls-cursor').forEach((n) => n.removeAttribute('pathLength'))
     const style = document.createElementNS('http://www.w3.org/2000/svg', 'style')
-    style.textContent = '.dk-plotbg{fill:#020403;stroke:#333}.dk-grid{stroke:rgba(173,201,192,.35);stroke-width:1}.dk-tick,.dk-axis-label{fill:#ddd;font:18px ui-monospace,monospace;opacity:1}.ls-axis,.ls-curve,.ls-slope,.ls-cursor,.ls-grid,.ls-dot{animation:none;stroke-dashoffset:0}.nn-cursor{stroke:#fff;stroke-width:1.5;stroke-dasharray:4 4;opacity:.7}.ls-dot-halo{opacity:.25}'
+    style.textContent = '.dk-plotbg{fill:#020403;stroke:#333}.dk-grid{stroke:rgba(173,201,192,.35);stroke-width:1}.dk-tick,.dk-axis-label{fill:#ddd;font:18px Inter,system-ui,sans-serif;opacity:1}.ls-axis,.ls-curve,.ls-slope,.ls-cursor,.ls-grid,.ls-dot{animation:none;stroke-dashoffset:0}.nn-cursor{stroke:#fff;stroke-width:1.5;stroke-dasharray:4 4;opacity:.7}.ls-dot-halo{opacity:.25}'
     clone.insertBefore(style, clone.firstChild)
     clone.setAttribute('preserveAspectRatio', 'xMidYMid meet')
     chart = clone.outerHTML
@@ -565,19 +616,67 @@ async function saveShareFiles(scene) {
   }
 }
 
+function armRunline(el, text) {
+  if (!el || el.querySelector('.ls-track')) return
+  const line = (text || el.textContent || '').trim()
+  if (!line) return
+  el.classList.add('ls-runline')
+  const track = document.createElement('span')
+  track.className = 'ls-track'
+  const bit = line + '   ·   '
+  for (let i = 0; i < 2; i++) {
+    const s = document.createElement('span')
+    s.textContent = bit
+    track.append(s)
+  }
+  el.textContent = ''
+  el.append(track)
+}
+
+function kineticTitle(el) {
+  if (!el || el.dataset.lsKinetic === '1') return
+  const words = (el.textContent || '').trim().split(/\s+/).filter(Boolean)
+  if (!words.length) return
+  el.dataset.lsKinetic = '1'
+  el.classList.add('ls-display')
+  if (words.length < 2) return
+  const mid = Math.ceil(words.length / 2)
+  el.replaceChildren()
+  for (const part of [words.slice(0, mid), words.slice(mid)]) {
+    if (!part.length) continue
+    const row = document.createElement('span')
+    row.className = 'ls-line'
+    row.textContent = part.join(' ')
+    el.append(row)
+  }
+}
+
+function replayTitle(root) {
+  if (!root || prefersReducedMotion()) return
+  for (const row of root.querySelectorAll('.ls-line, .ls-display')) {
+    row.style.animation = 'none'
+    void row.offsetWidth
+    row.style.animation = ''
+  }
+}
+
 function mountShareFrame(lesson, card, W) {
   if (!W || W.ID !== 'nn-relu' || lesson.querySelector('.ls-scene')) return
   const scene = document.createElement('div')
   scene.className = 'ls-scene'
   scene.dataset.variant = 'plate'
   const ask = card.querySelector('.nn-ask')
-  if (ask) scene.appendChild(ask)
+  if (ask) {
+    kineticTitle(ask)
+    scene.appendChild(ask)
+  }
   const labels = document.createElement('div')
   labels.className = 'ls-share-labels'
   const chart = document.createElement('div')
   chart.className = 'ls-chart'
   const svg = card.querySelector('svg')
   if (svg) {
+    svg.classList.add('nn-dust', 'dk-svg')
     svg.setAttribute('preserveAspectRatio', 'xMidYMid meet')
     svg.style.width = '100%'
     svg.style.height = '100%'
@@ -748,6 +847,10 @@ function mountShareFrame(lesson, card, W) {
   const mo = new MutationObserver(sync)
   mo.observe(card, { childList: true, subtree: true, characterData: true })
   window.__t27ShareRender = (variant, w, h, mime) => renderShareBlob(scene, variant, w, h, mime || 'image/png')
+  // Cosmic dust on the lesson chart — same grain language as Triptych.
+  let reduceDust = false
+  try { reduceDust = window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch (_) {}
+  if (!reduceDust && chart.querySelector('svg')) bootDust(stage, './tv.svg')
 }
 
 function armLessonChartMotion(lesson) {
@@ -845,9 +948,15 @@ export function installLessonShell(Wraw) {
   const labTrip = W.SAY_TAB_TRIPTYCH || (isRu ? 'Триптих' : 'Triptych')
   const labLesson = W.SAY_TAB_LESSON || (isRu ? 'Урок' : 'Lesson')
   const labSpec = W.SAY_TAB_SPEC || (isRu ? 'Спека' : 'Spec')
-  const labTutorial = (W.SAY_TAB_TUTORIAL && W.SAY_TAB_TUTORIAL !== 'Tutorial')
-    ? W.SAY_TAB_TUTORIAL
-    : (isRu ? 'Урок-фильм' : (W.SAY_TAB_TUTORIAL || 'Tutorial'))
+  // One-word tab: EN Clip, RU Клип (owner 2026-12-10). Map legacy
+  // Film / Tutorial / Урок-фильм overlays onto that word.
+  const labTutorial = (() => {
+    const raw = W.SAY_TAB_TUTORIAL
+    const legacy = !raw || raw === 'Film' || raw === 'Tutorial' || raw === 'Clip'
+      || raw === 'Фильм' || raw === 'Урок-фильм' || raw === 'Клип'
+    if (isRu) return legacy ? 'Клип' : raw
+    return legacy ? 'Clip' : raw
+  })()
   // Spec path/title live INSIDE the play embed widget -- no outer breadcrumb
   // (owner 2026-12-09: "butter on butter"; tabs already name the surface).
   const caption = W.SAY_SPEC_CAPTION || (isRu ? 'Спека' : 'Spec')
@@ -866,8 +975,8 @@ export function installLessonShell(Wraw) {
   tablist.className = 'ls-tabs'
   tablist.setAttribute('role', 'tablist')
   tablist.setAttribute('aria-label', isRu
-    ? (hasFilm ? 'Триптих, урок, спека и урок-фильм' : 'Триптих, урок и спека')
-    : (hasFilm ? 'Triptych, lesson, spec and tutorial' : 'Triptych, lesson and spec'))
+    ? (hasFilm ? 'Триптих, урок, спека и клип' : 'Триптих, урок и спека')
+    : (hasFilm ? 'Triptych, lesson, spec and clip' : 'Triptych, lesson and spec'))
 
   const mkTab = (id, label, selected) => {
     const b = document.createElement('button')
@@ -913,13 +1022,17 @@ export function installLessonShell(Wraw) {
   const lessonHead = document.createElement('p')
   lessonHead.className = 'ls-lesson-head'
   const lessonFile = (W.ID || 'widget') + (W.SAY_PLAY_SPEC ? ' · ' + String(W.SAY_PLAY_SPEC).split('/').pop() : '')
-  lessonHead.textContent = lessonCaption + ' · ' + lessonFile
+  lessonHead.title = lessonCaption + ' · ' + lessonFile
+  armRunline(lessonHead, (isRu ? 'Урок' : 'Lesson') + '  ·  ' + String(W.ID || 'lesson').replace(/-/g, ' '))
   const lessonCard = document.createElement('div')
   lessonCard.className = 'ls-lesson-card t27-widget-main'
   lessonCard.id = 'widget'
   lessonCard.dataset.lessonShell = '1'
   while (host.firstChild) lessonCard.appendChild(host.firstChild)
   lesson.append(lessonHead, lessonCard)
+  const dressTitles = () => { lessonCard.querySelectorAll('.nn-ask').forEach(kineticTitle) }
+  dressTitles()
+  new MutationObserver(dressTitles).observe(lessonCard, { childList: true, subtree: true })
   lesson.className = 'ls-panel ls-lesson'
   lesson.hidden = initial !== 'lesson'
 
@@ -944,6 +1057,20 @@ export function installLessonShell(Wraw) {
     mountTriptych(trip, W, reduce)
   }
 
+  function paintSpecType(frame) {
+    try {
+      const doc = frame.contentDocument
+      if (!doc || !doc.head || doc.getElementById('ls-type')) return
+      const link = doc.createElement('link')
+      link.rel = 'stylesheet'
+      link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap'
+      const style = doc.createElement('style')
+      style.id = 'ls-type'
+      style.textContent = 'html,body,header,nav,footer,button,.cmp,.stages,.viz,.bars,.ctl,.tests{font-family:Inter,system-ui,sans-serif!important;letter-spacing:-0.2px;background-color:#000}body{background:#000!important}'
+      doc.head.append(link, style)
+    } catch (_) { /* a foreign frame keeps its own type */ }
+  }
+
   const mountPlay = async () => {
     if (mounted) return
     mounted = true
@@ -966,7 +1093,10 @@ export function installLessonShell(Wraw) {
     frame.title = caption + (playPath ? ' · ' + playPath.split('/').pop() : '')
     frame.loading = 'eager'
     frame.setAttribute('allow', 'clipboard-write')
-    frame.addEventListener('load', () => { frame.dataset.lsReady = '1' })
+    frame.addEventListener('load', () => {
+      frame.dataset.lsReady = '1'
+      paintSpecType(frame)
+    })
     frame.src = playEmbedSrc(playPath)
     body.append(frame)
   }
@@ -1007,7 +1137,10 @@ export function installLessonShell(Wraw) {
       })
       return b
     }
-    bar.append(mkAspect('16x9', '16:9'), mkAspect('9x16', '9:16'))
+    const run = document.createElement('p')
+    run.className = 'ls-tutorial-run'
+    run.textContent = (isRu ? 'Клип' : 'Clip') + '  ·  ' + String(W.SAY_ASK || labTutorial)
+    bar.append(run, mkAspect('16x9', '16:9'), mkAspect('9x16', '9:16'))
     film.append(bar, stage)
   }
 
@@ -1020,17 +1153,16 @@ export function installLessonShell(Wraw) {
       b.setAttribute('aria-pressed', String(b.dataset.aspect === aspect))
     }
     const primary = aspect === '9x16' ? films.port : films.land
-    if (currentAspect !== aspect) {
+    // h264 mp4 is the picture. The vp9 twin has hit PIPELINE_ERROR_DECODE in
+    // Chrome, which left a black frame and hid the burned-in face-cam.
+    // Never drop the face with visibility:hidden. The PIP is pixels in this file.
+    const playSrc = mp4Twin(primary)
+    if (currentAspect !== aspect || video.currentSrc.indexOf(playSrc) < 0) {
       currentAspect = aspect
       video.pause()
+      video.removeAttribute('src')
       video.replaceChildren()
-      const webm = document.createElement('source')
-      webm.src = primary
-      webm.type = 'video/webm'
-      const mp4 = document.createElement('source')
-      mp4.src = mp4Twin(primary)
-      mp4.type = 'video/mp4'
-      video.append(webm, mp4)
+      video.src = playSrc
       video.load()
     }
     video.dataset.aspect = aspect
@@ -1040,15 +1172,22 @@ export function installLessonShell(Wraw) {
     }
     const start = () => {
       try { video.currentTime = 0 } catch (_) { /* metadata still loading */ }
+      const gen = (video.__t27AudGen = (video.__t27AudGen || 0) + 1)
+      video.volume = 1
       video.muted = false
       const p = video.play()
-      if (p && p.catch) p.catch(() => {
+      if (p && p.catch) p.catch((err) => {
+        if (video.__t27AudGen !== gen) return
+        if (err && err.name && err.name !== 'NotAllowedError') return
         video.muted = true
-        video.play().catch(() => {})
+        const q = video.play()
+        if (q && q.catch) q.catch(() => {})
       })
     }
-    if (video.readyState >= 2) start()
-    else video.addEventListener('loadeddata', start, { once: true })
+    // play() in the click turn. loadeddata alone drops the gesture and then mutes.
+    try { if (parent && parent.t27LipQuiet) parent.t27LipQuiet() } catch (_) {}
+    start()
+    if (video.readyState < 2) video.addEventListener('loadeddata', () => { if (video.paused) start() }, { once: true })
   }
 
   function pauseTutorial() {
@@ -1073,7 +1212,16 @@ export function installLessonShell(Wraw) {
     lesson.hidden = which !== 'lesson'
     spec.hidden = which !== 'spec'
     if (film) film.hidden = which !== 'tutorial'
-    if (which === 'tutorial') loadTutorial(pinnedAspect || viewportTutorialAspect(), !reduce)
+    if (which === 'tutorial') {
+      loadTutorial(pinnedAspect || viewportTutorialAspect(), !reduce)
+      const kickWords = (n) => {
+        const run = film && film.querySelector('.pgl-clip')
+        if (!run) return
+        if (window.T27Dust && window.T27Dust.words) window.T27Dust.words(run)
+        else if (n < 24) setTimeout(() => kickWords(n + 1), 150)
+      }
+      requestAnimationFrame(() => kickWords(0))
+    }
     else pauseTutorial()
     if (which === 'spec') {
       mountPlay()
@@ -1082,7 +1230,16 @@ export function installLessonShell(Wraw) {
       if (frame && frame.dataset.lsReady === '1') kickSpecPlay(frame)
     }
     if (which === 'triptych') ensureTriptych()
-    if (which === 'lesson' && lesson._t27LessonBegin) lesson._t27LessonBegin()
+    if (which === 'lesson') {
+      lesson.querySelectorAll('.nn-ask').forEach(kineticTitle)
+      const chartSvg = lesson.querySelector('.ls-chart svg, svg.dk-svg, svg.nn-dust')
+      if (chartSvg && !prefersReducedMotion()) {
+        chartSvg.classList.add('nn-dust')
+        bootDust(lesson, './tv.svg')
+      }
+      if (lesson._t27LessonBegin) lesson._t27LessonBegin()
+      replayTitle(lesson)
+    }
     postOwnerLipsync(which)
   }
 
