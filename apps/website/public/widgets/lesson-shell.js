@@ -413,7 +413,7 @@ function usesDustTv(W) {
   return Boolean(W && (dustTvHref(W) || W.K_DUST_THEME || W.ID === 'nn-relu'))
 }
 
-const DUST_BUNDLE_VER = 'pgl89'
+const DUST_BUNDLE_VER = 'pgl97'
 
 function dustBundleHref() {
   return new URL('/widgets/dust/dust.bundle.js?v=' + DUST_BUNDLE_VER, location.origin).href
