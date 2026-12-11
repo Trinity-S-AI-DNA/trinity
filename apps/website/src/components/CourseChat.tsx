@@ -3,6 +3,7 @@ import { LADDER } from '../lib/courseLadder.generated'
 import * as G from '../lib/courseChat.gen'
 import { EV, loadSnap, step } from '../lib/ecsmHudApp'
 import { CourseChatComposer } from './CourseChatComposer'
+import ChatAgentStrip from './ChatAgentStrip'
 
 // The helper chat beside a course (trinity#1813). The words, the numbers, the limits and the
 // styles are specs/chat/course-chat.t27, through src/lib/courseChat.gen.ts; the branching below
@@ -305,7 +306,14 @@ export default function CourseChat(p: Props) {
   // Persist open state across lesson navigations (trinity#1959): the embed always starts open; otherwise the reader's last choice comes back.
   const [open, setOpen] = useState(() => {
     if (emb) return true
-    try { return localStorage.getItem('course-chat-open') === '1' } catch { return false }
+    try {
+      // ?kit=demo — UI Kit demo: the chat opens so the agent strip is visible
+      // without a real agent session (owner order 2026-12-10). The param may
+      // live in the hash query (#/route?kit=demo) or the real search.
+      const q = window.location.hash.split('?')[1] ?? window.location.search
+      if (new URLSearchParams(q).get('kit') === 'demo') return true
+      return localStorage.getItem('course-chat-open') === '1'
+    } catch { return false }
   })
   const [text, setText] = useState('')
   const [lines, setLines] = useState<Line[]>([])
@@ -583,6 +591,9 @@ export default function CourseChat(p: Props) {
           onText={setText}
           onSubmit={() => { void send() }}
         />
+        {/* Agent context strip — ADDITIVE ONLY (owner, 2026-12-10): the avatar,
+            send disc and composer above are FROZEN and untouched. */}
+        <ChatAgentStrip context={ctx} />
       </aside>
       {!emb && (
         <button type="button" className="cc-open" aria-label={t(G.CHAT_OPEN, G.CHAT_OPEN_RU)} onClick={() => setOpen(true)}>
