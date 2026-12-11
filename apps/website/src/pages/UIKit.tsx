@@ -89,6 +89,27 @@ function buttonStyle(theme: Theme, variant: BtnVariant, state: BtnState): CSSPro
     : state === 'active'
       ? (variant === 'secondary' ? t.text + '30' : fills[variant] + 'DD')
       : fills[variant]
+
+  // Lesson metal carried over (owner, 2026-12-11): the hud-buttons beam is the
+  // best-looking surface, so the t27 theme wears it on primary/secondary/
+  // success too — same MFX_CONIC/mfxBeam SSOT, no second metal language.
+  // paper keeps the flat B&W (silver beam reads poorly on white); disabled and
+  // reduced-motion stay static (LAW_REDUCED_MOTION).
+  const metal = theme === 't27' && state !== 'disabled' && variant !== 'ghost' && variant !== 'warn'
+  if (metal) {
+    return {
+      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+      padding: '12px 20px', borderRadius: '999px',
+      border: '2px solid transparent',
+      background: `linear-gradient(${variant === 'secondary' ? 'rgba(0,0,0,0.6),rgba(0,0,0,0.6)' : '#000,#000'}) padding-box, ${MFX_CONIC} border-box`,
+      color: KIT_METAL.token,
+      fontFamily: 'Outfit, system-ui, sans-serif', fontSize: '15px', fontWeight: 400,
+      cursor: 'pointer', minHeight: '44px', letterSpacing: 'normal', transition: 'none',
+      animation: `mfxBeam ${KIT_METAL.beamDurationS}s linear infinite`,
+      boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -1px 0 rgba(0,0,0,0.55)',
+    }
+  }
+
   return {
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
     padding: '12px 20px', borderRadius: '999px', border: `1px solid ${borders[variant]}`,
@@ -102,7 +123,11 @@ function buttonStyle(theme: Theme, variant: BtnVariant, state: BtnState): CSSPro
 
 function UiButton({ theme, variant, state, label }: { theme: Theme; variant: BtnVariant; state: BtnState; label?: string }) {
   const names: Record<BtnVariant, string> = { primary: 'Primary', secondary: 'Secondary', ghost: 'Ghost', success: 'Success', warn: 'Warn' }
-  return <button style={buttonStyle(theme, variant, state)} disabled={state === 'disabled'}>{label ?? names[variant]}</button>
+  // The metal beam needs the @property --ba registration (mfxBeam keyframes);
+  // the class lets prefers-reduced-motion kill the inline animation.
+  useEffect(() => { ensureLessonMetalCss() }, [])
+  const metal = theme === 't27' && state !== 'disabled' && variant !== 'ghost' && variant !== 'warn'
+  return <button className={metal ? 'uikit-mfx kit-mfx' : undefined} style={buttonStyle(theme, variant, state)} disabled={state === 'disabled'}>{label ?? names[variant]}</button>
 }
 
 function UiCard({ theme, state }: { theme: Theme; state: 'default' | 'hover' }) {
