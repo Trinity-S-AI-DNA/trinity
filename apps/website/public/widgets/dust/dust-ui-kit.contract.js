@@ -14,6 +14,8 @@ export const T27DustUiKit = {
   "SPEC_HOLD_HOMES": 1,
   "SPEC_FORBID_GLYPH_MORPH": 1,
   "SPEC_HOST_BG": "rgba(0,0,0,0.58)",
+  "SPEC_VIEWER": "public/play/embed.html",
+  "SPEC_VIEWER_LAW": "specs/x/player.t27",
   "K_CLOUD_HOLD_MS": 280,
   "K_GATHER_MS": 1200,
   "K_RETURN_SPEED_E2": 92,
