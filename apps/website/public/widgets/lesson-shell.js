@@ -1583,8 +1583,8 @@ function mountLessonDeck(lesson, W) {
 
   const card = lesson.querySelector('.ls-lesson-card')
   if (card) {
-    card.classList.add('ls-lesson-card--parked')
-    card.setAttribute('aria-hidden', 'true')
+    card.classList.remove('ls-lesson-card--parked')
+    card.removeAttribute('aria-hidden')
   }
   lesson.append(deck, chipHits, tutor, nav)
   // I10 + dust_ui_kit.t27 SCROLL_NATIVE_DECK: OS scrolls .ls-deck; beats are px spacers.
