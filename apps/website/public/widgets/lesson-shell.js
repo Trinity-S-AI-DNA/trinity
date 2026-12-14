@@ -1586,6 +1586,23 @@ function mountLessonDeck(lesson, W) {
     card.classList.remove('ls-lesson-card--parked')
     card.removeAttribute('aria-hidden')
   }
+  // Reveal the crisp SVG only after the dust canvas is live, so the engine
+  // mounts the particle field first (SVG hidden = source for the pool).
+  const shellEl = lesson.closest('.ls') || document.querySelector('.ls')
+  if (shellEl) {
+    const revealSvg = () => { if (shellEl.querySelector('canvas')) shellEl.classList.add('ls-has-dust') }
+    revealSvg()
+    try {
+      new MutationObserver(revealSvg).observe(shellEl, { childList: true, subtree: true })
+    } catch (_) {}
+    // Desktop fallback: the engine sometimes waits for a scroll/beat; force the pool.
+    setTimeout(() => {
+      if (shellEl.querySelector('canvas')) return
+      const T = window.T27Dust
+      if (T && typeof T.mount === 'function') { try { T.mount(shellEl) } catch (_) {} }
+    }, 2500)
+    setTimeout(revealSvg, 4000)
+  }
   lesson.append(deck, chipHits, tutor, nav)
   // I10 + dust_ui_kit.t27 SCROLL_NATIVE_DECK: OS scrolls .ls-deck; beats are px spacers.
   const sizeBeatSpacers = () => {
