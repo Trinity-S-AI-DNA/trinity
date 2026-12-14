@@ -1586,22 +1586,37 @@ function mountLessonDeck(lesson, W) {
     card.classList.remove('ls-lesson-card--parked')
     card.removeAttribute('aria-hidden')
   }
-  // Reveal the crisp SVG only after the dust canvas is live, so the engine
-  // mounts the particle field first (SVG hidden = source for the pool).
+  // Show a crisp snapshot of the SVG curve in the panel, keep the story plate
+  // hidden (1x1) so the dust engine mounts its canvas instead of skipping it.
+  // The SVG may be appended after this function runs, so watch the card and
+  // insert the clone whenever the story plate appears (or is rebuilt).
+  const ensurePanelSvg = () => {
+    const card = lesson.querySelector('.ls-lesson-card')
+    const svg = card?.querySelector('.dk-svg')
+    if (!svg || card.querySelector('.dk-panel-svg')) return
+    const clone = svg.cloneNode(true)
+    clone.classList.remove('dk-svg','nn-dust','nn-dust-story','nn-drag','nn-tv--shelf','nn-tv')
+    clone.classList.add('dk-panel-svg')
+    clone.removeAttribute('data-nn-drag')
+    clone.removeAttribute('data-story-pin')
+    clone.removeAttribute('style')
+    clone.setAttribute('aria-hidden','false')
+    if (!clone.getAttribute('aria-label')) clone.setAttribute('aria-label','Sigmoid curve')
+    svg.parentNode.insertBefore(clone, svg)
+  }
+  ensurePanelSvg()
+  try {
+    new MutationObserver(ensurePanelSvg).observe(lesson, { childList: true, subtree: true })
+  } catch (_) {}
+  setInterval(ensurePanelSvg, 1000)
   const shellEl = lesson.closest('.ls') || document.querySelector('.ls')
   if (shellEl) {
-    const revealSvg = () => { if (shellEl.querySelector('canvas')) shellEl.classList.add('ls-has-dust') }
-    revealSvg()
-    try {
-      new MutationObserver(revealSvg).observe(shellEl, { childList: true, subtree: true })
-    } catch (_) {}
     // Desktop fallback: the engine sometimes waits for a scroll/beat; force the pool.
     setTimeout(() => {
       if (shellEl.querySelector('canvas')) return
       const T = window.T27Dust
       if (T && typeof T.mount === 'function') { try { T.mount(shellEl) } catch (_) {} }
     }, 2500)
-    setTimeout(revealSvg, 4000)
   }
   lesson.append(deck, chipHits, tutor, nav)
   // I10 + dust_ui_kit.t27 SCROLL_NATIVE_DECK: OS scrolls .ls-deck; beats are px spacers.
