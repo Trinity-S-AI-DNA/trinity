@@ -124,6 +124,10 @@ export default defineConfig(() => ({
       // Kit Particle Text — reuse vendor particlesGL (THREE from node_modules). Epic #14158.
       'kit-particles-gl': path.resolve(__dirname, 'public/widgets/nn-relu/vendor/particlesGL.js'),
     },
+    // t27-chat is a submodule with its own node_modules (react included).
+    // Without dedupe the chat components would bind to a SECOND React copy in
+    // the same bundle — two renderers, broken hooks. One React, always.
+    dedupe: ['react', 'react-dom', 'react/jsx-runtime', 'react-dom/client'],
   },
   build: {
     rollupOptions: {
