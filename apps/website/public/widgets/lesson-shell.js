@@ -39,6 +39,10 @@ function prefersReducedMotion() {
 // Living assistant: the approved portrait stays. One longer owner-voice clip
 // (welcome.mp4, the full reel speech) plays once per lesson open. Tab changes
 // do not post again. A missing welcome falls back to that tab's chapter.
+// Only lessons with committed owner-lipsync files are probed; probing lessons
+// that intentionally have none would emit avoidable 404 requests.
+const OWNER_LIPSYNC_LESSONS = ['nn-relu']
+
 function postOwnerLipsync(which) {
   try { if (parent && parent.t27LipFilm) parent.t27LipFilm(which === 'tutorial') } catch (_) {}
   if (which === 'tutorial') return
@@ -46,13 +50,14 @@ function postOwnerLipsync(which) {
   window.__t27LipPosted = 1
   const id = (window.T27_WIDGET && window.T27_WIDGET.ID) || ''
   const base = id ? '/media/owner-lipsync/' + id + '/' : ''
+  const hasLipsync = OWNER_LIPSYNC_LESSONS.indexOf(id) >= 0
   const msg = { type: 'course-avatar-lipsync', lesson: id, tab: 'welcome', src: '', srcRu: '', srcEn: '', poster: '/ghashtag-avatar.jpg', reduced: prefersReducedMotion() }
   const send = () => { try { parent.postMessage(msg, location.origin) } catch (_) {} }
   const usable = (url) => fetch(url, { method: 'HEAD' }).then((res) => {
     const ct = res.headers.get('content-type') || ''
     return res.ok && ct.indexOf('text/html') < 0
   }).catch(() => false)
-  if (msg.reduced || !base) { send(); return }
+  if (msg.reduced || !base || !hasLipsync) { send(); return }
   const chain = [base + 'welcome.mp4', base + 'welcome.webm', base + which + '.mp4', base + which + '.webm']
   const next = (i) => {
     if (i >= chain.length) { send(); return }
@@ -130,23 +135,14 @@ function armBootGate(wrap) {
   if (!wrap || dustKit().BOOT_GATE === 0) return () => {}
   wrap.dataset.lsBoot = '1'
   let boot = wrap.querySelector('.ls-boot')
+  wrap.querySelectorAll('.ls-boot-mark').forEach((el) => el.remove())
   if (!boot) {
     boot = document.createElement('div')
-    // Kit Loader (lesson_t27f_bridge): logo mark only — no prose, no spinner copy.
+    // Kit Loader: star dust is the mark — no image file, no prose, no spinner copy.
     boot.className = 'ls-boot'
     boot.setAttribute('role', 'status')
     boot.setAttribute('aria-busy', 'true')
     boot.setAttribute('aria-label', 't27')
-    const img = document.createElement('img')
-    img.className = 'ls-boot-mark'
-    const href = dustKit().BOOT_LOGO_HREF || LOGO_MARK_HREF
-    const mark = Number(dustKit().BOOT_MARK_PX) || 72
-    img.src = href.indexOf('?') >= 0 ? href : href + '?v=canon27'
-    img.alt = ''
-    img.width = mark
-    img.height = mark
-    img.decoding = 'async'
-    boot.append(img)
     wrap.append(boot)
   }
   const fadeMs = Number(dustKit().BOOT_FADE_MS) || 280
@@ -1212,29 +1208,62 @@ function nextLessonMeta(W, isRu) {
   }
 }
 
+/** Current widget link that opens it and moves x to the lesson default. */
+function widgetHrefForX(W) {
+  const id = (W && W.ID) || "";
+  let href = id ? "/widgets/" + id + "/?embed=1" : (W && W.SAY_CTA_HREF) || location.pathname;
+  try {
+    const url = new URL(href, location.href);
+    url.hash = "x=" + String(TUTOR_X_DEFAULT);
+    href = url.toString();
+  } catch (_) {
+    href += "#x=" + String(TUTOR_X_DEFAULT);
+  }
+  return href;
+}
+
+/** Finale: compare/course-end beat — opens the widget and moves x. */
+function finaleSlide(W, isRu, otherId) {
+  const title = isRu
+    ? (otherId === "nn-relu"
+      ? "ReLU и сигмоида: сравнение одним x"
+      : "Сигмоида и ReLU: сравнение одним x")
+    : (otherId === "nn-relu"
+      ? "ReLU and sigmoid: one comparison driven by x"
+      : "Sigmoid and ReLU: one comparison driven by x");
+  const body = isRu
+    ? "Открой виджет и двигай x: смотри выход и наклон на одной шкале."
+    : "Open the widget. Move x. Watch the output and the slope on the same scale.";
+  const cta = isRu ? "Открыть виджет и двигать x" : "Open widget and move x";
+  return slide(isRu ? "Финал" : "Finale", title, body, "", {
+    finale: true,
+    beat: "cta",
+    nextHref: widgetHrefForX(W),
+    nextCta: cta,
+    nextId: (W && W.ID) || "",
+  });
+}
+
 /** Sigmoid pedagogy — mirrors specs/theme/dust_lesson_sigmoid.t27 (one idea + numbers). */
 function deckSigmoid(W, isRu) {
-  const next = nextLessonMeta(W, isRu)
   if (isRu) return [
     slide('Проблема', 'Нейрон получает любое вещественное число. Нужен ответ-вероятность.',
       'Сырой счёт x может быть −8 или +8. Классификатору нужно число строго между 0 и 1.'),
-    slide('Зачем', 'Sigmoid — мягкий гейт нейрона.',
-      'Выход в (0,1): вероятность, да/нет, или «насколько юнит открыт».'),
-    slide('Форма', 'S-кривая: слева ≈0, справа ≈1.',
+    slide('Зачем', 'Сигмоида — мягкий гейт нейрона.',
+      'Выход в диапазоне (0,1): вероятность, ворота да/нет или степень «открытости» нейрона.'),
+    slide('Форма', 'S-кривая: слева почти 0, справа почти 1.',
       'При x=−4 σ≈0.02. При x=0 σ=0.5. При x=+4 σ≈0.98.'),
-    slide('Правило', 'σ(x) = 1 / (1 + e⁻ˣ)',
-      'Одна формула. Дальше — только эта кривая, её наклон или где она ломает обучение.'),
+    slide('Правило', 'σ(x) = 1 / (1 + e^(-x))',
+      'Одна формула. Дальше — сама кривая, её наклон и место, где она мешает обучению.'),
     slide('Пример', 'x = 2  →  σ(2) ≈ 0.88',
-      'Уже не монетка: нейрон читает «почти да». Точка на S-кривой.'),
+      'Нейрон отвечает «скорее да»: точка лежит на S-кривой правее центра.'),
     slide('Наклон', 'наклон = s(1−s). Пик 0.25 при x = 0.',
-      'При x=0: s=0.5, наклон=0.25. При x=2: s≈0.88, наклон≈0.11. Учат сильнее в середине.'),
+      'При x=0: s=0.5, наклон=0.25. При x=2: s≈0.88, наклон≈0.10. Градиент сильнее всего в середине.'),
     slide('Ловушка', 'Насыщение: далеко от 0 наклон умирает.',
-      'При |x|≥4 наклон < 0.02. Градиент исчезает. Глубокие sigmoid-стопки здесь вставали.'),
-    slide('Спека', 'То же правило байтами: sigmoid_activation.t27',
-      'SOURCE → LEXER → PARSER → backends. Активацию проверяет компилятор, не «от руки».'),
-    slide(next.kick, next.title, next.why, '', {
-      finale: true, beat: 'cta', nextHref: next.href, nextCta: next.cta, nextId: next.id,
-    }),
+      'При |x|≥4 наклон < 0.02, градиент почти исчезает. Поэтому глубокие сети на сигмоидах учились медленно.'),
+    slide('Спека', 'Правило записано в спеке sigmoid_activation.t27 и собирается из неё',
+      'SOURCE → LEXER → PARSER → BACKENDS. Компилятор проверяет спеку, а не значения.'),
+    finaleSlide(W, isRu, 'nn-relu'),
   ]
   return [
     slide('Problem', 'A neuron gets any real number. It must answer with a probability.',
@@ -1246,52 +1275,45 @@ function deckSigmoid(W, isRu) {
     slide('Rule', 'σ(x) = 1 / (1 + e^-x)',
       'One formula. Every later slide is this curve, its slope, or its failure mode.'),
     slide('Example', 'x = 2  →  σ(2) ≈ 0.88',
-      'Already far from a coin flip: the neuron reads almost yes. Cursor on the S-curve.'),
+      "The neuron answers 'rather yes': the point sits on the S-curve right of center."),
     slide('Slope', 'slope = s(1−s). Peak is 0.25 at x = 0.',
-      'At x=0, s=0.5, slope=0.25. At x=2, s≈0.88, slope≈0.11. Learning is strongest mid-curve.'),
+      'At x=0, s=0.5, slope=0.25. At x=2, s≈0.88, slope≈0.10. Learning is strongest mid-curve.'),
     slide('Trap', 'Saturation: far from 0 the slope dies.',
-      'At |x|≥4, slope < 0.02. Gradient vanishes. Deep sigmoid stacks used to stall here.'),
-    slide('Spec', 'Same rule as bytes: sigmoid_activation.t27',
-      'SOURCE → LEXER → PARSER → backends. The activation is compiler-checked, not hand-waved.'),
-    slide(next.kick, next.title, next.why, '', {
-      finale: true, beat: 'cta', nextHref: next.href, nextCta: next.cta, nextId: next.id,
-    }),
+      'At |x|≥4, slope < 0.02, gradient nearly vanishes. Deep networks on sigmoids learned slowly here.'),
+    slide('Spec', 'The rule is written in sigmoid_activation.t27 and built from it',
+      'SOURCE → LEXER → PARSER → BACKENDS. The compiler checks the spec, not hand-copied values.'),
+    finaleSlide(W, isRu, 'nn-relu'),
   ]
 }
 
 function deckRelu(W, isRu) {
-  const next = nextLessonMeta(W, isRu)
   if (isRu) return [
     slide('Вопрос', 'Что нейрон делает с отрицательным числом?',
       'Сырой вход может быть меньше нуля. Нужно простое правило активации.'),
-    slide('Ставка', 'Почему ReLU в нейронах', 'Простое правило, живой градиент на плюсе, дешёвый счёт в слое.'),
-    slide('Форма', 'Порог', 'Слева ноль (или leaky-след), справа прямая под 45° — ворота нейрона.'),
+    slide('Зачем', 'Почему ReLU в нейронах', 'Простое правило, живой градиент на плюсе, дешёвый счёт в слое.'),
+    slide('Форма', 'Порог', 'Слева ноль или утечка, справа прямая под 45° — ворота нейрона.'),
     slide('Правило', 'max(0, x)', 'Всё правило активации. Наклон 1 или 0. Leaky держит слабый градиент слева.'),
     slide('Пример', 'Leaky 0.1 при x = −2', 'Выход −0.2: отрицательная сторона не убита полностью — градиент ещё течёт.'),
-    slide('Наклон', '1 или 0 (или leak)', 'На плюсе градиент жив. На минусе — ноль, пока не включён leaky.'),
-    slide('Ловушка', 'Мёртвый юнит', 'Если вход всегда отрицательный — наклон 0, нейрон молчит навсегда.'),
-    slide('Спека', 'То же правило байтами: relu_activation.t27',
-      'SOURCE → LEXER → PARSER → backends. Правило проверяет компилятор.',
+    slide('Наклон', '1 или 0 (или утечка)', 'У обычного ReLU слева наклон 0. Leaky оставляет слабый градиент на минусе.'),
+    slide('Ловушка', 'Мёртвый юнит', 'Если вход всегда отрицательный — наклон 0. Юнит не учится, пока входы не изменятся.'),
+    slide('Спека', 'Правило записано в спеке relu_activation.t27 и собирается из неё',
+      'SOURCE → LEXER → PARSER → BACKENDS. Компилятор проверяет спеку, а не значения.',
       '', { beat: 'spec' }),
-    slide(next.kick, next.title, next.why, '', {
-      finale: true, beat: 'cta', nextHref: next.href, nextCta: next.cta, nextId: next.id,
-    }),
+    finaleSlide(W, isRu, 'nn-sigmoid'),
   ]
   return [
     slide('Ask', 'What does a neuron do with a negative number?',
       'Raw input can be below zero. You need a short activation rule.'),
-    slide('Stake', 'Why neurons use ReLU', 'A short rule, a live gradient on the plus side, cheap math in the layer.'),
+    slide('Why', 'Why neurons use ReLU', 'A short rule, a live gradient on the plus side, cheap math in the layer.'),
     slide('Shape', 'Threshold', 'Flat zero (or a leak) on the left; a 45° rise on the right — the neuron’s gate.'),
     slide('Rule', 'max(0, x)', 'The whole activation rule. Slope is 1 or 0. Leaky keeps a thin gradient on the left.'),
-    slide('Work', 'Leaky 0.1 at x = −2', 'Output −0.2: the negative side is not fully killed — gradient still flows.'),
-    slide('Sense', '1 or 0 (or leak)', 'On the plus side the gradient lives. On the minus side it is zero unless leaky.'),
-    slide('Trap', 'Dead unit', 'If inputs stay negative, slope stays 0 — the neuron stays silent forever.'),
-    slide('Spec', 'Same rule as bytes: relu_activation.t27',
-      'SOURCE → LEXER → PARSER → backends. The rule is compiler-checked.',
+    slide('Example', 'Leaky 0.1 at x = −2', 'Output −0.2: the negative side is not fully killed — gradient still flows.'),
+    slide('Slope', '1 or 0, or leak', 'For plain ReLU the left slope is 0. Leaky keeps a thin gradient on the minus side.'),
+    slide('Trap', 'Dead unit', 'If inputs stay negative, slope stays 0 — the unit stops learning unless the inputs change.'),
+    slide('Spec', 'The rule is written in relu_activation.t27 and built from it',
+      'SOURCE → LEXER → PARSER → BACKENDS. The compiler checks the spec, not hand-copied values.',
       '', { beat: 'spec' }),
-    slide(next.kick, next.title, next.why, '', {
-      finale: true, beat: 'cta', nextHref: next.href, nextCta: next.cta, nextId: next.id,
-    }),
+    finaleSlide(W, isRu, 'nn-sigmoid'),
   ]
 }
 
@@ -1354,6 +1376,7 @@ function mountLessonDeck(lesson, W) {
   const stage = document.createElement('div')
   stage.className = 'ls-deck-stage ls-deck-stage--scroll'
   const nextMeta = nextLessonMeta(W, isRu)
+  const finaleCtas = []
   const nodes = slides.map((s, idx) => {
     const beat = document.createElement('section')
     beat.className = 'ls-deck-beat'
@@ -1363,35 +1386,19 @@ function mountLessonDeck(lesson, W) {
     beat.setAttribute('aria-label', [(s.kicker || ''), (s.title || '')].filter(Boolean).join(' — '))
     if (s.finale || idx === slides.length - 1) {
       beat.classList.add('ls-deck-beat--finale')
-      const hit = document.createElement('div')
-      hit.className = 'ls-deck-cta-hit'
-      const a = document.createElement('a')
-      const href = s.nextHref || nextMeta.href || W.SAY_NEXT_LESSON_HREF || '#'
-      a.href = href
-      // Same-origin lesson hop — keep engagement in the course HUD.
-      if (/^https?:\/\//i.test(href) && href.indexOf(location.origin) !== 0) {
-        a.target = '_blank'
-        a.rel = 'noopener noreferrer'
-      }
-      a.textContent = s.nextCta || nextMeta.cta || (isRu ? 'К следующему уроку' : 'Open next lesson')
-      a.addEventListener('click', (ev) => {
-        // Prefer same-frame navigation for /widgets/* so the learner stays in flow.
-        if (href.startsWith('/widgets/')) {
-          ev.preventDefault()
-          try {
-            if (window.parent && window.parent !== window) {
-              window.parent.postMessage({ type: 't27-next-lesson', href, id: s.nextId || nextMeta.id }, location.origin)
-            }
-          } catch (_) {}
-          location.assign(href + (location.search.includes('lang=ru') && !href.includes('lang=') ? (href.includes('?') ? '&' : '?') + 'lang=ru' : ''))
-        }
-      })
-      hit.append(a)
-      beat.append(hit)
-    } else {
-      const ghost = document.createElement('p')
-      ghost.textContent = [s.kicker, s.title, s.body].filter(Boolean).join('. ')
-      beat.append(ghost)
+      beat.dataset.finale = '1'
+    }
+    // Dust-only beat: slide copy is never DOM text. The finale CTA hit is
+    // host chrome, so the learner can open the widget and move x.
+    beat.textContent = ''
+    if (s.finale || idx === slides.length - 1) {
+      const cta = document.createElement('a')
+      cta.className = 'ls-deck-cta-hit'
+      cta.href = s.nextHref || widgetHrefForX(W)
+      cta.textContent = s.nextCta || (isRu ? 'Открыть виджет и двигать x' : 'Open widget and move x')
+      cta.dataset.i = String(idx)
+      finaleCtas.push(cta)
+      beat.append(cta)
     }
     return beat
   })
@@ -1447,8 +1454,9 @@ function mountLessonDeck(lesson, W) {
   const shellOf = () => lesson.closest('.ls')
   const syncTutor = () => {
     const afford = DECK_AFFORD[i] || 'scroll'
-    const touch = afford === 'drag_x' || afford === 'poke'
-    tutor.hidden = !touch
+    // Dust lesson: the x-control is part of the particle scene, not DOM chrome.
+    tutor.hidden = true
+    tutor.style.display = 'none'
     const x = clampTutorX(lesson._t27LiveX)
     range.value = String(x)
     val.textContent = fmtTutor(x, 1)
@@ -1486,6 +1494,10 @@ function mountLessonDeck(lesson, W) {
     }
   }
   range.addEventListener('input', () => pushLiveX(range.value))
+  // Finale CTA: move the scene x now, then the href opens the widget at #x.
+  finaleCtas.forEach((cta) => {
+    cta.addEventListener('click', () => pushLiveX(TUTOR_X_DEFAULT))
+  })
   presets.addEventListener('click', (ev) => {
     const b = ev.target && ev.target.closest && ev.target.closest('button[data-x]')
     if (!b) return
@@ -1583,10 +1595,35 @@ function mountLessonDeck(lesson, W) {
 
   const card = lesson.querySelector('.ls-lesson-card')
   if (card) {
-    card.classList.add('ls-lesson-card--parked')
+    // Sandbox dust lesson: the DOM tool card is not the presentation.
+    // Particle scenes render the lesson; tabs + dust only.
+    card.classList.add('ls-lesson-card--dust-only')
     card.setAttribute('aria-hidden', 'true')
+    card.style.display = 'none'
+  }
+  // Dust-only lesson: do not clone the tool chart into a crisp non-sand panel.
+  // The visual target is the particle scene, not an SVG table/snapshot.
+  const shellEl = lesson.closest('.ls') || document.querySelector('.ls')
+  if (shellEl) {
+    // Desktop fallback: the engine sometimes waits for a scroll/beat; force the pool.
+    setTimeout(() => {
+      if (shellEl.querySelector('canvas')) return
+      const T = window.T27Dust
+      if (T && typeof T.mount === 'function') { try { T.mount(shellEl) } catch (_) {} }
+    }, 2500)
   }
   lesson.append(deck, chipHits, tutor, nav)
+  // Sandbox dust lesson: keep nodes for scroll/morph logic, but show only tabs
+  // and the particle scene. No DOM tool UI, CTA, tutor, rail or live text.
+  live.hidden = true
+  live.style.display = 'none'
+  tutor.hidden = true
+  tutor.style.display = 'none'
+  nav.hidden = true
+  nav.setAttribute('aria-hidden', 'true')
+  nav.style.display = 'none'
+  chipHits.hidden = true
+  chipHits.style.display = 'none'
   // I10 + dust_ui_kit.t27 SCROLL_NATIVE_DECK: OS scrolls .ls-deck; beats are px spacers.
   const sizeBeatSpacers = () => {
     const sc = scrollerOf()
