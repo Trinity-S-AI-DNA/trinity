@@ -148,6 +148,11 @@ function CourseChatEmbed() {
   )
 }
 
+// The embed spinner: index.html adds `chat-boot` to <html> when the page is
+// framed (course-chat / bg=1). The app must clear it on mount — otherwise the
+// spinner never leaves and the chat iframe stays a black box.
+document.documentElement.classList.remove('chat-boot')
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <I18nProvider>

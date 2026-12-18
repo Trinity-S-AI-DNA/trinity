@@ -392,9 +392,9 @@ export default function CourseChat(p: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [emb, p.course, p.lesson, p.lessonNo, p.title, p.goal, p.lessonText])
 
-  useEffect(() => {
-    if (!emb || window.parent === window) return
-
+  // Auto-scroll to the newest line — a top-level hook, never nested in the
+  // embed effect below (a hook called inside a hook = React #321, and the
+  // framed chat crashes to a blank box on mount).
   useEffect(() => {
     const el = logRef.current
     if (el) {
@@ -404,6 +404,9 @@ export default function CourseChat(p: Props) {
       }
     }
   }, [lines, streamingText])
+
+  useEffect(() => {
+    if (!emb || window.parent === window) return
     const parent = window.parent
     const syncFromParent = () => {
       const course = readParentCourseId(parent) || liveRef.current.course
