@@ -67,6 +67,20 @@ const ROW: CSSProperties = {
   borderBottom: HAIR,
   minHeight: 32,
 }
+/**
+ * Compact row — the same calm row without the tall padding, for hosts that put
+ * the agent kit inside a narrow column (the chat footer is ~320px wide). A full
+ * ROW there wraps the status text onto three lines and pushes the log out of
+ * the panel, so the compact form keeps the hairline but drops the padding.
+ */
+const ROW_COMPACT: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 6,
+  padding: '2px 0',
+  borderBottom: HAIR,
+  minHeight: 0,
+}
 const MONO = KIT.mono
 
 /** dsh StateDot semantic, Kit-colored: metal=ongoing, dust=done; warn/error keep their
@@ -287,11 +301,15 @@ export function AgToolCallRow({ phase, tool, summary, meta, children, defaultOpe
 }
 
 /** agent_status — the one line saying what the agent is doing now (Hermes law). */
-export function AgStatusLine({ action, elapsed }: { action: string; elapsed?: string }) {
+export function AgStatusLine({ action, elapsed, compact }: { action: string; elapsed?: string; compact?: boolean }) {
   return (
-    <div style={ROW} data-testid="agent-status">
-      <AgShimmer text={action} />
-      {elapsed && <span style={{ marginLeft: 'auto', fontFamily: MONO, fontSize: 11, color: KIT.muted }}>{elapsed}</span>}
+    <div style={compact ? { ...ROW_COMPACT, minWidth: 0 } : ROW} data-testid="agent-status">
+      {compact ? (
+        <AgShimmer text={action} style={{ flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} />
+      ) : (
+        <AgShimmer text={action} />
+      )}
+      {elapsed && <span style={{ marginLeft: 'auto', flex: 'none', fontFamily: MONO, fontSize: 11, color: KIT.muted }}>{elapsed}</span>}
     </div>
   )
 }
@@ -320,11 +338,14 @@ export function AgTerminalRow({ command, exit, output, duration }: { command: st
 /** agent_perm_mode — Claude Code permission modes; active reads metal with an underline. */
 const PERM_MODES = ['manual', 'acceptEdits', 'plan', 'auto'] as const
 export type AgPermMode = (typeof PERM_MODES)[number]
-export function AgPermMode({ mode, onChange }: { mode: AgPermMode; onChange?: (m: AgPermMode) => void }) {
+export function AgPermMode({ mode, onChange, compact }: { mode: AgPermMode; onChange?: (m: AgPermMode) => void; compact?: boolean }) {
+  const permRowStyle: CSSProperties = compact
+    ? { ...ROW_COMPACT, maxWidth: 234, flexShrink: 0 }
+    : { ...ROW, maxWidth: 338, flexShrink: 0 }
   return (
-    <div style={ROW} data-testid="agent-perm-mode" role="radiogroup" aria-label="Permission mode">
+    <div style={permRowStyle} data-testid="agent-perm-mode" role="radiogroup" aria-label="Permission mode">
       {PERM_MODES.map((m, i) => (
-        <span key={m} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+        <span key={m} style={{ display: 'inline-flex', alignItems: 'center', gap: compact ? 4 : 8, flexShrink: 0 }}>
           {i > 0 && <span aria-hidden="true" style={{ color: KIT.muted, opacity: 0.4 }}>·</span>}
           <button
             type="button"
@@ -333,9 +354,10 @@ export function AgPermMode({ mode, onChange }: { mode: AgPermMode; onChange?: (m
             onClick={onChange ? () => onChange(m) : undefined}
             style={{
               background: 'none', border: 0, padding: 0, cursor: onChange ? 'pointer' : 'default',
-              fontFamily: MONO, fontSize: 12,
+              fontFamily: MONO, fontSize: compact ? 11 : 12,
               color: mode === m ? KIT.metal : KIT.muted,
               borderBottom: mode === m ? `1px solid ${KIT.metal}` : '1px solid transparent',
+              whiteSpace: 'nowrap',
             }}
           >{m}</button>
         </span>
@@ -853,9 +875,9 @@ export function AgInbox({ items }: { items: readonly { title: string; state: AgS
 }
 
 /** agent_running_now — the one pill for the header. */
-export function AgRunningNow({ count, label }: { count: number; label?: string }) {
+export function AgRunningNow({ count, label, style }: { count: number; label?: string; style?: CSSProperties }) {
   return (
-    <div className="agent-zen" style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 32 }} data-testid="agent-running-now">
+    <div className="agent-zen" style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 32, ...style }} data-testid="agent-running-now">
       <AgShimmer text={label ?? `${count} agent${count === 1 ? '' : 's'} running`} />
     </div>
   )
