@@ -1583,33 +1583,13 @@ function mountLessonDeck(lesson, W) {
 
   const card = lesson.querySelector('.ls-lesson-card')
   if (card) {
-    card.classList.remove('ls-lesson-card--parked')
-    card.removeAttribute('aria-hidden')
+    // Dust-only presentation (nn-sigmoid dust boot fix): the tool chart is not
+    // the sandbox presentation. The story plate is the bake source; the card
+    // stays parked (1x1) so the dust engine mounts the pool.
+    card.classList.add('ls-lesson-card--parked')
+    card.setAttribute('aria-hidden', 'true')
   }
-  // Show a crisp snapshot of the SVG curve in the panel, keep the story plate
-  // hidden (1x1) so the dust engine mounts its canvas instead of skipping it.
-  // The SVG may be appended after this function runs, so watch the card and
-  // insert the clone whenever the story plate appears (or is rebuilt).
-  const ensurePanelSvg = () => {
-    const card = lesson.querySelector('.ls-lesson-card')
-    const svg = card?.querySelector('.dk-svg')
-    if (!svg || card.querySelector('.dk-panel-svg')) return
-    const clone = svg.cloneNode(true)
-    clone.classList.remove('dk-svg','nn-dust','nn-dust-story','nn-drag','nn-tv--shelf','nn-tv')
-    clone.classList.add('dk-panel-svg')
-    clone.removeAttribute('data-nn-drag')
-    clone.removeAttribute('data-story-pin')
-    clone.removeAttribute('style')
-    clone.setAttribute('aria-hidden','false')
-    if (!clone.getAttribute('aria-label')) clone.setAttribute('aria-label','Sigmoid curve')
-    svg.parentNode.insertBefore(clone, svg)
-  }
-  ensurePanelSvg()
-  try {
-    new MutationObserver(ensurePanelSvg).observe(lesson, { childList: true, subtree: true })
-  } catch (_) {}
-  setInterval(ensurePanelSvg, 1000)
-  const shellEl = lesson.closest('.ls') || document.querySelector('.ls')
+const shellEl = lesson.closest('.ls') || document.querySelector('.ls')
   if (shellEl) {
     // Desktop fallback: the engine sometimes waits for a scroll/beat; force the pool.
     setTimeout(() => {
