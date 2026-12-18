@@ -29,9 +29,7 @@ const nnReluTheme = {
     character: "●",
     fontSize: 40,
     fontFamily: "Inter, system-ui, sans-serif",
-    particleSize: 0.0034,
     particleColor: "#e8eef6",
-    sampling: 3,
     tilt: false,
     cloud: 1.05,
     // Galaxy = exponential-disk spiral + clumpy haze (feel from RT/ISM lit.).
@@ -40,7 +38,6 @@ const nnReluTheme = {
     cloudTwist: 3.12,
     cloudFill: 1.42,
     cloudFillAspect: 16 / 9,
-    cloudDrift: 0.00068,
     gather: true,
     // FIRST PAINT — skill: cloudHold 280 + gatherMs 1200 + returnSpeed 0.16.
     cloudHold: 280,
@@ -49,7 +46,6 @@ const nnReluTheme = {
     displaceStrength: 0.28,
     displaceRadius: 0.09,
     velocityInfluence: 0.18,
-    returnSpeed: 0.16,
     videoUpdateRate: 120,
   },
   wordParticle: {
@@ -57,7 +53,6 @@ const nnReluTheme = {
     fontSize: 64,
     fontFamily: "Inter, system-ui, sans-serif",
     particleColor: "#f7f9fb",
-    sampling: 3,
     tilt: false,
     cloud: 1.7,
     gather: true,

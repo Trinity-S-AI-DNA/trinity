@@ -81,7 +81,40 @@ function themeFromWidget(W) {
     restPoseClasses: Array.isArray(w.K_DUST_REST) ? w.K_DUST_REST : [],
     colors,
     canvasLong: Number(w.K_DUST_CANVAS) || Number(KIT.K_CANVAS_LONG) || 1920,
+    plateParticle: plateFromWidget(w),
   });
+}
+
+// Online knobs from the widget spec (K_DUST_*) -> plateParticle. A key present
+// and defined wins; absent keys keep DEFAULT_PLATE (undefined would overwrite,
+// so only defined keys are copied).
+function plateFromWidget(w) {
+  const plate = {};
+  const map = [
+    ["K_DUST_SAMPLING", "sampling", "num"],
+    ["K_DUST_PARTICLE_SIZE_E4", "particleSize", "e4"],
+    ["K_DUST_FONT_SIZE", "fontSize", "num"],
+    ["K_DUST_FONT_FAMILY", "fontFamily", "str"],
+    ["K_DUST_PARTICLE_COLOR", "particleColor", "str"],
+    ["K_DUST_CLOUD", "cloud", "num"],
+    ["K_DUST_CLOUD_SHAPE", "cloudShape", "str"],
+    ["K_DUST_CLOUD_ARMS", "cloudArms", "num"],
+    ["K_DUST_CLOUD_TWIST", "cloudTwist", "num"],
+    ["K_DUST_CLOUD_FILL", "cloudFill", "num"],
+    ["K_DUST_CLOUD_DRIFT", "cloudDrift", "num"],
+    ["K_DUST_CLOUD_HOLD_MS", "cloudHold", "num"],
+    ["K_DUST_GATHER_MS", "gatherMs", "num"],
+    ["K_DUST_RETURN_SPEED", "returnSpeed", "num"],
+    ["K_DUST_VELOCITY_INFLUENCE", "velocityInfluence", "num"],
+    ["K_DUST_DISPLACE_STRENGTH", "displaceStrength", "num"],
+    ["K_DUST_DISPLACE_RADIUS", "displaceRadius", "num"],
+  ];
+  for (const [wk, pk, kind] of map) {
+    const raw = w[wk];
+    if (raw === undefined || raw === null || raw === "") continue;
+    plate[pk] = kind === "num" ? Number(raw) : kind === "e4" ? Number(raw) / 10000 : String(raw);
+  }
+  return plate;
 }
 
 function normalizeTheme(raw) {
@@ -168,7 +201,7 @@ function spacingFor(aspect) {
   // Slightly denser than the old 2048×0.62 — still the same visual language.
   const sampleW = aspect >= 1 ? 2200 : Math.round(2200 * aspect);
   const sampleH = aspect >= 1 ? Math.round(2200 / aspect) : 2200;
-  return Math.min(visW / sampleW, visH / sampleH) * 0.52;
+  return Math.min(visW / sampleW, visH / sampleH) * 0.22;
 }
 
 function cloudHold() {
