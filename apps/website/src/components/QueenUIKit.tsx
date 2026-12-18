@@ -4,7 +4,7 @@
 // context. The catalog is the Kit's own STORIES list — one source, no copy.
 import { useEffect, useMemo, useState } from 'react'
 import { CATALOG as STORIES } from '../pages/UIKit'
-import { AgStatusLine, AgRunningNow, ensureAgentKitCss } from '../lib/kitAgent'
+import { AgRunningNow, ensureAgentKitCss } from '../lib/kitAgent'
 
 interface Props {
   lang: 'en' | 'ru'
@@ -31,7 +31,7 @@ const GROUP_LABEL: Record<string, { en: string; ru: string }> = {
   boot: { en: 'BOOT', ru: 'ЗАГРУЗКА' },
 }
 
-export default function QueenUIKit({ lang, story }: Props) {
+export default function QueenUIkit({ lang, story }: Props) {
   const groups = useMemo(() => {
     const seen: string[] = []
     for (const s of STORIES) if (!seen.includes(s.component)) seen.push(s.component)
@@ -75,7 +75,6 @@ export default function QueenUIKit({ lang, story }: Props) {
       {/* canvas: the real Kit component + the agent reading it, in context */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 24, padding: '0 14px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-          <AgStatusLine action={`kit-curator on page ${active.id}`} elapsed="live" />
           <AgRunningNow count={1} label="1 agent in context" />
         </div>
         <div style={{ flex: 1, overflow: 'auto', padding: 20, background: '#000' }}>

@@ -346,6 +346,7 @@ export default function CourseChat(p: Props) {
     courseLabel: p.goal || p.course,
     hash: '',
   })
+  const logRef = useRef<HTMLDivElement | null>(null)
   const allowed = courses.includes(liveCourse)
   const ctx = ctxText(liveCourse, liveLessonNo, headerSlotFromHash(pageHash, liveCourse))
 
@@ -393,6 +394,16 @@ export default function CourseChat(p: Props) {
 
   useEffect(() => {
     if (!emb || window.parent === window) return
+
+  useEffect(() => {
+    const el = logRef.current
+    if (el) {
+      const shouldScroll = el.scrollHeight - el.scrollTop - el.clientHeight < 24
+      if (shouldScroll) {
+        el.scrollTop = el.scrollHeight
+      }
+    }
+  }, [lines, streamingText])
     const parent = window.parent
     const syncFromParent = () => {
       const course = readParentCourseId(parent) || liveRef.current.course
@@ -575,7 +586,7 @@ export default function CourseChat(p: Props) {
           {!emb && <button type="button" className="cc-x" onClick={closeChat}>{t(G.CHAT_CLOSE, G.CHAT_CLOSE_RU)}</button>}
         </div>
         <p className="cc-hint">{t(G.CHAT_HINT, G.CHAT_HINT_RU)}</p>
-        <div className="cc-log" role="log" aria-live="polite">
+        <div className="cc-log" ref={logRef} role="log" aria-live="polite">
           {lines.map((l, i) => <p key={i} className={l.who === 'you' ? 'cc-m cc-you' : l.who === 'off' ? 'cc-m cc-off' : 'cc-m'}>{l.text}</p>)}
           {streamingText !== null && streamingText.length > 0 ? <p className="cc-m">{streamingText}</p> : null}
           {!up && why > G.REASON_NONE && lines.length === 0 ? <p className="cc-m cc-off">{offlineText(why)}</p> : null}

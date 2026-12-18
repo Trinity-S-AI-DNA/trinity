@@ -1273,7 +1273,6 @@ export default function UIKit() {
               {story.description && <p style={{ color: t.muted, fontSize: 13, margin: '0 0 14px', maxWidth: 640 }}>{story.description}</p>}
               {/* the agent reads the page you are on, in context (owner law) */}
               <div style={{ borderBottom: `1px solid ${t.border}`, marginBottom: 14, padding: '2px 0' }}>
-                <AgStatusLine action={`kit-curator on page ${story.id}`} elapsed="live" />
               </div>
               <div style={{ display: 'flex', gap: 14, fontSize: 11, color: t.muted, marginBottom: 10, flexWrap: 'wrap', fontFamily: 'monospace' }}>
                 <span>id: {story.id}</span>
