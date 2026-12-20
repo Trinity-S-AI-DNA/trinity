@@ -5513,6 +5513,16 @@ export default function Queen({sharedCatalog}:{sharedCatalog?:UniverseAtlas}={})
                 </button>
               </li>
               <li>
+                <button
+                  type="button"
+                  onClick={() => setBoardView("chat")}
+                  aria-pressed={boardView === "chat"}
+                >
+                  <span>{c.hudChat}</span>
+                  <b>💬</b>
+                </button>
+              </li>
+              <li>
                 {repo ? (
                   <a href={`https://github.com/${repo}`} target="_blank" rel="noreferrer">
                     <span>{c.hudOpenRepo}</span>
