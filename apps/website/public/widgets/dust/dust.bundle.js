@@ -1,4 +1,29 @@
 var T27DustMod = (() => {
+  // Letter style overrides (owner 2026-12-18, TutorChrome font pick).
+  // Seed order: URL > saved (localStorage) > law default (baked contract) --
+  // no JS literals beyond the documented fallback of K_DUST_FONT_FAMILY.
+  var letterStyle = (() => {
+    try {
+      const raw = window.localStorage && window.localStorage.getItem("t27-letter-style");
+      const saved = raw ? JSON.parse(raw) : null;
+      if (saved && typeof saved === "object") return saved;
+    } catch (err) {}
+    return {};
+  })();
+  function letterStyleSave() {
+    try {
+      if (window.localStorage) window.localStorage.setItem("t27-letter-style", JSON.stringify(letterStyle));
+    } catch (err) {}
+  }
+  function currentLetterStyle() {
+    const kit = typeof T27DustUiKit !== "undefined" ? T27DustUiKit : {};
+    return {
+      fontFamily: letterStyle.fontFamily || kit.K_DUST_FONT_FAMILY || "Inter, system-ui, sans-serif",
+      fontWeight: letterStyle.fontWeight || "",
+      fontScale: Number(letterStyle.fontScale) > 0 ? Number(letterStyle.fontScale) : 1,
+      letterSpacing: letterStyle.letterSpacing || kit.K_GLYPH_LETTER_SPACING || "0.03em"
+    };
+  }
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
   var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -23,11 +48,13 @@ var T27DustMod = (() => {
     blendScenes: () => blendScenes,
     easeScroll: () => easeScroll,
     flush: () => flush,
+    getLetterStyle: () => getLetterStyle,
     morphScene: () => morphScene,
     morphTo: () => morphTo,
     mount: () => mount,
     pointsFromScene: () => pointsFromScene,
     sceneFromSlide: () => sceneFromSlide,
+    setLetterStyle: () => setLetterStyle,
     sigma: () => sigma,
     slopeAt: () => slopeAt,
     words: () => words
@@ -45146,7 +45173,8 @@ void main() {
           if (Number.isFinite(o)) el.style.opacity = String(lift(o));
         }
         if (tag === "text" || tag === "tspan") {
-          el.style.fontFamily = "Inter, system-ui, sans-serif";
+          const ls = currentLetterStyle();
+          el.style.fontFamily = ls.fontFamily;
           const sub = src.classList && src.classList.contains("sub");
           const lbl = src.classList && src.classList.contains("lbl");
           const attrPx = parseFloat(src.getAttribute("font-size"));
@@ -45154,10 +45182,11 @@ void main() {
           const subPx = Number(T27DustUiKit.K_GLYPH_SUB_PX) || 28;
           const classPx = lbl ? lblPx : sub ? subPx : 0;
           const px2 = classPx || attrPx || parseFloat(cs.fontSize) || 18;
-          el.style.fontSize = px2 + "px";
-          el.setAttribute("font-size", String(px2));
-          el.style.fontWeight = lbl ? "800" : "700";
-          el.style.letterSpacing = T27DustUiKit.K_GLYPH_LETTER_SPACING || "0.03em";
+          const scaledPx = Math.max(6, Math.round(px2 * ls.fontScale));
+          el.style.fontSize = scaledPx + "px";
+          el.setAttribute("font-size", String(scaledPx));
+          el.style.fontWeight = ls.fontWeight || (lbl ? "800" : "700");
+          el.style.letterSpacing = ls.letterSpacing;
           el.style.opacity = "1";
           el.style.visibility = "visible";
           const ink = sub ? T27DustUiKit.K_GLYPH_SUB_FILL || "#e2e8f0" : T27DustUiKit.K_GLYPH_TEXT_FILL || text || "#f8fafc";
@@ -45749,12 +45778,31 @@ void main() {
   }
   function installGlobals(api2) {
     if (typeof window === "undefined") return api2;
+    api2.getLetterStyle = () => Object.assign({}, currentLetterStyle(), letterStyle);
+    api2.setLetterStyle = (next) => {
+        const patch = next && typeof next === "object" ? next : {};
+        for (const k of ["fontFamily", "fontWeight", "fontScale", "letterSpacing"]) {
+          if (!(k in patch)) continue;
+          if (patch[k] === void 0 || patch[k] === null || patch[k] === "") delete letterStyle[k];
+          else letterStyle[k] = patch[k];
+        }
+        letterStyleSave();
+        const ls = currentLetterStyle();
+        const livePatch = {
+          fontFamily: ls.fontFamily,
+          letterSpacing: ls.letterSpacing
+        };
+      if (api2.flush) api2.flush().catch(() => {});
+      return Object.assign({}, currentLetterStyle());
+    };
     window.T27Dust = {
       mount: api2.mount,
       flush: api2.flush,
       morphTo: api2.morphTo,
       morphScene: api2.morphScene,
-      words: api2.words
+      words: api2.words,
+      getLetterStyle: api2.getLetterStyle,
+      setLetterStyle: api2.setLetterStyle
     };
     window.T27DustFactory = {
       registerTheme,
@@ -46403,6 +46451,8 @@ void main() {
   var morphTo = api.morphTo;
   var morphScene = api.morphScene;
   var words = api.words;
+  var getLetterStyle = api.getLetterStyle;
+  var setLetterStyle = api.setLetterStyle;
   return __toCommonJS(dust_exports);
 })();
-window.T27Dust={mount:T27DustMod.mount,flush:T27DustMod.flush,morphTo:T27DustMod.morphTo,morphScene:T27DustMod.morphScene,words:T27DustMod.words};
+window.T27Dust={mount:T27DustMod.mount,flush:T27DustMod.flush,morphTo:T27DustMod.morphTo,morphScene:T27DustMod.morphScene,words:T27DustMod.words,getLetterStyle:T27DustMod.getLetterStyle,setLetterStyle:T27DustMod.setLetterStyle};

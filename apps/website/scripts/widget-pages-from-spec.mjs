@@ -545,7 +545,7 @@ async function main() {
     if (!shellConsts.CSS_BOOT_GATE || !String(shellConsts.CSS_BOOT_GATE).includes('ls-boot')) problems.push(`${shellFile}: CSS_BOOT_GATE must style .ls-boot`)
     if (!shellConsts.CSS_BOOT_CRITICAL || !String(shellConsts.CSS_BOOT_CRITICAL).includes('background:#000')) problems.push(`${shellFile}: CSS_BOOT_CRITICAL required`)
     if (!String(shellConsts.CSS_DUST_STORY || '').includes('ls-deck-nav--rail{position:absolute;right:6px')) problems.push(`${shellFile}: pager rail must stay pinned minimal (outside scroll)`)
-    const shellCss = shellHeader + fill(shellConsts.CSS_BOOT_CRITICAL) + '\n' + fill(shellConsts.CSS_BOOT_GATE) + '\n' + fill(shellConsts.CSS_SHELL) + '\n' + fill(shellConsts.CSS_SHELL_MOBILE) + '\n' + fill(shellConsts.CSS_TRIPTYCH_MOTION) + '\n' + fill(shellConsts.CSS_REDUCED_MOTION) + '\n' + fill(shellConsts.CSS_LESSON_CARD) + '\n' + fill(shellConsts.CSS_LESSON_MOTION) + '\n' + fill(shellConsts.CSS_SHARE_FRAME) + '\n' + fill(shellConsts.CSS_TUTORIAL) + '\n' + fill(shellConsts.CSS_LIBDEV) + '\n' + fill(shellConsts.CSS_LESSON_TITLE) + '\n' + fill(shellConsts.CSS_DUST_STORY) + '\n' + fill(shellConsts.CSS_HIDE_HTML_TITLE_ON_DUST) + '\n'
+    const shellCss = shellHeader + fill(shellConsts.CSS_BOOT_CRITICAL) + '\n' + fill(shellConsts.CSS_BOOT_GATE) + '\n' + fill(shellConsts.CSS_SHELL) + '\n' + fill(shellConsts.CSS_SHELL_MOBILE) + '\n' + fill(shellConsts.CSS_TRIPTYCH_MOTION) + '\n' + fill(shellConsts.CSS_REDUCED_MOTION) + '\n' + fill(shellConsts.CSS_LESSON_CARD) + '\n' + fill(shellConsts.CSS_LESSON_MOTION) + '\n' + fill(shellConsts.CSS_SHARE_FRAME) + '\n' + fill(shellConsts.CSS_TUTORIAL) + '\n' + fill(shellConsts.CSS_LIBDEV) + '\n' + fill(shellConsts.CSS_LESSON_TITLE) + '\n' + fill(shellConsts.CSS_TUTOR_FONT) + '\n' + fill(shellConsts.CSS_DUST_STORY) + '\n' + fill(shellConsts.CSS_HIDE_HTML_TITLE_ON_DUST) + '\n'
     try { reject72vh(shellCss, 'lesson-shell.css') } catch (e) { problems.push(e.message) }
     targets = [...targets, ['public/widgets/lesson-shell.css', shellCss]]
   }
@@ -604,6 +604,17 @@ async function main() {
       K_GLYPH_LETTER_SPACING: String(kitConsts.K_GLYPH_LETTER_SPACING || factoryConsts.K_GLYPH_LETTER_SPACING || '0.03em'),
       K_GLYPH_TEXT_FILL: String(kitConsts.K_GLYPH_TEXT_FILL || factoryConsts.K_GLYPH_TEXT_FILL || '#f8fafc'),
       K_GLYPH_SUB_FILL: String(kitConsts.K_GLYPH_SUB_FILL || factoryConsts.K_GLYPH_SUB_FILL || '#e2e8f0'),
+      K_DUST_FONT_FAMILY: String(kitConsts.K_DUST_FONT_FAMILY || factoryConsts.K_DUST_FONT_FAMILY || 'Inter, system-ui, sans-serif'),
+      K_GLYPH_FONT_NAMES: factoryConsts.K_GLYPH_FONT_NAMES || ['Outfit', 'JBM', 'Inter', 'DM Sans', 'Roboto', 'Source Code Pro'],
+      K_GLYPH_FONT_STACKS: factoryConsts.K_GLYPH_FONT_STACKS || [
+        'Outfit, system-ui, sans-serif',
+        'JBM, ui-monospace, monospace',
+        'Inter, system-ui, sans-serif',
+        'DM Sans, system-ui, sans-serif',
+        'Roboto, system-ui, sans-serif',
+        'Source Code Pro, ui-monospace, monospace',
+      ],
+      TUTOR_FONT_CONTROL: n('TUTOR_FONT_CONTROL', 1),
       PAGER_OUTSIDE_SCROLL: n('PAGER_OUTSIDE_SCROLL', 1),
       PAGER_DOT_PX: n('PAGER_DOT_PX', 3),
       PAGER_HIDE_COUNT: n('PAGER_HIDE_COUNT', 1),

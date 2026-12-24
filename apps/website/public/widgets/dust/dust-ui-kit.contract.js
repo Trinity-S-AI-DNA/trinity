@@ -29,6 +29,24 @@ export const T27DustUiKit = {
   "K_GLYPH_LETTER_SPACING": "0.03em",
   "K_GLYPH_TEXT_FILL": "#f8fafc",
   "K_GLYPH_SUB_FILL": "#e2e8f0",
+  "K_DUST_FONT_FAMILY": "Inter, system-ui, sans-serif",
+  "K_GLYPH_FONT_NAMES": [
+    "Outfit",
+    "JBM",
+    "Inter",
+    "DM Sans",
+    "Roboto",
+    "Source Code Pro"
+  ],
+  "K_GLYPH_FONT_STACKS": [
+    "Outfit, system-ui, sans-serif",
+    "JBM, ui-monospace, monospace",
+    "Inter, system-ui, sans-serif",
+    "DM Sans, system-ui, sans-serif",
+    "Roboto, system-ui, sans-serif",
+    "Source Code Pro, ui-monospace, monospace"
+  ],
+  "TUTOR_FONT_CONTROL": 1,
   "PAGER_OUTSIDE_SCROLL": 1,
   "PAGER_DOT_PX": 3,
   "PAGER_HIDE_COUNT": 1,

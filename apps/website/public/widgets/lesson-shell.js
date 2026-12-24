@@ -413,10 +413,13 @@ function usesDustTv(W) {
   return Boolean(W && (dustTvHref(W) || W.K_DUST_THEME || W.ID === 'nn-relu'))
 }
 
-const DUST_BUNDLE_VER = 'pgl89'
+// The scene module used to travel inside the old dust bundle; the site owns it, so the shell loads it itself.
+import './dust/scene.js'
+
+const DUST_BUNDLE_VER = 't27-1.1.0'
 
 function dustBundleHref() {
-  return new URL('/widgets/dust/dust.bundle.js?v=' + DUST_BUNDLE_VER, location.origin).href
+  return new URL('/widgets/dust/t27-dust.js?v=' + DUST_BUNDLE_VER, location.origin).href
 }
 
 /** Warm cache for tv.svg + dust.bundle before Triptych mounts (fast first paint). */
@@ -2298,6 +2301,20 @@ function mp4Twin(url) {
   return String(url).replace(/\.webm(?=$|\?)/, '.mp4')
 }
 
+/** ?tool=1: the live widget alone, for the Widget tab of the dust lesson in the HUD (widgets/dust-lesson). The deck
+ *  parks the widget out of sight, so without this the learner never reaches its sliders. */
+const TOOL_ONLY = /[?&]tool=1\b/.test(location.search)
+const CSS_TOOL = 'html.embed.tool,html.embed.tool body{overflow:auto!important;height:auto!important}'
+  + 'html.embed.tool body.t27-widget-page>main#widget{opacity:1!important;visibility:visible!important;display:block!important;position:static!important;height:auto!important;max-width:960px;margin:0 auto!important;padding:16px!important;overflow:visible!important}'
+function toolOnly(host) {
+  document.documentElement.classList.add('tool')
+  const css = document.createElement('style')
+  css.textContent = CSS_TOOL
+  document.head.append(css)
+  host.dataset.lessonShell = '1'
+  return { lessonRoot: host, host }
+}
+
 export function installLessonShell(Wraw) {
   applySlate()
   ensureCss()
@@ -2308,6 +2325,7 @@ export function installLessonShell(Wraw) {
 
   let host = document.getElementById('widget')
   if (!host) return { lessonRoot: null, host: null }
+  if (TOOL_ONLY) return toolOnly(host)
   if (host.dataset.lessonShell === '1') {
     return { lessonRoot: host, host: host.closest('.ls') || host }
   }
@@ -2411,12 +2429,83 @@ export function installLessonShell(Wraw) {
   headTitle.className = 'ls-lesson-title'
   headTitle.textContent = lessonTitle
   lessonHead.append(headKicker, headTitle)
+
+  // TutorChrome letter font pick (owner 2026-12-18): host UI bar -- font select +
+  // weight/size/spacing ranges that rebake the plate letters. Law: TUTOR_FONT_CONTROL
+  // (dust_ui_kit.t27) + K_GLYPH_FONT_STACKS (dust_theme_factory.t27 -> contract).
+  // The pick persists per reader (localStorage) and never touches slide copy.
+  let fontControl = null
+  if (DUST_KIT.TUTOR_FONT_CONTROL) {
+    fontControl = document.createElement('div')
+    fontControl.className = 'ls-font-control'
+    fontControl.dataset.t27FontControl = '1'
+    const stored = (() => {
+      try { return JSON.parse(window.localStorage.getItem('t27-letter-style') || 'null') } catch (_) { return null }
+    })() || {}
+    const names = DUST_KIT.K_GLYPH_FONT_NAMES || ['Outfit', 'JBM', 'Inter', 'DM Sans', 'Roboto', 'Source Code Pro']
+    const stacks = DUST_KIT.K_GLYPH_FONT_STACKS || [DUST_KIT.K_DUST_FONT_FAMILY || 'Inter, system-ui, sans-serif']
+    const fontLabel = document.createElement('label')
+    fontLabel.textContent = isRu ? 'шрифт' : 'font'
+    const fontSelect = document.createElement('select')
+    names.forEach((name, i) => {
+      const o = document.createElement('option')
+      o.value = stacks[i] || stacks[0]
+      o.textContent = name
+      fontSelect.append(o)
+    })
+    const current = stored.fontFamily || DUST_KIT.K_DUST_FONT_FAMILY || stacks[0]
+    const pickIndex = Math.max(0, stacks.findIndex((st) => st === current))
+    fontSelect.selectedIndex = pickIndex
+    fontLabel.append(fontSelect)
+    const mkRange = (key, label, min, max, step, fmt, toStyle) => {
+      const lab = document.createElement('label')
+      lab.textContent = label
+      const r = document.createElement('input')
+      r.type = 'range'
+      r.min = String(min); r.max = String(max); r.step = String(step)
+      const out = document.createElement('span')
+      out.className = 'ls-font-value'
+      const apply = (v) => {
+        const style = toStyle(v)
+        out.textContent = fmt(v)
+        window.T27Dust && window.T27Dust.setLetterStyle && window.T27Dust.setLetterStyle({ [key]: style })
+      }
+      const dv = key === 'fontWeight' ? 700 : key === 'fontScale' ? 100 : 3
+      r.value = String(dv)
+      r.addEventListener('input', () => apply(Number(r.value)))
+      lab.append(r, out)
+      fontControl.append(lab)
+      return r
+    }
+    fontControl.append(fontLabel)
+    fontSelect.addEventListener('change', () => {
+      window.T27Dust && window.T27Dust.setLetterStyle && window.T27Dust.setLetterStyle({ fontFamily: fontSelect.value })
+    })
+    // weight 300..800, size scale 0.6..1.4, letterSpacing -0.02em..0.18em
+    mkRange('fontWeight', isRu ? 'вес' : 'weight', 300, 800, 100, (v) => String(v), (v) => String(v))
+    mkRange('fontScale', isRu ? 'размер' : 'size', 60, 140, 5, (v) => v + '%', (v) => String(v / 100))
+    mkRange('letterSpacing', isRu ? 'шаг' : 'spacing', -2, 18, 1, (v) => (v / 100).toFixed(2) + 'em', (v) => (v / 100) + 'em')
+    const restoreValues = () => {
+      const st = (window.T27Dust && window.T27Dust.getLetterStyle && window.T27Dust.getLetterStyle()) || {}
+      const rows = fontControl.querySelectorAll('label')
+      const setRow = (label, value, text) => {
+        const r = label.querySelector('input'); const o = label.querySelector('.ls-font-value')
+        if (r) r.value = String(value); if (o) o.textContent = text
+      }
+      if (rows[1]) setRow(rows[1], st.fontWeight || 700, String(st.fontWeight || 700))
+      if (rows[2]) setRow(rows[2], Math.round((st.fontScale || 1) * 100), Math.round((st.fontScale || 1) * 100) + '%')
+      if (rows[3]) setRow(rows[3], Math.round(parseFloat(st.letterSpacing || '0') * 100), (parseFloat(st.letterSpacing || '0')).toFixed(2) + 'em')
+    }
+    if (window.T27Dust && window.T27Dust.getLetterStyle) restoreValues()
+    else window.setTimeout(restoreValues, 1200)
+  }
   const lessonCard = document.createElement('div')
   lessonCard.className = 'ls-lesson-card t27-widget-main'
   lessonCard.id = 'widget'
   lessonCard.dataset.lessonShell = '1'
   while (host.firstChild) lessonCard.appendChild(host.firstChild)
   lesson.append(lessonHead, lessonCard)
+  if (fontControl) lessonHead.after(fontControl)
   const dressTitles = () => { lessonCard.querySelectorAll('.nn-ask').forEach(kineticTitle) }
   dressTitles()
   new MutationObserver(dressTitles).observe(lessonCard, { childList: true, subtree: true })
