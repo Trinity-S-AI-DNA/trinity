@@ -45,7 +45,7 @@ import { KIT } from '../lib/kitTokens';
 import { KIT_CHAT, ensureCourseChatCss } from '../lib/kitChat';
 import { ensureLessonMetalCss } from '../lib/kitMetal';
 import { AgStateDot, AgPill } from '../lib/kitAgent';
-import { sendMessage, clearContext, checkHealth, fetchMirrorStatus, fetchStorageMetrics, fetchFileList, compileCode, fetchPasStatus, fetchPasAnalysis, fetchOrchestratorStatus, fetchConsciousnessMetrics, fetchLisaPredictions, fetchNeuromorphicMetrics, fetchQuantumGravityMetrics, fetchConsciousAIRoadmap, type ChatResponse, type MirrorStatus, type MirrorLogEntry, type StorageMetrics, type PasStatus, type PasAnalysis, type OrchestratorStatus, type ConsciousnessMetrics, type LisaPredictionsMetrics, type NeuromorphicMetrics, type QuantumGravityMetrics, type ConsciousAIRoadmapMetrics } from '../services/chatApi';
+import { sendMessage, clearContext, checkHealth, fetchMirrorStatus, fetchStorageMetrics, fetchFileList, compileCode, fetchPasStatus, fetchPasAnalysis, fetchOrchestratorStatus, fetchConsciousnessMetrics, fetchLisaPredictions, fetchNeuromorphicMetrics, fetchQuantumGravityMetrics, fetchConsciousAIRoadmap, type ChatResponse, type MirrorStatus, type MirrorLogEntry, type StorageMetrics, type PasStatus, type OrchestratorStatus, type LisaPredictionsMetrics, type NeuromorphicMetrics, type QuantumGravityMetrics, type ConsciousAIRoadmapMetrics } from '../services/chatApi';
 import { connectPasWebSocket, disconnectPasWebSocket, type PasWsMessage, type PasWsCallbacks } from '../services/pasWebSocket';
 import TrinityCanvasWasm from '../components/TrinityCanvasWasm';
 import KoscheiStatusWidget from '../components/KoscheiStatusWidget';
@@ -518,7 +518,6 @@ export default function TrinityCanvas() {
 
   // PAS v8.20 state
   const [pasStatus, setPasStatus] = useState<PasStatus | null>(null);
-  const [pasAnalysis, setPasAnalysis] = useState<PasAnalysis | null>(null);
   const [pasExpanded, setPasExpanded] = useState(true);
 
   // PAS v8.21 WebSocket state
@@ -552,9 +551,6 @@ export default function TrinityCanvas() {
 
   // Self-reflection state (v2.6)
   const [selfReflection, setSelfReflection] = useState<string | null>(null);
-
-  // Ralph Autonomous Monitor state (v2.8)
-  const [ralphStatus, setRalphStatus] = useState<import('../services/chatApi').RalphStatus | null>(null);
 
   // Storage Network metrics (v2.7)
   const [storageMetrics, setStorageMetrics] = useState<StorageMetrics | null>(null);
@@ -962,7 +958,7 @@ export default function TrinityCanvas() {
       if (SpeechRecognition) {
         const recognition = new SpeechRecognition();
         recognition.continuous = true; recognition.interimResults = true; recognition.lang = 'ru-RU';
-        recognition.onresult = (event: Event & { resultIndex: number; results: any }) => {
+        recognition.onresult = (event: Event & { resultIndex: number; results: SpeechRecognitionResultList }) => {
           let transcript = '';
           for (let i = event.resultIndex; i < event.results.length; i++) transcript += event.results[i][0].transcript;
           setVoiceTranscript(transcript);
@@ -1257,7 +1253,7 @@ export default function TrinityCanvas() {
     if (!SR) { setMVoiceText('Speech API not supported'); return; }
     const rec = new SR();
     rec.continuous = false; rec.interimResults = false; rec.lang = 'en-US';
-    rec.onresult = (ev: Event & { results: any }) => {
+    rec.onresult = (ev: Event & { results: SpeechRecognitionResultList }) => {
       const text = ev.results[0][0].transcript;
       setMVoiceText(text);
       // Auto-send voice transcript as chat
@@ -1492,7 +1488,6 @@ export default function TrinityCanvas() {
             {PETALS.map((petal, i) => {
               const pts = blockToPoints(i, logoScale, cx, cy);
               blockCenter(i, logoScale, cx, cy);
-              REALM_COLORS[petal.realm].primary;
               const isHovered = hoveredBlock === i;
               // Fly-in: each block flies from its own direction
               const verts = BLOCK_VERTS[i];

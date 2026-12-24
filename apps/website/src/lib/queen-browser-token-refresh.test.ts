@@ -23,7 +23,7 @@ global.fetch = mockFetch
 const mockWindow = {
   sessionStorage: mockStorage,
 }
-global.window = mockWindow as any
+global.window = mockWindow as unknown as Window
 
 beforeEach(() => {
   vi.clearAllMocks()
