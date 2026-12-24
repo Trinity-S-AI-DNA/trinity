@@ -1,6 +1,0 @@
-const a={token:"#f8f8f8",tokenDim:"#c8d0da",sendPx:36,tabHPx:36,beamDurationS:3.2},o=[{offset:"0%",color:"#2a2a2a"},{offset:"18%",color:"#a8b0ba"},{offset:"32%",color:"#f8f8f8"},{offset:"48%",color:"#c8d0da"},{offset:"62%",color:"#e8eef6"},{offset:"78%",color:"#2a2a2a"},{offset:"88%",color:"#d5deea"},{offset:"100%",color:"#f8f8f8"}],n="conic-gradient(from var(--ba),#2a2a2a 0deg,#a8b0ba 48deg,#f8f8f8 78deg,#c8d0da 112deg,#e8eef6 146deg,#2a2a2a 210deg,#d5deea 300deg,#2a2a2a 360deg)",t=`@property --ba{syntax:'<angle>';inherits:false;initial-value:0deg}
-@keyframes mfxBeam{to{--ba:360deg}}
-@keyframes kitMetalSheen{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
-.kit-metal-mark{display:block;overflow:visible}
-.kit-metal-mark .kit-metal-sheen{transform-origin:544.547px 455.758px;animation:kitMetalSheen ${a.beamDurationS}s linear infinite}
-@media (prefers-reduced-motion:reduce){.uikit-mfx,.kit-mfx{animation:none!important}.kit-metal-mark .kit-metal-sheen{animation:none!important}}`;function f(){if(typeof document>"u"||document.getElementById("kit-lesson-mfx"))return;const e=document.createElement("style");e.id="kit-lesson-mfx",e.textContent=t,document.head.appendChild(e)}export{a as K,n as M,o as a,f as e};
