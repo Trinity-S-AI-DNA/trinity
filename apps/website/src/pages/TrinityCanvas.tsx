@@ -40,7 +40,12 @@ import { AnimatePresence, motion } from 'framer-motion';
 import QuantumCanvas from '../components/QuantumCanvas';
 import type { VizMode } from '../components/QuantumCanvas';
 import ChatMessage from '../components/chat/ChatMessage';
-import { sendMessage, clearContext, checkHealth, fetchMirrorStatus, fetchStorageMetrics, fetchFileList, compileCode, fetchPasStatus, fetchPasAnalysis, fetchOrchestratorStatus, fetchConsciousnessMetrics, fetchLisaPredictions, fetchNeuromorphicMetrics, fetchQuantumGravityMetrics, fetchConsciousAIRoadmap, type ChatResponse, type MirrorStatus, type MirrorLogEntry, type StorageMetrics, type PasStatus, type PasAnalysis, type OrchestratorStatus, type ConsciousnessMetrics, type LisaPredictionsMetrics, type NeuromorphicMetrics, type QuantumGravityMetrics, type ConsciousAIRoadmapMetrics } from '../services/chatApi';
+import { CourseChatComposer } from '../components/CourseChatComposer';
+import { KIT } from '../lib/kitTokens';
+import { KIT_CHAT, ensureCourseChatCss } from '../lib/kitChat';
+import { ensureLessonMetalCss } from '../lib/kitMetal';
+import { AgStateDot, AgPill } from '../lib/kitAgent';
+import { sendMessage, clearContext, checkHealth, fetchMirrorStatus, fetchStorageMetrics, fetchFileList, compileCode, fetchPasStatus, fetchPasAnalysis, fetchOrchestratorStatus, fetchConsciousnessMetrics, fetchLisaPredictions, fetchNeuromorphicMetrics, fetchQuantumGravityMetrics, fetchConsciousAIRoadmap, type ChatResponse, type MirrorStatus, type MirrorLogEntry, type StorageMetrics, type PasStatus, type OrchestratorStatus, type LisaPredictionsMetrics, type NeuromorphicMetrics, type QuantumGravityMetrics, type ConsciousAIRoadmapMetrics } from '../services/chatApi';
 import { connectPasWebSocket, disconnectPasWebSocket, type PasWsMessage, type PasWsCallbacks } from '../services/pasWebSocket';
 import TrinityCanvasWasm from '../components/TrinityCanvasWasm';
 import KoscheiStatusWidget from '../components/KoscheiStatusWidget';
@@ -467,6 +472,10 @@ export default function TrinityCanvas() {
   const formulaRafRef = useRef<number>(0);
   const formulaLastRef = useRef<number>(0);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const composerBox = useRef<HTMLTextAreaElement | null>(null);
+  // Kit law: the frozen course-chat skin and the lesson-metal CSS are injected here,
+  // the same way the UI Kit stories load them (kitChat.ts / kitMetal.ts).
+  useEffect(() => { ensureCourseChatCss(); ensureLessonMetalCss(); }, []);
   const [connected, setConnected] = useState(false);
 
   // Editor state
@@ -509,7 +518,6 @@ export default function TrinityCanvas() {
 
   // PAS v8.20 state
   const [pasStatus, setPasStatus] = useState<PasStatus | null>(null);
-  const [pasAnalysis, setPasAnalysis] = useState<PasAnalysis | null>(null);
   const [pasExpanded, setPasExpanded] = useState(true);
 
   // PAS v8.21 WebSocket state
@@ -543,9 +551,6 @@ export default function TrinityCanvas() {
 
   // Self-reflection state (v2.6)
   const [selfReflection, setSelfReflection] = useState<string | null>(null);
-
-  // Ralph Autonomous Monitor state (v2.8)
-  const [ralphStatus, setRalphStatus] = useState<import('../services/chatApi').RalphStatus | null>(null);
 
   // Storage Network metrics (v2.7)
   const [storageMetrics, setStorageMetrics] = useState<StorageMetrics | null>(null);
@@ -953,7 +958,7 @@ export default function TrinityCanvas() {
       if (SpeechRecognition) {
         const recognition = new SpeechRecognition();
         recognition.continuous = true; recognition.interimResults = true; recognition.lang = 'ru-RU';
-        recognition.onresult = (event: Event & { resultIndex: number; results: any }) => {
+        recognition.onresult = (event: Event & { resultIndex: number; results: SpeechRecognitionResultList }) => {
           let transcript = '';
           for (let i = event.resultIndex; i < event.results.length; i++) transcript += event.results[i][0].transcript;
           setVoiceTranscript(transcript);
@@ -1248,7 +1253,7 @@ export default function TrinityCanvas() {
     if (!SR) { setMVoiceText('Speech API not supported'); return; }
     const rec = new SR();
     rec.continuous = false; rec.interimResults = false; rec.lang = 'en-US';
-    rec.onresult = (ev: Event & { results: any }) => {
+    rec.onresult = (ev: Event & { results: SpeechRecognitionResultList }) => {
       const text = ev.results[0][0].transcript;
       setMVoiceText(text);
       // Auto-send voice transcript as chat
@@ -1483,7 +1488,6 @@ export default function TrinityCanvas() {
             {PETALS.map((petal, i) => {
               const pts = blockToPoints(i, logoScale, cx, cy);
               blockCenter(i, logoScale, cx, cy);
-              REALM_COLORS[petal.realm].primary;
               const isHovered = hoveredBlock === i;
               // Fly-in: each block flies from its own direction
               const verts = BLOCK_VERTS[i];
@@ -1561,19 +1565,19 @@ export default function TrinityCanvas() {
 
       {/* ═══ CHAT (v2.4 full integration) ═══ */}
       {layer === 'chat' && (
-        <div style={{ position: 'absolute', inset: 0, zIndex: 50, display: 'flex', flexDirection: 'column' }}>
+        <div style={{ position: 'absolute', inset: 0, zIndex: 50, display: 'flex', flexDirection: 'column', background: KIT.glassBg, backdropFilter: `blur(${KIT.glassBlurPx}px)` }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '36px 24px 8px', maxWidth: 720, width: '100%', margin: '0 auto' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{ color: '#ffd700', fontSize: 11, fontFamily: FONT, letterSpacing: 2, opacity: 0.5 }}>TRINITY CHAT v2.6</div>
-              <div style={{ width: 6, height: 6, borderRadius: '50%', background: connected ? '#00e599' : '#ff4444', boxShadow: `0 0 4px ${connected ? '#00e599' : '#ff4444'}` }} />
+              <div style={{ color: KIT.muted, fontSize: 11, fontFamily: KIT.font, letterSpacing: 2 }}>TRINITY CHAT</div>
+              <AgStateDot state={connected ? 'ongoing' : 'error'} edge={8} />
             </div>
-            <button onClick={async () => { await clearContext(); setMessages([]); }} style={{ ...glassStyle(), padding: '3px 10px', color: 'rgba(255,255,255,0.3)', cursor: 'pointer', fontSize: 10, fontFamily: FONT, letterSpacing: 1 }}>{isRu ? 'ОЧИСТИТЬ' : 'CLEAR'}</button>
+            <AgPill onClick={async () => { await clearContext(); setMessages([]); }}>{isRu ? 'ОЧИСТИТЬ' : 'CLEAR'}</AgPill>
           </div>
-          <div ref={scrollRef} style={{ flex: 1, overflowY: 'auto', padding: '12px 24px', maxWidth: 720, width: '100%', margin: '0 auto' }}>
+          <div ref={scrollRef} className="cc-log" style={{ flex: 1, overflowY: 'auto', padding: '12px 24px', maxWidth: 720, width: '100%', margin: '0 auto' }}>
             {messages.length === 0 && (
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '55vh', opacity: 0.15 }}>
-                <div style={{ fontSize: 'clamp(40px, 12vw, 64px)', color: '#ffd700', fontFamily: 'serif' }}>&phi;</div>
-                <div style={{ color: '#888', fontFamily: FONT, fontSize: 13, marginTop: 10 }}>Введите сообщение в волновое поле</div>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '55vh' }}>
+                <div style={{ fontSize: 'clamp(40px, 12vw, 64px)', color: KIT.ink, fontFamily: 'serif' }}>&phi;</div>
+                <div style={{ color: KIT.muted, fontFamily: KIT.font, fontSize: 13, marginTop: 10 }}>{isRu ? 'Введите сообщение в волновое поле' : 'Type a message into the wave field'}</div>
               </div>
             )}
             <AnimatePresence>
@@ -1581,11 +1585,11 @@ export default function TrinityCanvas() {
             </AnimatePresence>
             {chatLoading && (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: 12 }}>
-                <div style={{ padding: '10px 14px', borderRadius: '14px 14px 14px 4px', background: 'rgba(0,229,153,0.08)', border: '1px solid rgba(0,229,153,0.15)', display: 'flex', gap: 4, alignItems: 'center' }}>
+                <div className="cc-m" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                   {[0, 1, 2].map(i => (
                     <motion.span key={i} animate={{ opacity: [0.3, 1, 0.3] }}
                       transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.2 }}
-                      style={{ width: 6, height: 6, borderRadius: '50%', background: '#00e599', display: 'inline-block' }} />
+                      style={{ width: 6, height: 6, borderRadius: '50%', background: KIT.dust, display: 'inline-block' }} />
                   ))}
                 </div>
               </motion.div>
@@ -1593,26 +1597,27 @@ export default function TrinityCanvas() {
           </div>
           <div style={{ padding: '12px 24px 20px', maxWidth: 720, width: '100%', margin: '0 auto' }}>
             {showChatAttach && (
-              <div style={{ display: 'flex', gap: 8, padding: '8px 16px', marginBottom: 6, ...glassStyle('rgba(255,215,0,0.1)') }}>
+              <div style={{ display: 'flex', gap: 8, padding: '0 16px 6px' }}>
                 <input type="text" value={chatImagePath} onChange={e => setChatImagePath(e.target.value)}
                   placeholder="image_path (optional)" disabled={chatLoading}
-                  style={{ flex: 1, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 6, padding: '4px 8px', outline: 'none', color: '#aaa', fontSize: 11, fontFamily: MONO }} />
+                  className="cc-in" style={{ flex: 1, height: 28, minHeight: 28, maxHeight: 28, lineHeight: '28px', fontSize: 11 }} />
                 <input type="text" value={chatAudioPath} onChange={e => setChatAudioPath(e.target.value)}
                   placeholder="audio_path (optional)" disabled={chatLoading}
-                  style={{ flex: 1, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 6, padding: '4px 8px', outline: 'none', color: '#aaa', fontSize: 11, fontFamily: MONO }} />
+                  className="cc-in" style={{ flex: 1, height: 28, minHeight: 28, maxHeight: 28, lineHeight: '28px', fontSize: 11 }} />
               </div>
             )}
-            <div style={{ display: 'flex', gap: 8, ...glassStyle('rgba(255,215,0,0.15)'), padding: '12px 16px' }}>
-              <button onClick={() => setShowChatAttach(!showChatAttach)} style={{
-                background: showChatAttach ? 'rgba(255,215,0,0.15)' : 'rgba(255,255,255,0.05)',
-                border: '1px solid rgba(255,255,255,0.1)', borderRadius: 6, padding: '4px 8px',
-                color: showChatAttach ? '#ffd700' : '#666', cursor: 'pointer', fontFamily: MONO, fontSize: 14,
-              }} title="Attach image/audio path">+</button>
-              <input type="text" value={chatText} onChange={e => setChatText(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && handleChatSend()} disabled={chatLoading}
-                placeholder="Сообщение в волновое поле..." autoFocus
-                style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', color: '#fff', fontSize: 14, fontFamily: FONT }} />
-              <span style={{ color: 'rgba(255,255,255,0.12)', fontSize: 10, alignSelf: 'center', fontFamily: FONT }}>enter</span>
+            <CourseChatComposer
+              text={chatText}
+              maxLength={KIT_CHAT.msgMax}
+              placeholder={KIT_CHAT.placeholder}
+              label={KIT_CHAT.placeholder}
+              sendLabel={KIT_CHAT.send}
+              box={composerBox}
+              onText={setChatText}
+              onSubmit={handleChatSend}
+            />
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 6 }}>
+              <AgPill active={showChatAttach} onClick={() => setShowChatAttach(!showChatAttach)}>{'+ ' + (isRu ? 'ПУТИ' : 'ATTACH')}</AgPill>
             </div>
           </div>
         </div>

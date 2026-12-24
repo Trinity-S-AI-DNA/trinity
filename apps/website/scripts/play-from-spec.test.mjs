@@ -188,10 +188,10 @@ test('site.js is built from the site source, so a palette change there reaches t
     mkdirSync(join(root, 'src/lib'), { recursive: true })
     for (const m of out.fields.SITE_MODULES) cpSync(join(SITE, m), join(root, m))
     const highlight = join(root, 'src/lib/highlight.ts')
-    writeFileSync(highlight, readFileSync(highlight, 'utf8').replace("kw: '#FFD700'", "kw: '#123456'"))
+    writeFileSync(highlight, readFileSync(highlight, 'utf8').replace("kw: '#F8F8F8'", "kw: '#123456'"))
     const moved = renderSiteBundle(out.fields, root)
     assert.equal((await importText(moved)).CLS_COLOR.kw, '#123456')
-    assert.equal(site.CLS_COLOR.kw, '#FFD700', 'the committed bundle carries the committed palette')
+    assert.equal(site.CLS_COLOR.kw, '#F8F8F8', 'the committed bundle carries the committed palette')
     assert.notEqual(playerBuild(SITE, { [SITE_BUNDLE_OUT]: moved }), out.build, 'the player build, and so every ?v=, moves with it')
   } finally {
     rmSync(root, { recursive: true, force: true })

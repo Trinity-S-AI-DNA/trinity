@@ -134,6 +134,7 @@ import QueenRoadmap from "../components/QueenRoadmap";
 import QueenLeaderboard from "../components/QueenLeaderboard";
 import { QueenWars } from "../components/QueenWars";
 import { QueenWidgets } from "../components/QueenWidgets";
+import QueenUIKit from "../components/QueenUIKit";
 import QueenToken from "../components/QueenToken";
 import Passport from "./Passport";
 import { QueenBrowser } from "../components/QueenBrowser";
@@ -568,6 +569,8 @@ const COPY = {
     providersView: "PROVIDERS",
     providersHint: "Who sells compute: the Gonka models, and a GPU or FPGA rented out for TRI (key g)",
     widgetsView: "WIDGETS",
+    uikitView: "UI KIT",
+    uikitHint: "the design system as a live library, grouped like this rail",
     widgetsHint: "Shareable widgets: recordings, the X player, embed code (key v)",
     providersDirective: "PROVIDERS ARE SPECS",
     providersDirectiveBody:
@@ -1110,6 +1113,8 @@ const COPY = {
     providersView: "ПРОВАЙДЕРЫ",
     providersHint: "Кто продаёт вычисления: модели Gonka и GPU или FPGA в аренду за TRI (клавиша g)",
     widgetsView: "ВИДЖЕТЫ",
+    uikitView: "UI КИТ",
+    uikitHint: "дизайн-система как живая библиотека, по группам как этот рельс",
     widgetsHint: "Виджеты для репоста: записи, X-плеер, код встраивания (клавиша v)",
     providersDirective: "ПРОВАЙДЕРЫ — ЭТО СПЕКИ",
     providersDirectiveBody:
@@ -4460,6 +4465,9 @@ export default function Queen({sharedCatalog}:{sharedCatalog?:UniverseAtlas}={})
     // On the letter v: what a reader can lift out of t27 and share, from
     // specs/widgets/gallery.t27. Its own rail door, not folded.
     { view: "widgets" as const, glyph: "⧉", label: c.widgetsView, hint: c.widgetsHint },
+    // On the letter u: UI KIT -- the design system as a live library, grouped
+    // like this rail; the agent walks the pages and reads them in context.
+    { view: "uikit" as const, glyph: "◧", label: c.uikitView, hint: c.uikitHint },
   ].map((item) => ({ ...item, hotkey: hudKeyOf(item.view) }));
   // TRI is drawn as one button per screen, owner's word 2026-09-21: every
   // screen of the app its own tab. The first keeps TRI's key; the rest are
@@ -5106,6 +5114,8 @@ export default function Queen({sharedCatalog}:{sharedCatalog?:UniverseAtlas}={})
             <QueenWars lang={lang === "ru" ? "ru" : "en"} />
           ) : boardView === "widgets" ? (
             <QueenWidgets lang={lang === "ru" ? "ru" : "en"} />
+          ) : boardView === "uikit" ? (
+            <QueenUIKit lang={lang === "ru" ? "ru" : "en"} story={hashParams.get("story")} />
           ) : boardView === "token" ? (
             <QueenToken lang={lang === "ru" ? "ru" : "en"} />
           ) : boardView === "roadmap" ? (
@@ -5500,6 +5510,16 @@ export default function Queen({sharedCatalog}:{sharedCatalog?:UniverseAtlas}={})
                 >
                   <span>{c.hudShortcuts}</span>
                   <b>{keyShortcuts ? c.hudOn : c.hudOff}</b>
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => setBoardView("chat")}
+                  aria-pressed={boardView === "chat"}
+                >
+                  <span>{c.hudChat}</span>
+                  <b>💬</b>
                 </button>
               </li>
               <li>

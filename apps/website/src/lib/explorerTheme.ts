@@ -5,19 +5,20 @@
 // Values are the site's own tokens (index.css :root); panels sit a step above
 // pure black because white text on #000 smears during scroll on OLED.
 
+// Kit star-dust (design_system_law / vf_theme). Was #00FF88 — forbidden product chrome.
 export const C = {
   bg: '#000000',
   panel: '#0b0d0c',
-  raised: '#121614',
-  border: 'rgba(0,255,136,0.10)',
-  borderBright: 'rgba(0,255,136,0.34)',
+  raised: '#121412',
+  border: 'rgba(248,248,248,0.10)',
+  borderBright: 'rgba(248,248,248,0.34)',
   text: '#FFFFFF',
-  muted: '#8b9490',
-  accent: '#00FF88',
-  golden: '#FFD700',
+  muted: '#888888',
+  accent: '#F8F8F8',
+  golden: '#B0B0B0',
   bad: '#f85149',
-  warn: '#f0a020',
-  blue: '#58a6ff',
+  warn: '#B0B0B0',
+  blue: '#C8C8C8',
   mono: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
 } as const
 
@@ -30,7 +31,7 @@ export const HEALTH_GLYPH: Record<Health, string> = { ok: '✓', warn: '⚠', fa
 
 export function tagChip(on: boolean, dead: boolean): React.CSSProperties {
   return {
-    background: on ? 'rgba(0,255,136,0.14)' : 'transparent',
+    background: on ? 'rgba(248,248,248,0.14)' : 'transparent',
     border: `1px solid ${on ? C.accent : C.border}`,
     borderRadius: 999,
     color: dead ? 'rgba(139,148,144,0.35)' : on ? C.accent : C.muted,
@@ -65,7 +66,7 @@ export const preStyle: React.CSSProperties = {
 
 export const pill: React.CSSProperties = {
   background: 'transparent',
-  border: '1px solid rgba(0,255,136,0.18)',
+  border: `1px solid ${C.border}`,
   borderRadius: 999,
   color: C.muted,
   padding: '2px 10px',

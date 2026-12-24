@@ -16,6 +16,8 @@ const OWN_CANVAS = new Set([
   '/lab',
   '/play',
   '/chat',
+  // Course helper embed must stay transparent so host matte glass shows the lesson.
+  '/course-chat',
   '/wasm',
   '/dashboard',
   '/tree',

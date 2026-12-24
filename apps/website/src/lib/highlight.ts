@@ -259,23 +259,19 @@ function inlineSpans(text: string): Span[] {
 /**
  * Built from the site's own tokens rather than a stock editor theme.
  *
- * `--accent` (#00FF88) and `--golden` (#FFD700) are the two colours the rest of
- * t27.ai is built from, so keywords take the gold and identifiers the green:
- * that puts the page's own palette on the thing the page is actually about.
- * The remaining hues are chosen to sit beside those two without competing --
- * a cool cyan for numbers, a soft violet for strings.
+ * Kit star-dust (vf_theme / design_system_law). Keywords are metal, identifiers
+ * are dust, and the rest is a cool-gray ramp. No green, gold, or violet chrome.
  *
- * Contrast on #0a0a0a: every colour below clears 4.5:1 except `comment`, which
- * is deliberately quiet at ~4.6:1 and carries no information a reader needs.
+ * Contrast on #0a0a0a: metal and dust stay readable; `comment` stays quiet.
  */
 export const CLS_COLOR: Record<Cls, string> = {
-  kw: '#FFD700',      // --golden: the keywords that give a spec its shape
-  num: '#5ad4ff',
-  str: '#c9a2ff',
-  ident: '#00FF88',   // --accent
-  op: '#ff9ec4',
+  kw: '#F8F8F8',
+  num: '#C8C8C8',
+  str: '#B0B0B0',
+  ident: '#E4E4E4',
+  op: '#A6A6A6',
   punct: '#7c8794',
   comment: '#6b7480',
-  type: '#ffb454',
+  type: '#D8D8D8',
   plain: '#d6dde4',
 }

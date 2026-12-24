@@ -6,9 +6,9 @@
 // gHashTag/t27 specs/queen or specs/automation spec compiled to wasm. Every word is a SAY_ and every
 // range a K_ constant of the widget's own spec (window.T27_WIDGET). Inputs stay in this tab and in
 // the URL hash; nothing is sent.
-import { COLORS, el, svgEl } from './dsp-kit.js'
+import { COLORS, el, svgEl } from '/widgets/dsp-kit.js'
 
-export * from './dsp-kit.js'
+export * from '/widgets/dsp-kit.js'
 
 const css = document.createElement('link')
 css.rel = 'stylesheet'

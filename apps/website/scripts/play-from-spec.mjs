@@ -45,7 +45,9 @@ export const PLAYER_REQUIRED = {
   PLAYER_WIDTH: 'u16', PLAYER_HEIGHT: 'u16', IMAGE_WIDTH: 'u16', IMAGE_HEIGHT: 'u16',
   IMAGE_MIN_AREA: 'u32', IMAGE_MAX_BYTES: 'u32', IMAGE_FILE: 'str',
   AUTOPLAY_LIMIT_MS: 'u16', COMPILE_ANIMATION_MS: 'u16', HAS_SOUND: 'bool', AUTOPLAY_PARAMS: 'arr',
-  TABS: 'arr', TAB_LABELS: 'arr', FIRST_TAB: 'str', WIDE_MIN_PX: 'u16', RECOMPILE_DEBOUNCE_MS: 'u16',
+  TABS: 'arr', TAB_LABELS: 'arr', TAB_LABELS_SHORT: 'arr', FIRST_TAB: 'str',
+  WIDE_MIN_PX: 'u16', NARROW_MAX_PX: 'u16', TOUCH_TARGET_MIN_PX: 'u8', CSS_NARROW: 'str',
+  RECOMPILE_DEBOUNCE_MS: 'u16',
   IOS_FOCUS_ZOOM_BELOW_PX: 'u8', EDITOR_TOUCH_FONT_PX: 'u8',
   OUTCOMES: 'arr', SKIP_IS_NEVER_PASS: 'bool', TESTS_NOTE: 'str',
   SITE_MODULES: 'arr', SITE_IMPORTS: 'arr', SITE_BUNDLE: 'str',
@@ -102,6 +104,12 @@ export async function semanticProblems(f, file, root = SITE, { targets = null } 
   if (JSON.stringify(f.GENERATED) !== JSON.stringify(want)) p(`GENERATED must be ${JSON.stringify(want)}`)
   if (JSON.stringify(f.OUTCOMES) !== JSON.stringify(RUNNER_OUTCOMES)) p(`OUTCOMES must be ${JSON.stringify(RUNNER_OUTCOMES)}, what t27run.js reports`)
   if (f.TABS.length !== f.TAB_LABELS.length) p('TABS and TAB_LABELS must have one entry each per tab')
+  if (f.TAB_LABELS_SHORT.length !== f.TABS.length) p('TAB_LABELS_SHORT must have one entry each per tab')
+  if (!(f.NARROW_MAX_PX < f.WIDE_MIN_PX)) p('NARROW_MAX_PX must be below WIDE_MIN_PX')
+  if (f.TOUCH_TARGET_MIN_PX < 36 || f.TOUCH_TARGET_MIN_PX > 40) p('TOUCH_TARGET_MIN_PX must be 36..40 (thin HUD touch)')
+  if (!String(f.CSS_NARROW || '').includes('{narrow}')) p('CSS_NARROW must include the {narrow} placeholder')
+  if (!String(f.CSS_NARROW || '').includes('background:transparent')) p('CSS_NARROW must keep tabs transparent (no fat white pill)')
+  if (!String(f.CSS_NARROW || '').includes('flex-wrap:nowrap')) p('CSS_NARROW must keep backend chips on one scroll row')
   if (!f.TABS.includes(f.FIRST_TAB)) p(`FIRST_TAB ${f.FIRST_TAB} is not one of TABS`)
   const embedPath = join(root, 'public', f.EMBED)
   const embed = existsSync(embedPath) ? readFileSync(embedPath, 'utf8') : ''
@@ -252,7 +260,7 @@ ${meta('name', 'twitter:player:width', f.PLAYER_WIDTH)}
 ${meta('name', 'twitter:player:height', f.PLAYER_HEIGHT)}
 ${meta('name', 'twitter:image', image)}
 ${meta('name', 'twitter:image:alt', alt)}
-<style>html,body{margin:0;height:100%;background:#000}iframe{display:block;border:0;width:100%;height:100%}noscript p{color:#888;font:15px system-ui;padding:1em}a{color:#00ff88}</style>
+<style>html,body{margin:0;height:100%;background:#000}iframe{display:block;border:0;width:100%;height:100%}noscript p{color:#888;font:15px system-ui;padding:1em}a{color:#f8f8f8}</style>
 </head>
 <body>
 <iframe src="${up}${esc(f.EMBED)}?${esc(q)}&amp;autoplay=1" title="${esc(title)}" allow="clipboard-write"></iframe>

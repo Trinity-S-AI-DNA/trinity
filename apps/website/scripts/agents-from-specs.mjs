@@ -341,10 +341,10 @@ export function literalValue(expr, name = 'literal') {
   if (raw === 'true') return true
   if (raw === 'false') return false
   // Integers and decimal floats, with an optional exponent (`1e-8`, `-1.0e30`: the
-  // epsilons of t27 specs/ml, which the course 10 widgets run). Hex, binary
-  // expressions, struct literals and calls appear elsewhere in the corpus and are
-  // deliberately still refused: this function reads declarations, it does not
-  // evaluate them.
+  // epsilons of t27 specs/ml, which the course 10 widgets run). Hex, minus over an
+  // identifier, struct literals and calls are still refused, and so is a binary
+  // expression nested inside an array: `constsOf` evaluates a top-level
+  // `LINE_CAP = ROOT_CAP + ARG_CAP` itself, this function still only reads leaves.
   if (/^-?\d+(\.\d+)?([eE][-+]?\d+)?$/.test(raw)) return Number(raw)
   throw new Error(`${name}: unsupported literal ${JSON.stringify(raw)}`)
 }
@@ -365,13 +365,55 @@ export function literalValue(expr, name = 'literal') {
 export function constsOf(analysis) {
   const out = {}
   const decls = (analysis.ast?.children ?? []).filter((n) => n.kind === 'ConstDecl')
+  const deferred = []
   for (const d of decls) {
+    if (d.name in out) throw new Error(`duplicate constant ${d.name}`)
     const expr = d.children?.[0]
     if (!expr) continue
-    if (d.name in out) throw new Error(`duplicate constant ${d.name}`)
+    if (expr.kind === 'ExprBinary') { deferred.push(d); continue }
     out[d.name] = { type: d.type, value: literalValue(expr, d.name), pub: d.pub === true }
   }
+  // A binary const (`LINE_CAP = ROOT_CAP + ARG_CAP`, specs/tools/tri/dev_fleet.t27)
+  // is arithmetic over constants this same module declares. Evaluate integer
+  // + - * until the unresolved ones stop shrinking; anything else still fails
+  // loudly rather than being guessed at.
+  let left = deferred
+  while (left.length) {
+    const next = []
+    for (const d of left) {
+      const v = binaryValue(d.children[0], d.name, out)
+      if (v === undefined) { next.push(d); continue }
+      out[d.name] = { type: d.type, value: v, pub: d.pub === true }
+    }
+    if (next.length === left.length) {
+      throw new Error(`unsupported constant expression(s): ${next.map((d) => d.name).join(', ')}`)
+    }
+    left = next
+  }
   return out
+}
+
+/** One operand of a binary const: an already-known number const, or a literal. */
+function operandValue(expr, name, out) {
+  if (expr.kind === 'ExprIdentifier') {
+    const known = out[expr.name]
+    if (!known || typeof known.value !== 'number') return undefined
+    return known.value
+  }
+  const v = literalValue(expr, name)
+  return typeof v === 'number' ? v : undefined
+}
+
+/** `+`, `-`, `*` over two resolved operands; undefined while an operand is still unknown. */
+function binaryValue(expr, name, out) {
+  if (expr.kind !== 'ExprBinary' || !['+', '-', '*'].includes(expr.op)) {
+    throw new Error(`${name}: unsupported expression ${JSON.stringify(expr.kind)}`)
+  }
+  const [l, r] = expr.children ?? []
+  const a = operandValue(l, name, out)
+  const b = operandValue(r, name, out)
+  if (a === undefined || b === undefined) return undefined
+  return expr.op === '+' ? a + b : expr.op === '-' ? a - b : a * b
 }
 
 /**
@@ -903,6 +945,7 @@ export function buildSpecCatalogs({ skillSpecs, cronSpecs, agentSpecs = [], func
     const optional = castAllowed ? { ...schemaOptional, ...TOOL_CAST_OPTIONAL } : schemaOptional
     problems.push(...checkSchema(t.consts, required, optional, file))
     const f = plain(t.consts)
+    if (typeof f.ID !== 'string') continue
     if (f.KIND !== 'tool') problems.push(`${file}: KIND must be "tool"`)
     if (f.FAMILY !== TOOL_FAMILIES[sub]) problems.push(`${file}: FAMILY must be ${JSON.stringify(TOOL_FAMILIES[sub])} under ${sub}/, is ${JSON.stringify(f.FAMILY)}`)
     // Identity (specs/tools/catalog.t27): a legacy card keeps ID = <family>/<name> and, at schema 2,

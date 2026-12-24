@@ -127,7 +127,7 @@ function SpecEditorImpl({ value, onChange, lines, onRun, ariaLabel, reveal }: Pr
           resize: 'none',
           background: 'transparent',
           color: 'transparent',
-          caretColor: '#00FF88',
+          caretColor: '#F8F8F8',
           outline: 'none',
           overflow: 'auto',
         }}

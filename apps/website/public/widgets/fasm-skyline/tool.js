@@ -408,7 +408,7 @@ function downloadPng() {
   ctx.fillRect(0, 0, area.x, hgt)
   const sum = state.sum
   const lines = [
-    [W.SAY_PNG_TITLE, '700 44px', '#00ff88'],
+    [W.SAY_PNG_TITLE, '700 44px', '#FFFFFF'],
     [state.label, '600 22px', '#ffd700'],
     [fmt(W.SAY_PNG_TILES, num(sum.tiles), pct(sum.tiles, W.K_CONFIG_TILES)), '600 22px', '#e8fff7'],
     [fmt(W.SAY_PNG_FEATURES, num(sum.placedFeatures)), '600 22px', '#e8fff7'],
@@ -430,7 +430,7 @@ function downloadPng() {
     ctx.fillText(`${f} ${num(sum.famTiles[i])}`, 62, y)
     y += 26
   })
-  ctx.fillStyle = '#00ff88'
+  ctx.fillStyle = '#FFFFFF'
   ctx.font = '700 18px ui-monospace, Menlo, monospace'
   ctx.fillText(brand(W.SAY_PNG_BRAND), 40, hgt - 56)
   ctx.fillStyle = '#8fa9a0'

@@ -4,9 +4,9 @@
 // every value a widget shows comes from that widget's ./logic.js, the fn bodies of a gHashTag/t27
 // specs/ml spec compiled to wasm. Every word is a SAY_ and every range a K_ constant of the
 // widget's own spec (window.T27_WIDGET). Inputs stay in this tab and in the URL hash.
-import { COLORS, el, svgEl } from './dsp-kit.js'
+import { COLORS, el, svgEl } from '/widgets/dsp-kit.js'
 
-export * from './dsp-kit.js'
+export * from '/widgets/dsp-kit.js'
 
 const css = document.createElement('link')
 css.rel = 'stylesheet'
@@ -72,11 +72,12 @@ export function dragX(svg, p, o, onX) {
 
 /** A vertical cursor at x with a dot on each curve value given as [y, colour]. */
 export function cursor(svg, p, x, dots) {
-  svg.append(svgEl('line', { x1: p.x(x), x2: p.x(x), y1: p.top, y2: p.clampY(-Infinity), class: 'nn-cursor' }))
+  const intro = svg.classList.contains('ls-intro')
+  svg.append(svgEl('line', { x1: p.x(x), x2: p.x(x), y1: p.top, y2: p.clampY(-Infinity), class: 'nn-cursor ls-cursor', ...(intro ? { pathLength: 1 } : {}) }))
   for (const [y, c] of dots) {
     if (!Number.isFinite(y)) continue
-    svg.append(svgEl('circle', { cx: p.x(x), cy: p.clampY(y), r: 9, fill: c, opacity: 0.25 }))
-    svg.append(svgEl('circle', { cx: p.x(x), cy: p.clampY(y), r: 5, fill: c, stroke: '#020403', 'stroke-width': 2 }))
+    svg.append(svgEl('circle', { cx: p.x(x), cy: p.clampY(y), r: 9, fill: c, opacity: 0.25, class: 'ls-dot ls-dot-halo' }))
+    svg.append(svgEl('circle', { cx: p.x(x), cy: p.clampY(y), r: 5, fill: c, stroke: '#020403', 'stroke-width': 2, class: 'ls-dot' }))
   }
 }
 

@@ -20,6 +20,10 @@
 //        backend=<one of the spec's BACKENDS, the terminal's first>
 
 
+// One viewer. A lesson or the Kit host frames this page; html.in-frame lets their dust
+// show through the matte glass already painted here. Standalone /play stays on black.
+if (window.parent !== window) document.documentElement.classList.add('in-frame')
+
 const $ = (sel) => document.querySelector(sel)
 const root = new URL('../', import.meta.url)
 const query = new URLSearchParams(location.search)
@@ -80,13 +84,31 @@ function playerConfig(analysis) {
   }
   const cfg = {}
   for (const d of analysis.ast?.children ?? []) if (d.kind === 'ConstDecl' && d.children?.[0]) cfg[d.name] = lit(d.children[0], d.name)
-  const need = ['TABS', 'TAB_LABELS', 'FIRST_TAB', 'WIDE_MIN_PX', 'COMPILE_ANIMATION_MS', 'AUTOPLAY_LIMIT_MS', 'AUTOPLAY_PARAMS', 'RECOMPILE_DEBOUNCE_MS', 'EDITOR_TOUCH_FONT_PX', 'TESTS_NOTE', 'ORIGIN', 'SPEC_PAGE', 'PLAY_SPECS', 'PLAY_CASTS', 'PLAY_IDS', 'HAS_SOUND',
+  const need = ['TABS', 'TAB_LABELS', 'TAB_LABELS_SHORT', 'FIRST_TAB', 'WIDE_MIN_PX', 'NARROW_MAX_PX', 'TOUCH_TARGET_MIN_PX', 'CSS_NARROW', 'COMPILE_ANIMATION_MS', 'AUTOPLAY_LIMIT_MS', 'AUTOPLAY_PARAMS', 'RECOMPILE_DEBOUNCE_MS', 'EDITOR_TOUCH_FONT_PX', 'TESTS_NOTE', 'ORIGIN', 'SPEC_PAGE', 'PLAY_SPECS', 'PLAY_CASTS', 'PLAY_IDS', 'HAS_SOUND',
     'STAGES', 'BACKENDS', 'BACKEND_NAMES', 'BACKEND_EXTS', 'BACKEND_PAGES', 'BACKEND_RUN_LOCAL', 'RUNS_IN_BROWSER', 'SHELL_COMMANDS', 'SHELL_ARGS', 'SHELL_HELP', 'SHELL_CHIPS', 'SHELL_NOTE', 'SHELL_DEMO', 'SHELL_TYPE_MS']
   const missing = need.filter((k) => !(k in cfg))
   if (missing.length) throw new Error(`player.t27 lacks ${missing.join(', ')}`)
   if (cfg.COMPILE_ANIMATION_MS > cfg.AUTOPLAY_LIMIT_MS) throw new Error('player.t27: the compile piece is longer than the autoplay limit')
   if (cfg.STAGES?.length !== 7) throw new Error('player.t27: STAGES must name the seven compile stages')
+  if (cfg.TAB_LABELS_SHORT.length !== cfg.TABS.length) throw new Error('player.t27: TAB_LABELS_SHORT must match TABS')
+  if (cfg.NARROW_MAX_PX >= cfg.WIDE_MIN_PX) throw new Error('player.t27: NARROW_MAX_PX must be below WIDE_MIN_PX')
+  if (cfg.TOUCH_TARGET_MIN_PX < 36 || cfg.TOUCH_TARGET_MIN_PX > 40) throw new Error('player.t27: TOUCH_TARGET_MIN_PX must be 36..40')
   return cfg
+}
+
+/** Apply CSS_NARROW from player.t27 (fills {narrow} / {touch}). */
+function applyNarrowCss(cfg) {
+  let css = String(cfg.CSS_NARROW || '')
+  css = css.replaceAll('{narrow}', String(cfg.NARROW_MAX_PX)).replaceAll('{touch}', String(cfg.TOUCH_TARGET_MIN_PX))
+  if (!css.trim()) return
+  let el = document.getElementById('player-narrow-css')
+  if (!el) {
+    el = document.createElement('style')
+    el.id = 'player-narrow-css'
+    document.head.appendChild(el)
+  }
+  el.textContent = css
+  document.documentElement.style.setProperty('--touch-min', `${cfg.TOUCH_TARGET_MIN_PX}px`)
 }
 
 // --- highlighting, with the spec explorer's highlighter ----------------------------------------
@@ -386,6 +408,7 @@ async function main() {
   if (!orchRes.ok) throw new Error(`player.t27 did not load (HTTP ${orchRes.status})`)
   cfg = playerConfig(analyze(await orchRes.text(), 'player.t27'))
   document.documentElement.style.setProperty('--ed-touch-font', `${cfg.EDITOR_TOUCH_FONT_PX}px`)
+  applyNarrowCss(cfg)
 
   const specPath = query.get('spec') || cfg.PLAY_SPECS[0]
   if (!SPEC_PATH_RE.test(specPath) || specPath.includes('..')) throw new Error(`not a spec path: ${specPath}`)
@@ -403,12 +426,17 @@ async function main() {
   if (!res.ok) throw new Error(`${specPath} is not published (HTTP ${res.status})`)
   let source = await res.text()
 
-  // Tabs, from the spec.
-  const tabs = cfg.TABS.map((id, i) => ({ id, label: cfg.TAB_LABELS[i] }))
+  // Tabs, from the spec. Narrow viewports use TAB_LABELS_SHORT; full words stay on title.
+  const tabs = cfg.TABS.map((id, i) => ({ id, label: cfg.TAB_LABELS[i], short: cfg.TAB_LABELS_SHORT[i] || cfg.TAB_LABELS[i] }))
   const nav = $('#tabs')
-  nav.innerHTML = tabs.map((t) => `<button role="tab" type="button" data-tab="${t.id}"${t.id === 'spec' ? ' class="tab-spec"' : ''}>${html(t.label)}</button>`).join('')
   const wideQuery = matchMedia(`(min-width: ${cfg.WIDE_MIN_PX}px) and (min-aspect-ratio: 4/3)`)
+  const narrowQuery = matchMedia(`(max-width: ${cfg.NARROW_MAX_PX}px)`)
   let current = null
+  const paintTabs = (narrow) => {
+    nav.innerHTML = tabs.map((t) => `<button role="tab" type="button" data-tab="${t.id}" title="${html(t.label)}"${t.id === 'spec' ? ' class="tab-spec"' : ''}>${html(narrow ? t.short : t.label)}</button>`).join('')
+    if (current) for (const b of nav.querySelectorAll('button')) b.setAttribute('aria-selected', String(b.dataset.tab === current))
+  }
+  paintTabs(narrowQuery.matches)
   const select = (id) => {
     if (wideQuery.matches && id === 'spec') id = cfg.FIRST_TAB
     current = id
@@ -420,9 +448,12 @@ async function main() {
   const layout = () => {
     $('#main').classList.toggle('wide', wideQuery.matches)
     document.body.classList.toggle('wide', wideQuery.matches)
+    document.body.classList.toggle('narrow', narrowQuery.matches)
+    paintTabs(narrowQuery.matches)
     if (current) select(current)
   }
   wideQuery.addEventListener('change', layout)
+  narrowQuery.addEventListener('change', layout)
   nav.addEventListener('click', (e) => { const b = e.target.closest('button[data-tab]'); if (b) select(b.dataset.tab) })
 
   // One compile, every tab redrawn from it.

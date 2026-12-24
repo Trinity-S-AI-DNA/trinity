@@ -5,11 +5,16 @@
 // number on the page is a logic call; every word is a SAY_ constant; every limit a K_ constant.
 // The kit only lays out, keeps the reader's inputs, steps through what the logic already decided
 // and writes the state to the URL hash. Reads only its own files; sends nothing.
+// Lesson|Spec chrome: specs/theme/lesson_shell.t27 via ./lesson-shell.js (HUD only mounts the iframe).
+
+import { installLessonShell } from '/widgets/lesson-shell.js'
 
 const css = document.createElement('link')
 css.rel = 'stylesheet'
 css.href = new URL('./ternary-kit.css', import.meta.url).href
 document.head.appendChild(css)
+
+installLessonShell(window.T27_WIDGET || {})
 
 // --- Small helpers ----------------------------------------------------------------------------
 

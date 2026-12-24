@@ -13,6 +13,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { SpecCodeView } from './SpecCodeView'
+import UniversalSpecViewer from './UniversalSpecViewer'
 import { C, pill, tagChip } from '../lib/explorerTheme'
 import { highlightCode, highlightSource, type Span } from '../lib/highlight'
 import { analyze } from '../lib/t27Compiler'
@@ -99,6 +100,8 @@ const COPY = {
     copy: 'copy',
     copied: 'copied',
     messages: 'generator notes',
+    viewPlayer: 'player',
+    viewCode: 'code',
   },
   ru: {
     spec: 'СПЕКА',
@@ -163,6 +166,8 @@ const COPY = {
     copy: 'копировать',
     copied: 'скопировано',
     messages: 'заметки генератора',
+    viewPlayer: 'плеер',
+    viewCode: 'код',
   },
 } as const
 
@@ -227,10 +232,14 @@ export function AgentSpecPanel({ lang, kind, id, entry, links, embedded, i18n = 
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [copied, setCopied] = useState(false)
   const [planeNote, setPlaneNote] = useState<string | null>(null)
+  // Universal Spec viewer is the default (owner law: one viewer everywhere);
+  // SpecCodeView stays one click away for reading the bytes in place.
+  const [view, setView] = useState<'player' | 'code'>('player')
   const plane = agentControlUrl()
 
   const specPath = entry?.specPath ?? null
   const expectedSha = entry?.sha256 ?? null
+  useEffect(() => { setView('player') }, [specPath])
   useEffect(() => {
     if (!specPath || !expectedSha) return
     let alive = true
@@ -395,6 +404,22 @@ export function AgentSpecPanel({ lang, kind, id, entry, links, embedded, i18n = 
           ) : (
             <span className="spec-x-note" style={{ ...pill, cursor: 'default', opacity: 0.7 }}>{t.notInCorpus}</span>
           )}
+          {/* One universal viewer by default (owner law); the byte-level code
+              pane stays one click away. Hidden when no corpus spec exists. */}
+          {entry.inSpecCorpus && source && (
+            <span style={{ display: 'inline-flex', gap: 3 }}>
+              {(['player', 'code'] as const).map((v) => (
+                <button
+                  key={v}
+                  onClick={() => setView(v)}
+                  aria-pressed={view === v}
+                  style={{ ...pill, color: view === v ? C.accent : C.muted, borderColor: view === v ? C.accent : C.border }}
+                >
+                  {v === 'player' ? t.viewPlayer : t.viewCode}
+                </button>
+              ))}
+            </span>
+          )}
         </div>
         {entry.messages.length > 0 && (
           <div style={{ fontSize: 11.5, color: C.warn, lineHeight: 1.5 }}>
@@ -407,10 +432,12 @@ export function AgentSpecPanel({ lang, kind, id, entry, links, embedded, i18n = 
             <div style={{ padding: 12, fontSize: 12, color: C.bad }}>
               {t.failed} <span data-lang-exempt="live">{err}</span>
             </div>
-          ) : source ? (
-            <SpecCodeView lines={lines.length ? lines : highlightCode(source, 't27')} raw={source} copyLabel={t.copy} copiedLabel={t.copied} meta={`${entry.specPath} · ${entry.moduleName ?? ''}`} />
-          ) : (
+          ) : !source ? (
             <div style={{ padding: 12, fontSize: 12, color: C.muted }}>{t.loading}</div>
+          ) : view === 'player' && entry.inSpecCorpus ? (
+            <UniversalSpecViewer specPath={entry.specPath} height={420} width="100%" style={{ border: 0 }} />
+          ) : (
+            <SpecCodeView lines={lines.length ? lines : highlightCode(source, 't27')} raw={source} copyLabel={t.copy} copiedLabel={t.copied} meta={`${entry.specPath} · ${entry.moduleName ?? ''}`} />
           )}
         </div>
       </div>
