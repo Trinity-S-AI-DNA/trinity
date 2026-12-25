@@ -7,6 +7,7 @@ import { AgPermMode, AgRunningNow, ensureAgentKitCss } from '../lib/kitAgent'
 import { useEffect, useState } from 'react'
 
 export default function ChatAgentStrip({ context }: { context?: string | null }) {
+  void context
   const [mode, setMode] = useState<'manual' | 'acceptEdits' | 'plan' | 'auto'>('manual')
   useEffect(() => { ensureAgentKitCss() }, [])
   return (
@@ -23,7 +24,7 @@ export default function ChatAgentStrip({ context }: { context?: string | null })
     >
       <div style={{
         display: 'flex', alignItems: 'center', gap: 10,
-        minWidth: 0, flexShrink: 0, overflowX: 'auto',
+        minWidth: 0, flexWrap: 'wrap',
       }}>
         <AgRunningNow count={1} label="1 agent" style={{ flexShrink: 0, whiteSpace: 'nowrap' }} />
         <AgPermMode mode={mode} onChange={setMode} compact />
