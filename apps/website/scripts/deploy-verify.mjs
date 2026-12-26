@@ -11,7 +11,8 @@
 //
 // Usage: node scripts/deploy-verify.mjs [--public public]
 import { existsSync, readdirSync, statSync, readFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { join, resolve, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { execSync } from 'node:child_process'
 
 const args = process.argv.slice(2)
@@ -20,8 +21,10 @@ const argOf = (flag, dflt) => {
   return i >= 0 && args[i + 1] ? args[i + 1] : dflt
 }
 
-const PUBLIC = resolve(argOf('--public', 'public'))
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = dirname(__filename)
 const REPO_ROOT = resolve(__dirname, '..', '..', '..')
+const PUBLIC = resolve(argOf('--public', 'public'))
 
 const fail = (msg) => { console.error(`deploy-verify: FAIL ${msg}`); process.exitCode = 1 }
 const ok = (msg) => console.log(`deploy-verify: ok   ${msg}`)
@@ -31,12 +34,30 @@ if (!existsSync(PUBLIC)) fail(`public/ not found at ${PUBLIC}`)
 // Get list of committed files in the repository
 const getCommittedFiles = () => {
   try {
-    const output = execSync('git ls-tree -r --name-only HEAD', { cwd: REPO_ROOT, encoding: 'utf8' })
+    const output = execSync('git ls-tree -r --name-only HEAD', { 
+      cwd: REPO_ROOT, 
+      encoding: 'utf8',
+      maxBuffer: 50 * 1024 * 1024 // 50MB buffer for large outputs
+    })
     return output.trim().split('\n')
   } catch (error) {
     fail(`Failed to get committed files: ${error.message}`)
     return []
   }
+}
+
+// Normalize a URL path to be relative to public/
+const normalizeUrl = (url) => {
+  // Remove leading ./, ./, and / characters
+  return url.replace(/^\.?\//, '')
+}
+
+// Strip apps/website/public/ prefix from committed files
+const stripPublicPrefix = (filePath) => {
+  if (filePath.startsWith('apps/website/public/')) {
+    return filePath.substring('apps/website/public/'.length)
+  }
+  return filePath
 }
 
 // 1) Check that all referenced assets exist in committed files
@@ -61,15 +82,16 @@ const checkReferencedAssets = () => {
     const dir = rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : ''
     
     for (const m of html.matchAll(/(?:src|href)="(\.?\/[^"]+\.(?:js|css|png|jpg|jpeg|svg|gif|webp))"/g)) {
-      const url = m[1].replace(/^\.?\//, '')
+      const url = normalizeUrl(m[1])
       refs++
       
       // Check if asset exists in committed files
-      const assetExists = committedFiles.some(file => 
-        file === url || 
-        file === `public/${url}` ||
-        (dir && file === `public/${dir}/${url}`)
-      )
+      const assetExists = committedFiles.some(file => {
+        const strippedFile = stripPublicPrefix(file)
+        // Check both exact match and path joining
+        return strippedFile === url || 
+               (dir && strippedFile === `${dir}/${url}`)
+      })
       
       if (!assetExists) {
         fail(`${rel} references missing committed asset: ${url}`)
