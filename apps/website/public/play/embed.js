@@ -84,7 +84,7 @@ function playerConfig(analysis) {
   }
   const cfg = {}
   for (const d of analysis.ast?.children ?? []) if (d.kind === 'ConstDecl' && d.children?.[0]) cfg[d.name] = lit(d.children[0], d.name)
-  const need = ['TABS', 'TAB_LABELS', 'TAB_LABELS_SHORT', 'FIRST_TAB', 'WIDE_MIN_PX', 'NARROW_MAX_PX', 'TOUCH_TARGET_MIN_PX', 'CSS_NARROW', 'COMPILE_ANIMATION_MS', 'AUTOPLAY_LIMIT_MS', 'AUTOPLAY_PARAMS', 'RECOMPILE_DEBOUNCE_MS', 'EDITOR_TOUCH_FONT_PX', 'TESTS_NOTE', 'ORIGIN', 'SPEC_PAGE', 'PLAY_SPECS', 'PLAY_CASTS', 'PLAY_IDS', 'HAS_SOUND',
+  const need = ['TREE_GROUPS', 'TREE_KINDS', 'TREE_COLOURS', 'TOKEN_CLASSES', 'TOKEN_COLOURS', 'TABS', 'TAB_LABELS', 'TAB_LABELS_SHORT', 'FIRST_TAB', 'WIDE_MIN_PX', 'NARROW_MAX_PX', 'TOUCH_TARGET_MIN_PX', 'CSS_NARROW', 'COMPILE_ANIMATION_MS', 'AUTOPLAY_LIMIT_MS', 'AUTOPLAY_PARAMS', 'RECOMPILE_DEBOUNCE_MS', 'EDITOR_TOUCH_FONT_PX', 'TESTS_NOTE', 'ORIGIN', 'SPEC_PAGE', 'PLAY_SPECS', 'PLAY_CASTS', 'PLAY_IDS', 'HAS_SOUND',
     'STAGES', 'BACKENDS', 'BACKEND_NAMES', 'BACKEND_EXTS', 'BACKEND_PAGES', 'BACKEND_RUN_LOCAL', 'RUNS_IN_BROWSER', 'SHELL_COMMANDS', 'SHELL_ARGS', 'SHELL_HELP', 'SHELL_CHIPS', 'SHELL_NOTE', 'SHELL_DEMO', 'SHELL_TYPE_MS']
   const missing = need.filter((k) => !(k in cfg))
   if (missing.length) throw new Error(`player.t27 lacks ${missing.join(', ')}`)
@@ -192,11 +192,14 @@ function icicle(ast) {
     for (const c of n.children ?? []) { walk(c, cx, d + 1); cx += leaves.get(c) / total }
   }
   walk(ast, 0, 0)
-  const K = site.CLS_COLOR
-  const colour = (k) => (/Test|Invariant|Bench/.test(k) ? K.kw : /Decl|Module|Use/.test(k) ? K.ident : k.startsWith('Stmt') ? K.op : k.startsWith('Expr') ? K.num : K.punct)
+  // Groups and colours are TREE_ in player.t27: the first row whose words the kind contains.
+  const groupOf = (k) => cfg.TREE_KINDS.findIndex((words) => !words || words.split(' ').some((w) => k.includes(w)))
+  const colour = (k) => cfg.TREE_COLOURS[groupOf(k)]
+  const used = new Set(rows.flat().map((r) => groupOf(r.n.kind)))
+  const key = cfg.TREE_GROUPS.map((g, i) => (used.has(i) ? `<span><i style="background:${cfg.TREE_COLOURS[i]}"></i>${html(g)}</span>` : '')).join('')
   const H = 100 / rows.length
   const svg = rows.map((row, d) => `<g data-d="${d}">${row.map((r) => `<rect x="${(r.x * 1000).toFixed(2)}" y="${(d * H).toFixed(3)}" width="${Math.max(0.6, r.w * 1000 - 0.6).toFixed(2)}" height="${(H * 0.86).toFixed(3)}" fill="${colour(r.n.kind)}"><title>${html(r.n.kind)}${r.n.name ? ' ' + html(r.n.name) : ''}</title></rect>`).join('')}</g>`).join('')
-  return { svg: `<svg viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label="The syntax tree, ${rows.length} levels deep">${svg}</svg>`, depth: rows.length }
+  return { svg: `<svg viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label="The syntax tree, ${rows.length} levels deep">${svg}</svg>`, key, depth: rows.length }
 }
 
 function renderCompile(pane, f, analysis, classes) {
@@ -205,7 +208,7 @@ function renderCompile(pane, f, analysis, classes) {
   const t = f.tests
   const testLine = t.error ? `<span class="r">${html(t.error)}</span>` : `<span class="g">${t.pass} pass</span> <i>&middot;</i> <span class="${t.fail ? 'r' : ''}">${t.fail} fail</span> <i>&middot;</i> <span class="y">${t.skip} skip</span>`
   const counted = Object.values(classes).reduce((s, n) => s + n, 0)
-  const tokbar = Object.entries(classes).sort((a, b) => b[1] - a[1]).map(([c, n]) => `<i style="width:${((n / Math.max(1, counted)) * 100).toFixed(2)}%;background:${site.CLS_COLOR[c]}" title="${c}: ${n}"></i>`).join('')
+  const tokbar = Object.entries(classes).sort((a, b) => b[1] - a[1]).map(([c, n]) => `<i style="width:${((n / Math.max(1, counted)) * 100).toFixed(2)}%;background:${cfg.TOKEN_COLOURS[cfg.TOKEN_CLASSES.indexOf(c)]}" title="${c}: ${n}"></i>`).join('')
   // The stage names are STAGES in player.t27; `t27c check` in the terminal prints the same ones.
   const stages = [
     `${fmt(f.bytes)} <i>bytes &middot;</i> ${fmt(f.lines)} <i>lines</i>`,
@@ -216,11 +219,11 @@ function renderCompile(pane, f, analysis, classes) {
     `<span class="${okBackends === f.backends.length ? 'g' : 'y'}">${okBackends}/${f.backends.length}</span> <i>&middot;</i> ${fmt(totalBackendBytes)} <i>bytes emitted</i>`,
     testLine,
   ].map((v, i) => [cfg.STAGES[i], v])
-  const tree = analysis.ast ? icicle(analysis.ast) : { svg: '<svg></svg>', depth: 0 }
+  const tree = analysis.ast ? icicle(analysis.ast) : { svg: '<svg></svg>', key: '', depth: 0 }
   const maxBytes = Math.max(1, ...f.backends.map((b) => b.bytes))
   pane.innerHTML = `<div class="cmp">
 <ol class="stages">${stages.map(([lb, vl]) => `<li><span class="lb">${lb}</span><span class="vl">${vl}</span></li>`).join('')}</ol>
-<div class="viz"><h4><span>syntax tree</span><span>${fmt(f.nodes)} nodes</span></h4>${tree.svg}
+<div class="viz"><h4><span>syntax tree</span><span>${fmt(f.nodes)} nodes</span></h4>${tree.svg}<div class="key">${tree.key}</div>
 <h4><span>backends</span><span class="ctl"><button type="button" data-k="play" aria-label="Play" title="Play">&#9654;</button><button type="button" data-k="again" aria-label="Replay" title="Replay">&#8635;</button></span></h4>
 <div class="bars">${f.backends.map((b) => `<span>${b.name}</span><div><i class="${b.ok ? '' : 'x'}" data-w="${b.ok ? ((b.bytes / maxBytes) * 100).toFixed(1) : 100}"></i></div><em>${b.ok ? fmt(b.bytes) : 'failed'}</em>`).join('')}</div></div>
 </div>`

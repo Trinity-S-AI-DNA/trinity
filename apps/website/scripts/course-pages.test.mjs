@@ -52,7 +52,7 @@ test('every page carries a large card of its own and the lesson words', () => {
     if (p.lesson) {
       const t = p.lesson[p.lang]
       for (const w of [t.title, t.goal, t.task]) assert.ok(p.html.includes(w.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')), `${p.dir} lacks: ${w}`)
-      assert.ok(p.html.includes(`href="${ctaOf(p.course, p.lesson.id)}"`), `${p.dir} does not open the lesson`)
+      assert.ok(p.html.includes(`href="${ctaOf(p.course, p.lesson.id, p.lang)}"`), `${p.dir} does not open the lesson`)
       assert.ok(appOf(p.course, p.lesson.id).startsWith(`/#/${p.course.route}/`))
     }
   }
@@ -93,4 +93,20 @@ test('the learn/ landing lists every course, in catalog order', () => {
     assert.deepEqual(hrefs, COURSES.map((C) => `${lang === 'ru' ? 'ru/' : ''}${C.share}`))
   }
   for (const p of pages.filter((p) => p.course.id !== COURSES[0].id)) assert.doesNotMatch(p.html, /class="courses"/)
+})
+
+test('every spec has its own permanent page, card and link into its lesson', () => {
+  const specs = pages.filter((p) => p.spec)
+  assert.equal(specs.length, pages.filter((p) => p.lesson).length)
+  for (const p of specs) {
+    const url = `https://t27.ai/${p.dir}spec/`
+    assert.equal(p.spec.match(/<link rel="canonical" href="([^"]+)">/)[1], url)
+    assert.equal(meta(p.spec, 'og:url'), url)
+    assert.equal(meta(p.spec, 'og:image'), meta(p.html, 'og:image'))
+    assert.match(meta(p.spec, 'og:title'), p.lang === 'ru' ? /^Спека: / : /^Spec: /) // cyrillic-ok
+    assert.ok(meta(p.spec, 'description').length <= 160)
+    assert.ok(p.spec.includes(`${p.lesson.id}&amp;tab=spec#v-`), `${p.dir}spec/ does not open the spec`)
+    assert.ok(p.spec.includes('<pre>'))
+    assert.doesNotMatch(p.spec, /location\.replace|http-equiv="refresh"/)
+  }
 })

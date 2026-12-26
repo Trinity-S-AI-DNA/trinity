@@ -256,7 +256,7 @@ export function courseOf(f, ru, bundle, gallery, specSha, playerBuild) {
   const say = (locale) => Object.fromEntries(sayNames(f).map((k) => [k, locale === 'en' ? sayOf(f, k) : bundle[ru.UI_KEY][k]]))
   const specFrame = (path) => ({
     path, source: `t27/files/${path}`,
-    preview: `play/embed.html?spec=${encodeURIComponent(path)}&tab=term${playerBuild ? `&v=${playerBuild}` : ''}`,
+    preview: `play/embed.html?spec=${encodeURIComponent(path)}&autoplay=1${playerBuild ? `&v=${playerBuild}` : ''}`,
     height: f.PLAYER_FRAME_HEIGHT,
   })
   return {
