@@ -68,18 +68,20 @@ export function loadCourses(file = join(SITE, 'src/lib/course.generated.ts')) {
 /** Site path of a page: the course's share path, or learn/<lesson>/; under ru/ for Russian. */
 export const pathOf = (C, lang, id) => `${lang === 'ru' ? 'ru/' : ''}${id ? `${BASE}/${id}/` : C.share}`
 const urlOf = (C, lang, id) => `${ORIGIN}/${pathOf(C, lang, id)}`
+/** The page of a lesson's spec: its own permanent address, so a spec can be shared by itself. */
+export const specPathOf = (C, lang, id) => `${pathOf(C, lang, id)}spec/`
 // A shared link carries its utm tags (src/lib/shareTags.ts) to this page, and the app counts
 // them on arrival (src/lib/trafficArrival.ts) -- but this page is not the app. So its links
 // into the app take the query along, before the '#', where the app reads it.
 const CARRY_UTM = `<script>(function(){var q=location.search;if(!/[?&]utm_source=/.test(q))return;document.querySelectorAll('a[href^="/#/"]').forEach(function(a){a.setAttribute('href','/'+q+a.getAttribute('href').slice(1))})})()</script>`
 
 export const appOf = (C, id) => `/#/${C.route}${id ? `/${id}` : ''}`
-/** The course's view in the HUD homepage (/ru/, emitted from specs/site/landing_ru.t27, Russian
- *  only so far); a lesson opens its course's view. null for a course the HUD has no view for. */
-const HUD = join(PUBLIC, 'ru', 'index.html')
-const hudPage = existsSync(HUD) ? readFileSync(HUD, 'utf8') : ''
-export const hudOf = (C) => (hudPage.includes(`id="v-${C.id}"`) ? `/ru/#v-${C.id}` : null)
-export const ctaOf = (C, id) => hudOf(C) ?? appOf(C, id)
+/** The course's view in the HUD homepage of the page's own language (/ru/ and /en/, both emitted from
+ *  specs/site/landing_ru.t27). A lesson opens itself there, its spec opens on the spec tab: the HUD reads
+ *  ?lesson=ID&tab=spec. null for a course the HUD has no view for. */
+const hudPages = Object.fromEntries(['ru', 'en'].map((l) => [l, existsSync(join(PUBLIC, l, 'index.html')) ? readFileSync(join(PUBLIC, l, 'index.html'), 'utf8') : '']))
+export const hudOf = (C, lang = 'ru', id, spec) => (hudPages[lang].includes(`id="v-${C.id}"`) ? `/${lang}/${id ? `?lesson=${id}${spec ? '&tab=spec' : ''}` : ''}#v-${C.id}` : null)
+export const ctaOf = (C, id, lang, spec) => hudOf(C, lang, id, spec) ?? appOf(C, id)
 /** A neighbouring course's lesson page: lesson pages live under learn/ whatever the course. */
 const lessonPath = (lang, id) => `${lang === 'ru' ? 'ru/' : ''}${BASE}/${id}/`
 
@@ -183,11 +185,11 @@ function pageHtml(C, lang, lesson, cardUrl, all = []) {
   const body = lesson
     ? `<div class="hd"><h1>${esc(t.title)}</h1><p class="lab">${esc(say.GOAL)}</p><p class="goal">${esc(t.goal)}</p></div>
 <div class="txt"><p>${esc(t.text)}</p></div>
-<div class="ft"><aside class="try"><h2>${esc(say.TRY)}</h2><p>${esc(t.task)}</p></aside><a class="cta" href="${ctaOf(C, id)}">${esc(say.OPEN_LESSON)} →</a></div>
+<div class="ft"><aside class="try"><h2>${esc(say.TRY)}</h2><p>${esc(t.task)}</p></aside><a class="cta" href="${esc(ctaOf(C, id, lang))}">${esc(say.OPEN_LESSON)} →</a></div>
 <nav class="pager">${back}${fwd}</nav>`
     : `<div class="hd"><p class="lab">${esc(say.KICKER)}</p><h1>${esc(say.TITLE)}</h1><p class="goal">${esc(say.LEAD)}</p></div>
 <div class="txt"><p>${esc(say.DESCRIPTION)}</p>${catalog}${courses}</div>
-<div class="ft"><a class="cta" href="${ctaOf(C)}">${esc(say.OPEN_COURSE)} →</a></div>`
+<div class="ft"><a class="cta" href="${ctaOf(C, undefined, lang)}">${esc(say.OPEN_COURSE)} →</a></div>`
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -246,6 +248,39 @@ ${CARRY_UTM}
 `
 }
 
+// ---------------------------------------------------------------- the page of a lesson's spec
+const SPEC_LINES = 80
+const SPEC_SAY = {
+  en: { kind: 'Spec', open: 'Open the spec in the lesson', back: 'To the lesson', more: 'more lines: open the spec to read them all' },
+  ru: { kind: 'Спека', open: 'Открыть спеку в уроке', back: 'К уроку', more: 'строк ещё: откройте спеку, чтобы прочитать всё' }, // cyrillic-ok
+}
+
+/** Built from the lesson's own page: the same head and card, with the names, addresses and body of the spec. */
+export function specPageOf(C, lang, lesson, html) {
+  const say = SPEC_SAY[lang]
+  const t = lesson[lang]
+  const code = specSourceOf(lesson.spec)
+  if (!code) return null
+  const lines = code.replace(/\s+$/, '').split('\n')
+  const more = lines.length - SPEC_LINES
+  const title = `${say.kind}: ${t.title}`
+  const desc = snippet(`${lesson.spec.path}. ${t.goal}`)
+  let out = html
+  for (const l of ['en', 'ru']) out = out.split(`"${urlOf(C, l, lesson.id)}"`).join(`"${ORIGIN}/${specPathOf(C, l, lesson.id)}"`)
+  out = out
+    .replace(/<title>[^<]*<\/title>/, () => `<title>${esc(title)}</title>`)
+    .replace(/(<meta (?:name|property)="(?:og|twitter):title" content=")[^"]*/g, (_, a) => a + esc(title))
+    .replace(/(<meta (?:name|property)="(?:og:|twitter:)?description" content=")[^"]*/g, (_, a) => a + esc(desc))
+    .replace(/<script type="application\/ld\+json">.*<\/script>\n/g, '')
+    .replace('</style>', () => 'pre { margin: 0; font: 13px/1.6 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; } .txt.spec { columns: auto; } main { height: auto; min-height: 100vh; }\n</style>')
+  const body = `<main>
+<div class="hd"><p class="lab">${esc(say.kind)} · ${esc(lesson.spec.path)}</p><h1>${esc(t.title)}</h1><p class="goal">${esc(t.goal)}</p></div>
+<div class="txt spec"><pre>${esc(lines.slice(0, SPEC_LINES).join('\n'))}</pre>${more > 0 ? `<p class="lab">+${more} ${esc(say.more)}</p>` : ''}</div>
+<div class="ft"><a class="cta" href="${esc(ctaOf(C, lesson.id, lang, true))}">${esc(say.open)} →</a><a href="/${pathOf(C, lang, lesson.id)}">${esc(say.back)}</a></div>
+</main>`
+  return out.replace(/<main>[\s\S]*<\/main>/, () => body)
+}
+
 // ---------------------------------------------------------------- the build
 
 /** Every page of every course with its card: [{ course, lang, lesson, dir, html, card }]. */
@@ -259,7 +294,9 @@ export function buildPages(courses, manifest = {}) {
         const png = join(PUBLIC, dir, 'card.png')
         const v = existsSync(png) ? sha(readFileSync(png)).slice(0, 12) : 'missing'
         const cardUrl = `${ORIGIN}/${dir}card.png?v=${v}`
-        pages.push({ course: C, lang, lesson, dir, card, input: cardInput(card), png, html: pageHtml(C, lang, lesson, cardUrl, courses), drawn: manifest[dir] })
+        const html = pageHtml(C, lang, lesson, cardUrl, courses)
+        const spec = lesson ? specPageOf(C, lang, lesson, html) : null
+        pages.push({ course: C, lang, lesson, dir, card, input: cardInput(card), png, html, spec, drawn: manifest[dir] })
       }
     }
   }
@@ -287,6 +324,8 @@ export function problemsOf(pages, sitemap) {
   for (const pg of pages) {
     const f = join(PUBLIC, pg.dir, 'index.html')
     if (!existsSync(f) || readFileSync(f, 'utf8') !== pg.html) p.push(`public/${pg.dir}index.html is not current; run node scripts/course-pages.mjs`)
+    const g = join(PUBLIC, pg.dir, 'spec', 'index.html')
+    if (pg.spec && (!existsSync(g) || readFileSync(g, 'utf8') !== pg.spec)) p.push(`public/${pg.dir}spec/index.html is not current; run node scripts/course-pages.mjs`)
     if (!existsSync(pg.png)) { p.push(`public/${pg.dir}card.png is missing`); continue }
     const b = readFileSync(pg.png)
     if (b.readUInt32BE(16) !== CARD.width || b.readUInt32BE(20) !== CARD.height) p.push(`public/${pg.dir}card.png must be ${CARD.width}x${CARD.height}`)
@@ -351,6 +390,9 @@ async function main() {
     for (const p of pages) {
       mkdirSync(join(PUBLIC, p.dir), { recursive: true })
       writeFileSync(join(PUBLIC, p.dir, 'index.html'), p.html)
+      if (!p.spec) continue
+      mkdirSync(join(PUBLIC, p.dir, 'spec'), { recursive: true })
+      writeFileSync(join(PUBLIC, p.dir, 'spec', 'index.html'), p.spec)
     }
     writeFileSync(join(PUBLIC, BASE, 'sitemap.xml'), sitemapOf(pages))
   }
@@ -359,7 +401,7 @@ async function main() {
     console.error(problems.join('\n'))
     process.exit(1)
   }
-  console.log(`course-pages: ${check ? 'up to date' : 'wrote'} ${pages.length} pages for ${courses.length} courses (${courses.map((c) => c.id).join(', ')}), ${pages.length} cards, ${BASE}/sitemap.xml`)
+  console.log(`course-pages: ${check ? 'up to date' : 'wrote'} ${pages.length} pages for ${courses.length} courses (${courses.map((c) => c.id).join(', ')}), ${pages.filter((p) => p.spec).length} spec pages, ${pages.length} cards, ${BASE}/sitemap.xml`)
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main()

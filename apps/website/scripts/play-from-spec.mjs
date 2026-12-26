@@ -57,6 +57,7 @@ export const PLAYER_REQUIRED = {
   SHELL_COMMANDS: 'arr', SHELL_ARGS: 'arr', SHELL_HELP: 'arr', SHELL_CHIPS: 'arr', SHELL_NOTE: 'str',
   SHELL_DEMO: 'str', SHELL_TYPE_MS: 'u8', SHELL_DEMO_MAX_CHARS: 'u8',
   SHELL_PAGE_TITLE: 'str', SHELL_PAGE_DESCRIPTION: 'str', SHELL_PAGE_IMAGE_ALT: 'str',
+  TREE_GROUPS: 'arr', TREE_KINDS: 'arr', TREE_COLOURS: 'arr', TOKEN_CLASSES: 'arr', TOKEN_COLOURS: 'arr',
   STAGES: 'arr', NATIVE_TOOLS: 'arr', SHELL_GEN_ALIAS: 'str',
 }
 // What the terminal says: any number of SAY_ constants, each a string or an array of strings.
@@ -91,6 +92,17 @@ export async function semanticProblems(f, file, root = SITE, { targets = null } 
   const problems = []
   const p = (m) => problems.push(`${file}: ${m}`)
   if (f.KIND !== 'player') p('KIND must be "player"')
+  // The compile tab's drawings are data: every group keeps a hue of its own, and nothing greys them.
+  if (new Set([f.TREE_GROUPS.length, f.TREE_KINDS.length, f.TREE_COLOURS.length]).size !== 1) p('TREE_GROUPS, TREE_KINDS and TREE_COLOURS must be parallel')
+  if (f.TREE_KINDS.findIndex((w) => w === '') !== f.TREE_KINDS.length - 1) p('only the last row of TREE_KINDS takes the rest')
+  if (f.TOKEN_CLASSES.length !== f.TOKEN_COLOURS.length) p('TOKEN_CLASSES and TOKEN_COLOURS must be parallel')
+  for (const c of [...f.TREE_COLOURS, ...f.TOKEN_COLOURS]) if (!/^#[0-9A-F]{6}$/.test(c)) p(`${c} is not an upper-case hex colour`)
+  if (new Set(f.TREE_COLOURS).size !== f.TREE_COLOURS.length) p('two groups of the tree share a colour')
+  for (const c of f.TREE_COLOURS.slice(0, -1)) {
+    const rgb = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))
+    if (Math.max(...rgb) - Math.min(...rgb) < 64) p(`${c} is a grey: a group of the tree must have a hue`)
+  }
+  if (/grayscale\(/.test(readFileSync(join(root, 'public/play/embed.html'), 'utf8'))) p('public/play/embed.html greys the drawings (grayscale filter)')
   if (f.CARD !== 'player') p('CARD must be "player": the iframe is the point')
   if (!/^https:\/\/[^/]+\/$/.test(f.ORIGIN)) p(`ORIGIN must be an https origin ending in "/", is ${f.ORIGIN}`)
   if (!/^@[A-Za-z0-9_]{1,15}$/.test(f.SITE_HANDLE)) p(`SITE_HANDLE ${f.SITE_HANDLE} is not an X handle`)

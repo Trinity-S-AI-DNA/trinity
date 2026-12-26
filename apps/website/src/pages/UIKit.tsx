@@ -19,6 +19,8 @@ import {
   type AgState,
 } from '../lib/kitAgent'
 import * as ChatG from '../lib/courseChat.gen'
+import { UiAgentsGuide, UiHomeChat, UiParticleFactory } from '../components/KitGuide'
+import { UiPassportCard, UiRoadStep, UiSignInCard, UiSwitchRow, UiVoicePlayer } from '../components/KitPassport'
 
 // ── Design tokens ──────────────────────────────────────────────
 type Theme = 't27' | 'paper'
@@ -700,6 +702,14 @@ function UiChatAgentModes() {
 
 // Exported: the HUD UI Kit library (QueenUIKit) renders this same catalog.
 export const STORIES: readonly Story[] = [
+  { id: 'agents-guide',              title: 'Guide / For agents',            component: 'guide',     render: () => <UiAgentsGuide />,                        specPath: 'specs/t27f/ui_kit_agents_guide.t27', description: 'How an agent writes interface here: the order of work, the rules, what to take. Written in .t27.' },
+  { id: 'particle-factory',          title: 'Particle factory / Studio',     component: 'factory',   render: () => <UiParticleFactory />,                    specPath: 'specs/t27f/ui_kit_agents_guide.t27', description: 'A word, a logo or a picture made of star particles. Five motion styles, live controls, PNG export and a device test.' },
+  { id: 'home-chat',                 title: 'Chat / Main page and presentations', component: 'chat', render: () => <UiHomeChat />,                         specPath: 'specs/t27f/ui_kit_agents_guide.t27', description: 'The input stands in the middle and moves down when you write. The agent answers with Kit parts and builds a presentation from star particles.' },
+  { id: 'passport-card', title: 'Passport / Card', component: 'passport', render: () => <UiPassportCard />, specPath: 'specs/t27f/ui_kit_agents_guide.t27', description: 'The digital passport. The engraving is drawn from the number: no two passports share it.' },
+  { id: 'sign-in-card', title: 'Passport / Sign in with Telegram', component: 'passport', render: () => <UiSignInCard />, specPath: 'specs/t27f/ui_kit_agents_guide.t27', description: 'The window behind every Sign in button. Black, a hairline, brackets on two corners.' },
+  { id: 'road-step', title: 'Passport / Welcome step', component: 'passport', render: () => <UiRoadStep />, specPath: 'specs/t27f/ui_kit_agents_guide.t27', description: 'Where the person is, what the step gives, one main button. Press Next.' },
+  { id: 'voice-player', title: 'Passport / Voice player', component: 'passport', render: () => <UiVoicePlayer />, specPath: 'specs/t27f/ui_kit_agents_guide.t27', description: 'The voice sample of a passport.' },
+  { id: 'switch-row', title: 'Passport / Switch row', component: 'passport', render: () => <UiSwitchRow />, specPath: 'specs/t27f/ui_kit_agents_guide.t27', description: 'A choice that takes effect at once, with its consequence under the title.' },
   { id: 'hud-buttons',               title: 'HUD / All buttons (lesson metal)', component: 'hud',  render: () => <UiHudButtonRow />,                       specPath: 'apps/website/specs/theme/lesson_shell.t27', description: 'mfxBeam + Metal disc — same as .ls-tab / cc-go' },
   { id: 'spec-viewer',               title: 'Spec / Universal viewer',       component: 'spec',      render: () => <UiSpecViewer />,                        specPath: 'apps/website/public/play/embed.html', description: 'One Spec viewer — /play/embed.html. Lesson Spec tab and this story load the same player.' },
   { id: 'button-metal',              title: 'HUD / Metal pill',              component: 'hud',       render: () => <UiMetalPill />,                          specPath: 'apps/website/specs/theme/lesson_t27f_bridge.t27' },
@@ -1148,6 +1158,9 @@ const ALL_STORIES: Story[] = [
 export const CATALOG: readonly Story[] = [...ALL_STORIES, ...STORIES]
 const COMPONENTS = [...new Set(CATALOG.map(s => s.component))]
 
+/** One height for both halves of the header, so their bottom line is one line. */
+const HEAD_PX = 60
+
 type Tab = 'stories' | 'gallery' | 'netlist' | 'badge-vr'
 type DetailPane = 'preview' | 'spec' | 'props' | 'code'
 
@@ -1223,9 +1236,9 @@ export default function UIKit() {
     <div style={{ display: 'flex', height: '100vh', fontFamily: 'Outfit, system-ui, sans-serif', background: matte ? '#000' : t.bg, color: t.text, overflow: 'hidden' }}>
       {/* Sidebar */}
       <aside style={asideStyle}>
-        <div style={{ padding: '14px 12px 10px', borderBottom: `1px solid ${t.cardBorder}` }}>
-          <div style={{ color: t.accent, fontWeight: 800, fontSize: '15px', letterSpacing: '0.04em' }}>t27 UI Kit</div>
-          <div style={{ color: t.muted, fontSize: '11px', marginTop: '2px' }}>SSOT · {CATALOG.length} stories · inherit</div>
+        <div style={{ boxSizing: 'border-box', height: HEAD_PX, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '0 12px', borderBottom: `1px solid ${t.cardBorder}` }}>
+          <div style={{ color: t.accent, fontWeight: 800, fontSize: '15px', lineHeight: '20px', letterSpacing: '0.04em' }}>t27 UI Kit</div>
+          <div style={{ color: t.muted, fontSize: '11px', lineHeight: '16px' }}>SSOT · {CATALOG.length} stories · inherit</div>
         </div>
         {COMPONENTS.map(comp => (
           <div key={comp}>
@@ -1252,8 +1265,8 @@ export default function UIKit() {
       {/* Main */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         {/* Toolbar */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 16px', borderBottom: `1px solid ${t.cardBorder}`, background: glassBg, backdropFilter: matte ? 'blur(16px)' : undefined, flexShrink: 0 }}>
-          <span style={{ color: t.muted, fontSize: '12px', flex: 1, fontFamily: 'monospace' }}>{tab === 'netlist' ? 'Tools / Netlist' : tab === 'badge-vr' ? 'Tools / Badge VR' : story.title}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', boxSizing: 'border-box', height: HEAD_PX, padding: '0 16px', borderBottom: `1px solid ${t.cardBorder}`, background: glassBg, backdropFilter: matte ? 'blur(16px)' : undefined, flexShrink: 0 }}>
+          <span style={{ color: t.muted, fontSize: '12px', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: 'monospace' }}>{narrow ? '' : tab === 'netlist' ? 'Tools / Netlist' : tab === 'badge-vr' ? 'Tools / Badge VR' : story.title}</span>
           {narrow && <button aria-label={drawerOpen ? 'Close story tree' : 'Open story tree'} onClick={() => setDrawerOpen(v => !v)} className={matte ? 'uikit-mfx kit-mfx' : undefined} style={matte ? { ...METAL_FX, height: 36, padding: '0 12px', borderRadius: 8, fontSize: 14 } : { padding: '5px 10px', fontSize: '14px', border: `1px solid ${t.cardBorder}`, background: 'none', color: t.text, cursor: 'pointer', borderRadius: '4px', fontFamily: 'inherit', lineHeight: 1 }}>☰</button>}
           {(['stories', 'gallery'] as Tab[]).map(tabId => (
             matte
