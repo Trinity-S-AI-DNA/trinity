@@ -212,10 +212,10 @@ export const QUEEN_WIDGETS = {
       "view": null,
       "image": "https://t27.ai/play/hello-world/verilog/card.png?v=ac89920ce957",
       "gif": null,
-      "preview": "play/embed.html?spec=specs%2Fdemos%2Fhello_world.t27&cast=t27c-hello-world&tab=term&backend=verilog&v=7cbe9ab0c960",
+      "preview": "play/embed.html?spec=specs%2Fdemos%2Fhello_world.t27&cast=t27c-hello-world&tab=term&backend=verilog&v=efb28e3a2625",
       "commands": [],
       "recorded": null,
-      "iframe": "<iframe src=\"https://t27.ai/play/embed.html?spec=specs%2Fdemos%2Fhello_world.t27&amp;cast=t27c-hello-world&amp;tab=term&amp;backend=verilog&amp;v=7cbe9ab0c960\" width=\"640\" height=\"360\" loading=\"lazy\" style=\"border:0\" allow=\"clipboard-write\" title=\"hello_world.t27 to Verilog, in a terminal inside the post\"></iframe>",
+      "iframe": "<iframe src=\"https://t27.ai/play/embed.html?spec=specs%2Fdemos%2Fhello_world.t27&amp;cast=t27c-hello-world&amp;tab=term&amp;backend=verilog&amp;v=efb28e3a2625\" width=\"640\" height=\"360\" loading=\"lazy\" style=\"border:0\" allow=\"clipboard-write\" title=\"hello_world.t27 to Verilog, in a terminal inside the post\"></iframe>",
       "markdown": "[![hello_world.t27 to Verilog, in a terminal inside the post](https://t27.ai/play/hello-world/verilog/card.png?v=ac89920ce957)](https://t27.ai/play/hello-world/verilog/)"
     },
     {
@@ -2357,10 +2357,10 @@ export const QUEEN_WIDGETS = {
       "view": null,
       "image": "https://t27.ai/play/hello-world/card.png?v=a52d019c491d",
       "gif": null,
-      "preview": "play/embed.html?spec=specs%2Fdemos%2Fhello_world.t27&cast=t27c-hello-world&v=7cbe9ab0c960",
+      "preview": "play/embed.html?spec=specs%2Fdemos%2Fhello_world.t27&cast=t27c-hello-world&v=efb28e3a2625",
       "commands": [],
       "recorded": null,
-      "iframe": "<iframe src=\"https://t27.ai/play/embed.html?spec=specs%2Fdemos%2Fhello_world.t27&amp;cast=t27c-hello-world&amp;v=7cbe9ab0c960\" width=\"640\" height=\"360\" loading=\"lazy\" style=\"border:0\" allow=\"clipboard-write\" title=\"hello_world.t27, compiled inside the post\"></iframe>",
+      "iframe": "<iframe src=\"https://t27.ai/play/embed.html?spec=specs%2Fdemos%2Fhello_world.t27&amp;cast=t27c-hello-world&amp;v=efb28e3a2625\" width=\"640\" height=\"360\" loading=\"lazy\" style=\"border:0\" allow=\"clipboard-write\" title=\"hello_world.t27, compiled inside the post\"></iframe>",
       "markdown": "[![hello_world.t27, compiled inside the post](https://t27.ai/play/hello-world/card.png?v=a52d019c491d)](https://t27.ai/play/hello-world/)"
     },
     {
@@ -2374,10 +2374,10 @@ export const QUEEN_WIDGETS = {
       "view": null,
       "image": "https://t27.ai/play/hello-world/rust/card.png?v=a5b20a3b7864",
       "gif": null,
-      "preview": "play/embed.html?spec=specs%2Fdemos%2Fhello_world.t27&cast=t27c-hello-world&tab=term&backend=rust&v=7cbe9ab0c960",
+      "preview": "play/embed.html?spec=specs%2Fdemos%2Fhello_world.t27&cast=t27c-hello-world&tab=term&backend=rust&v=efb28e3a2625",
       "commands": [],
       "recorded": null,
-      "iframe": "<iframe src=\"https://t27.ai/play/embed.html?spec=specs%2Fdemos%2Fhello_world.t27&amp;cast=t27c-hello-world&amp;tab=term&amp;backend=rust&amp;v=7cbe9ab0c960\" width=\"640\" height=\"360\" loading=\"lazy\" style=\"border:0\" allow=\"clipboard-write\" title=\"hello_world.t27 to Rust, in a terminal inside the post\"></iframe>",
+      "iframe": "<iframe src=\"https://t27.ai/play/embed.html?spec=specs%2Fdemos%2Fhello_world.t27&amp;cast=t27c-hello-world&amp;tab=term&amp;backend=rust&amp;v=efb28e3a2625\" width=\"640\" height=\"360\" loading=\"lazy\" style=\"border:0\" allow=\"clipboard-write\" title=\"hello_world.t27 to Rust, in a terminal inside the post\"></iframe>",
       "markdown": "[![hello_world.t27 to Rust, in a terminal inside the post](https://t27.ai/play/hello-world/rust/card.png?v=a5b20a3b7864)](https://t27.ai/play/hello-world/rust/)"
     },
     {
@@ -2391,10 +2391,10 @@ export const QUEEN_WIDGETS = {
       "view": null,
       "image": "https://t27.ai/play/hello-world/js/card.png?v=2c648964eea2",
       "gif": null,
-      "preview": "play/embed.html?spec=specs%2Fdemos%2Fhello_world.t27&cast=t27c-hello-world&tab=term&backend=js&v=7cbe9ab0c960",
+      "preview": "play/embed.html?spec=specs%2Fdemos%2Fhello_world.t27&cast=t27c-hello-world&tab=term&backend=js&v=efb28e3a2625",
       "commands": [],
       "recorded": null,
-      "iframe": "<iframe src=\"https://t27.ai/play/embed.html?spec=specs%2Fdemos%2Fhello_world.t27&amp;cast=t27c-hello-world&amp;tab=term&amp;backend=js&amp;v=7cbe9ab0c960\" width=\"640\" height=\"360\" loading=\"lazy\" style=\"border:0\" allow=\"clipboard-write\" title=\"hello_world.t27 to JavaScript, in a terminal inside the post\"></iframe>",
+      "iframe": "<iframe src=\"https://t27.ai/play/embed.html?spec=specs%2Fdemos%2Fhello_world.t27&amp;cast=t27c-hello-world&amp;tab=term&amp;backend=js&amp;v=efb28e3a2625\" width=\"640\" height=\"360\" loading=\"lazy\" style=\"border:0\" allow=\"clipboard-write\" title=\"hello_world.t27 to JavaScript, in a terminal inside the post\"></iframe>",
       "markdown": "[![hello_world.t27 to JavaScript, in a terminal inside the post](https://t27.ai/play/hello-world/js/card.png?v=2c648964eea2)](https://t27.ai/play/hello-world/js/)"
     },
     {
@@ -2506,10 +2506,10 @@ export const QUEEN_WIDGETS = {
       "view": null,
       "image": "https://t27.ai/play/e8m0/card.png?v=4e1fe56048a2",
       "gif": null,
-      "preview": "play/embed.html?spec=specs%2Fnumeric%2Fe8m0.t27&cast=t27c-e8m0&v=7cbe9ab0c960",
+      "preview": "play/embed.html?spec=specs%2Fnumeric%2Fe8m0.t27&cast=t27c-e8m0&v=efb28e3a2625",
       "commands": [],
       "recorded": null,
-      "iframe": "<iframe src=\"https://t27.ai/play/embed.html?spec=specs%2Fnumeric%2Fe8m0.t27&amp;cast=t27c-e8m0&amp;v=7cbe9ab0c960\" width=\"640\" height=\"360\" loading=\"lazy\" style=\"border:0\" allow=\"clipboard-write\" title=\"e8m0.t27, the OCP MX scale byte, compiled inside the post\"></iframe>",
+      "iframe": "<iframe src=\"https://t27.ai/play/embed.html?spec=specs%2Fnumeric%2Fe8m0.t27&amp;cast=t27c-e8m0&amp;v=efb28e3a2625\" width=\"640\" height=\"360\" loading=\"lazy\" style=\"border:0\" allow=\"clipboard-write\" title=\"e8m0.t27, the OCP MX scale byte, compiled inside the post\"></iframe>",
       "markdown": "[![e8m0.t27, the OCP MX scale byte, compiled inside the post](https://t27.ai/play/e8m0/card.png?v=4e1fe56048a2)](https://t27.ai/play/e8m0/)"
     },
     {
@@ -2549,10 +2549,10 @@ export const QUEEN_WIDGETS = {
       "view": null,
       "image": "https://t27.ai/play/gfternary/card.png?v=e394a4e370f1",
       "gif": null,
-      "preview": "play/embed.html?spec=specs%2Fnumeric%2Fgfternary.t27&cast=t27c-gfternary&v=7cbe9ab0c960",
+      "preview": "play/embed.html?spec=specs%2Fnumeric%2Fgfternary.t27&cast=t27c-gfternary&v=efb28e3a2625",
       "commands": [],
       "recorded": null,
-      "iframe": "<iframe src=\"https://t27.ai/play/embed.html?spec=specs%2Fnumeric%2Fgfternary.t27&amp;cast=t27c-gfternary&amp;v=7cbe9ab0c960\" width=\"640\" height=\"360\" loading=\"lazy\" style=\"border:0\" allow=\"clipboard-write\" title=\"gfternary.t27, phi-scaled ternary weights, compiled inside the post\"></iframe>",
+      "iframe": "<iframe src=\"https://t27.ai/play/embed.html?spec=specs%2Fnumeric%2Fgfternary.t27&amp;cast=t27c-gfternary&amp;v=efb28e3a2625\" width=\"640\" height=\"360\" loading=\"lazy\" style=\"border:0\" allow=\"clipboard-write\" title=\"gfternary.t27, phi-scaled ternary weights, compiled inside the post\"></iframe>",
       "markdown": "[![gfternary.t27, phi-scaled ternary weights, compiled inside the post](https://t27.ai/play/gfternary/card.png?v=e394a4e370f1)](https://t27.ai/play/gfternary/)"
     },
     {
@@ -2592,10 +2592,10 @@ export const QUEEN_WIDGETS = {
       "view": null,
       "image": "https://t27.ai/play/golden-sieve/card.png?v=6d05c91c19fe",
       "gif": null,
-      "preview": "play/embed.html?spec=specs%2Fnumeric%2Fgolden_sieve.t27&cast=t27c-golden-sieve&v=7cbe9ab0c960",
+      "preview": "play/embed.html?spec=specs%2Fnumeric%2Fgolden_sieve.t27&cast=t27c-golden-sieve&v=efb28e3a2625",
       "commands": [],
       "recorded": null,
-      "iframe": "<iframe src=\"https://t27.ai/play/embed.html?spec=specs%2Fnumeric%2Fgolden_sieve.t27&amp;cast=t27c-golden-sieve&amp;v=7cbe9ab0c960\" width=\"640\" height=\"360\" loading=\"lazy\" style=\"border:0\" allow=\"clipboard-write\" title=\"golden_sieve.t27, the ternary sieve, compiled inside the post\"></iframe>",
+      "iframe": "<iframe src=\"https://t27.ai/play/embed.html?spec=specs%2Fnumeric%2Fgolden_sieve.t27&amp;cast=t27c-golden-sieve&amp;v=efb28e3a2625\" width=\"640\" height=\"360\" loading=\"lazy\" style=\"border:0\" allow=\"clipboard-write\" title=\"golden_sieve.t27, the ternary sieve, compiled inside the post\"></iframe>",
       "markdown": "[![golden_sieve.t27, the ternary sieve, compiled inside the post](https://t27.ai/play/golden-sieve/card.png?v=6d05c91c19fe)](https://t27.ai/play/golden-sieve/)"
     },
     {
@@ -2636,10 +2636,10 @@ export const QUEEN_WIDGETS = {
       "view": null,
       "image": "https://t27.ai/play/tnf17/card.png?v=ece1a2ee4936",
       "gif": null,
-      "preview": "play/embed.html?spec=specs%2Fnumeric%2Ftnf17.t27&cast=t27c-tnf17&v=7cbe9ab0c960",
+      "preview": "play/embed.html?spec=specs%2Fnumeric%2Ftnf17.t27&cast=t27c-tnf17&v=efb28e3a2625",
       "commands": [],
       "recorded": null,
-      "iframe": "<iframe src=\"https://t27.ai/play/embed.html?spec=specs%2Fnumeric%2Ftnf17.t27&amp;cast=t27c-tnf17&amp;v=7cbe9ab0c960\" width=\"640\" height=\"360\" loading=\"lazy\" style=\"border:0\" allow=\"clipboard-write\" title=\"tnf17.t27, a 17-bit ternary-exponent float, compiled inside the post\"></iframe>",
+      "iframe": "<iframe src=\"https://t27.ai/play/embed.html?spec=specs%2Fnumeric%2Ftnf17.t27&amp;cast=t27c-tnf17&amp;v=efb28e3a2625\" width=\"640\" height=\"360\" loading=\"lazy\" style=\"border:0\" allow=\"clipboard-write\" title=\"tnf17.t27, a 17-bit ternary-exponent float, compiled inside the post\"></iframe>",
       "markdown": "[![tnf17.t27, a 17-bit ternary-exponent float, compiled inside the post](https://t27.ai/play/tnf17/card.png?v=ece1a2ee4936)](https://t27.ai/play/tnf17/)"
     },
     {
@@ -3046,9 +3046,9 @@ export const QUEEN_WIDGETS = {
       "id": "basics-what-a-spec-is",
       "kind": "tool",
       "category": "compiler",
-      "hook": "A t27 spec has three parts: a module line, declarations, tests. One table, one diagram.",
-      "title": "t27 basics 1: the three parts of a spec",
-      "line": "A table of the parts of a .t27 file and a diagram of what t27c gives back for it. Lesson 1 of the t27 basics course.",
+      "hook": "Tap the three parts of a .t27 file: module line, declarations, tests. Then say what t27c gives back.",
+      "title": "t27 basics 1: name the three parts of a spec",
+      "line": "After this lesson you can point to the module line, declarations and tests in a .t27 file, and say what t27c returns for it.",
       "url": "https://t27.ai/widgets/basics-what-a-spec-is/",
       "view": null,
       "image": "https://t27.ai/widgets/basics-what-a-spec-is/card.png?v=b4687cc78fb8",
@@ -3056,16 +3056,16 @@ export const QUEEN_WIDGETS = {
       "preview": "widgets/basics-what-a-spec-is/index.html?embed=1",
       "commands": [],
       "recorded": null,
-      "iframe": "<iframe src=\"https://t27.ai/widgets/basics-what-a-spec-is/?embed=1\" width=\"640\" height=\"460\" loading=\"lazy\" style=\"border:0\" title=\"t27 basics 1: the three parts of a spec\"></iframe>",
-      "markdown": "[![t27 basics 1: the three parts of a spec](https://t27.ai/widgets/basics-what-a-spec-is/card.png?v=b4687cc78fb8)](https://t27.ai/widgets/basics-what-a-spec-is/)"
+      "iframe": "<iframe src=\"https://t27.ai/widgets/basics-what-a-spec-is/?embed=1\" width=\"640\" height=\"460\" loading=\"lazy\" style=\"border:0\" title=\"t27 basics 1: name the three parts of a spec\"></iframe>",
+      "markdown": "[![t27 basics 1: name the three parts of a spec](https://t27.ai/widgets/basics-what-a-spec-is/card.png?v=b4687cc78fb8)](https://t27.ai/widgets/basics-what-a-spec-is/)"
     },
     {
       "id": "basics-the-module-line",
       "kind": "tool",
       "category": "compiler",
-      "hook": "One line opens every t27 file. Here are the forms the real compiler accepts.",
-      "title": "t27 basics 2: the module line",
-      "line": "Which module lines the t27c compiler accepts, checked in the browser with the real compiler. Lesson 2 of the t27 basics course.",
+      "hook": "One line opens every t27 file. Tap three forms the real compiler accepts.",
+      "title": "t27 basics 2: write a module line the compiler accepts",
+      "line": "After this lesson you can write module name; with underscores or hyphens, and put prose before it.",
       "url": "https://t27.ai/widgets/basics-the-module-line/",
       "view": null,
       "image": "https://t27.ai/widgets/basics-the-module-line/card.png?v=bfa9d50e7636",
@@ -3073,14 +3073,14 @@ export const QUEEN_WIDGETS = {
       "preview": "widgets/basics-the-module-line/index.html?embed=1",
       "commands": [],
       "recorded": null,
-      "iframe": "<iframe src=\"https://t27.ai/widgets/basics-the-module-line/?embed=1\" width=\"640\" height=\"460\" loading=\"lazy\" style=\"border:0\" title=\"t27 basics 2: the module line\"></iframe>",
-      "markdown": "[![t27 basics 2: the module line](https://t27.ai/widgets/basics-the-module-line/card.png?v=bfa9d50e7636)](https://t27.ai/widgets/basics-the-module-line/)"
+      "iframe": "<iframe src=\"https://t27.ai/widgets/basics-the-module-line/?embed=1\" width=\"640\" height=\"460\" loading=\"lazy\" style=\"border:0\" title=\"t27 basics 2: write a module line the compiler accepts\"></iframe>",
+      "markdown": "[![t27 basics 2: write a module line the compiler accepts](https://t27.ai/widgets/basics-the-module-line/card.png?v=bfa9d50e7636)](https://t27.ai/widgets/basics-the-module-line/)"
     },
     {
       "id": "basics-comments-and-prose",
       "kind": "tool",
       "category": "compiler",
-      "hook": "A lone semicolon line looks like an empty comment in t27. The compiler calls it a parse error.",
+      "hook": "A lone semicolon line looks like an empty comment in t27. Tap it: the compiler calls it a parse error.",
       "title": "t27 basics 3: where comments may stand",
       "line": "Prose lines, slash comments and the lone semicolon that breaks a t27 spec, each checked with the real compiler. Lesson 3 of the t27 basics course.",
       "url": "https://t27.ai/widgets/basics-comments-and-prose/",
@@ -3233,9 +3233,9 @@ export const QUEEN_WIDGETS = {
       "id": "basics-functions",
       "kind": "tool",
       "category": "compiler",
-      "hook": "t27 functions come in two spellings and no generics. The compiler says so.",
-      "title": "t27 basics 12: a function signature, piece by piece",
-      "line": "The pieces of a t27 function signature in both styles the compiler accepts, and the generics it does not. Lesson 12 of the t27 basics course.",
+      "hook": "Read one signature left to right. Then see the Zig spelling that also compiles, and the generic form that does not.",
+      "title": "t27 basics 12: read a function signature piece by piece",
+      "line": "After this lesson you can name each piece of fn add(a: u8, b: u8) -> u8, the Zig spelling without the arrow, and why generics do not parse.",
       "url": "https://t27.ai/widgets/basics-functions/",
       "view": null,
       "image": "https://t27.ai/widgets/basics-functions/card.png?v=927225fceb1d",
@@ -3243,8 +3243,8 @@ export const QUEEN_WIDGETS = {
       "preview": "widgets/basics-functions/index.html?embed=1",
       "commands": [],
       "recorded": null,
-      "iframe": "<iframe src=\"https://t27.ai/widgets/basics-functions/?embed=1\" width=\"640\" height=\"460\" loading=\"lazy\" style=\"border:0\" title=\"t27 basics 12: a function signature, piece by piece\"></iframe>",
-      "markdown": "[![t27 basics 12: a function signature, piece by piece](https://t27.ai/widgets/basics-functions/card.png?v=927225fceb1d)](https://t27.ai/widgets/basics-functions/)"
+      "iframe": "<iframe src=\"https://t27.ai/widgets/basics-functions/?embed=1\" width=\"640\" height=\"460\" loading=\"lazy\" style=\"border:0\" title=\"t27 basics 12: read a function signature piece by piece\"></iframe>",
+      "markdown": "[![t27 basics 12: read a function signature piece by piece](https://t27.ai/widgets/basics-functions/card.png?v=927225fceb1d)](https://t27.ai/widgets/basics-functions/)"
     },
     {
       "id": "basics-local-names",

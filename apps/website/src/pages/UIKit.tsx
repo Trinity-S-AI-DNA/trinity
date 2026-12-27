@@ -10,7 +10,7 @@ import { ensureCourseChatCss, KIT_CHAT } from '../lib/kitChat'
 import {
   AgStateDot, AgPill, AgTag, AgGlyph, AgShimmer,
   AgToolCallRow, AgApprovalCard, AgPlanCard, AgSubagentCard, AgSessionRow, AgBehaviorScene,
-  AgStatusLine, AgTerminalRow, AgPermMode, ensureAgentKitCss,
+  AgStatusLine, AgTerminalRow, AgPermMode,
   AgCheckpoint, AgRewindGraph, AgContextMeter, AgDiffHunk, AgReviewQueue, AgQueue, AgCitation,
   AgLedger, AgPermissionRequest, AgRunControls, AgDecisionCard, AgThinkingLoader, AgActivityLog,
   AgUsage, AgContextCompaction, AgTraceWaterfall, AgTestResults, AgCommit, AgInbox, AgRunningNow,
@@ -18,6 +18,7 @@ import {
   KIT_AGENT_REGISTRY, KIT_AGENT_LAWS,
   type AgState,
 } from '../lib/kitAgent'
+import { ensureAgentKitCss } from '../lib/kitAgentCss'
 import * as ChatG from '../lib/courseChat.gen'
 import { UiAgentsGuide, UiHomeChat, UiParticleFactory } from '../components/KitGuide'
 import { UiAppButtons, UiAppCards, UiAppChips, UiAppFields, UiAppHeadings, UiAppMarks } from '../components/KitApp'
@@ -498,7 +499,7 @@ function UiLogoLoader() {
       width: 280, height: 180, display: 'grid', placeItems: 'center',
       background: '#000', borderRadius: 12, border: '1px solid rgba(255,255,255,0.08)',
     }}>
-      <img src="/favicon.svg" alt="" width={72} height={72} style={{ opacity: 0.72 }} />
+      <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={72} height={72} style={{ opacity: 0.72 }} />
     </div>
   )
 }

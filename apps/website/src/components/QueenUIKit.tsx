@@ -4,7 +4,8 @@
 // context. The catalog is the Kit's own STORIES list — one source, no copy.
 import { useEffect, useMemo, useState } from 'react'
 import { CATALOG as STORIES } from '../pages/UIKit'
-import { AgRunningNow, ensureAgentKitCss } from '../lib/kitAgent'
+import { AgRunningNow } from '../lib/kitAgent'
+import { ensureAgentKitCss } from '../lib/kitAgentCss'
 
 interface Props {
   lang: 'en' | 'ru'

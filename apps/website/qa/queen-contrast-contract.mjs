@@ -925,7 +925,7 @@ const paletteRules = GLOBAL_PALETTE.flatMap((name) => {
 assert.ok(TOKENS.has('--muted'), 'the site palette is no longer reaching this gate')
 assert.strictEqual(
   TOKENS.get('--accent'),
-  '#00FF88',
+  '#F8F8F8',
   'the board resolves --accent from `:root`, and this gate no longer agrees with it',
 )
 

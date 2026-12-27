@@ -40,7 +40,8 @@ createRoot(document.getElementById('root')!).render(<UIKit />)` },
 })
 let js = built.outputFiles[0].text
 for (const [from, to] of [
-  ['"/favicon.svg"', '"favicon.svg"'], ['"/play/embed.html?"', '"play/embed.html?"'], ['"/t27/files/"', '"t27/files/"'],
+  // The chat page is not in this folder; it is the site's own, one level up.
+  ['widgets/t27-chat/index.html', '/widgets/t27-chat/index.html'],
   ['https://t27.ai/uikit/netlist/', 'netlist/'], ['"uikit/"', '""'],
 ]) js = swap(js, from, to)
 writeFileSync(join(OUT, 'uikit.js'), js)

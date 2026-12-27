@@ -81,7 +81,7 @@ export function UiHomeChat() {
   const own = new URLSearchParams(window.location.search).get('lang') === 'ru' ? 'ru' : 'en'
   return (
     <div data-testid="home-chat" style={WIDE}>
-      <iframe title="Chat with the T27 agent" src={`/widgets/t27-chat/index.html?lang=${own}`} loading="lazy" allow="clipboard-write; fullscreen" style={{ display: 'block', width: '100%', height: 'min(860px, 82vh)', minHeight: 560, border: `1px solid ${KIT.cardBorder}`, borderRadius: 12, background: KIT.bg }} />
+      <iframe title="Chat with the T27 agent" src={`${import.meta.env.BASE_URL}widgets/t27-chat/index.html?lang=${own}`} loading="lazy" allow="clipboard-write; fullscreen" style={{ display: 'block', width: '100%', height: 'min(860px, 82vh)', minHeight: 560, border: `1px solid ${KIT.cardBorder}`, borderRadius: 12, background: KIT.bg }} />
     </div>
   )
 }

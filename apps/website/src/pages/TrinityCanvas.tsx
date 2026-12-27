@@ -45,7 +45,7 @@ import { KIT } from '../lib/kitTokens';
 import { KIT_CHAT, ensureCourseChatCss } from '../lib/kitChat';
 import { ensureLessonMetalCss } from '../lib/kitMetal';
 import { AgStateDot, AgPill } from '../lib/kitAgent';
-import { sendMessage, clearContext, checkHealth, fetchMirrorStatus, fetchStorageMetrics, fetchFileList, compileCode, fetchPasStatus, fetchPasAnalysis, fetchOrchestratorStatus, fetchConsciousnessMetrics, fetchLisaPredictions, fetchNeuromorphicMetrics, fetchQuantumGravityMetrics, fetchConsciousAIRoadmap, type ChatResponse, type MirrorStatus, type MirrorLogEntry, type StorageMetrics, type PasStatus, type OrchestratorStatus, type LisaPredictionsMetrics, type NeuromorphicMetrics, type QuantumGravityMetrics, type ConsciousAIRoadmapMetrics } from '../services/chatApi';
+import { sendMessage, clearContext, checkHealth, fetchMirrorStatus, fetchStorageMetrics, fetchFileList, compileCode, fetchPasStatus, fetchOrchestratorStatus, fetchConsciousnessMetrics, fetchLisaPredictions, fetchNeuromorphicMetrics, fetchQuantumGravityMetrics, fetchConsciousAIRoadmap, type ChatResponse, type MirrorStatus, type MirrorLogEntry, type StorageMetrics, type PasStatus, type OrchestratorStatus, type LisaPredictionsMetrics, type NeuromorphicMetrics, type QuantumGravityMetrics, type ConsciousAIRoadmapMetrics } from '../services/chatApi';
 import { connectPasWebSocket, disconnectPasWebSocket, type PasWsMessage, type PasWsCallbacks } from '../services/pasWebSocket';
 import TrinityCanvasWasm from '../components/TrinityCanvasWasm';
 import KoscheiStatusWidget from '../components/KoscheiStatusWidget';
@@ -609,22 +609,6 @@ export default function TrinityCanvas() {
     return () => clearInterval(interval);
   }, []);
 
-  // ─── Ralph Status Polling (v2.8) ─────────────────────────────────────────
-
-  useEffect(() => {
-    if (layer !== 'tools') return;
-    const fetchRalph = async () => {
-      const status = await import('../services/chatApi').then(api => api.fetchRalphStatus());
-      if (status) {
-        setRalphStatus(status);
-        setRalphLogs(status.logs);
-      }
-    };
-    fetchRalph();
-    const interval = setInterval(fetchRalph, 2000);
-    return () => clearInterval(interval);
-  }, [layer]);
-
   // ─── Formula particles animation (Fibonacci spiral orbit) ───────────────
 
   useEffect(() => {
@@ -1024,12 +1008,7 @@ export default function TrinityCanvas() {
 
   const refreshPas = useCallback(async () => {
     try {
-      const [status, analysis] = await Promise.all([
-        fetchPasStatus(),
-        fetchPasAnalysis(),
-      ]);
-      setPasStatus(status);
-      setPasAnalysis(analysis);
+      setPasStatus(await fetchPasStatus());
     } catch {
       // PAS offline - ignore
     }

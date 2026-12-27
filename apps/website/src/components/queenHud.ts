@@ -15,7 +15,6 @@ export type HudView = "comb" | "specs" | "kanban" | "map" | "factory" | "researc
 export const HUD_VIEWS: readonly HudView[] = [
   "comb",
   "specs",
-  "chat",
   "kanban",
   "map",
   "factory",
