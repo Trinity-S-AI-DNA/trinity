@@ -12,11 +12,12 @@ interface Props {
   story: string | null
 }
 
-const GROUP_ORDER: readonly string[] = ['all', 'guide', 'factory', 'hud', 'spec', 'chat', 'agent', 'button', 'badge', 'nav', 'table', 'task-card', 'input', 'text', 'container', 'dust', 'boot']
+const GROUP_ORDER: readonly string[] = ['all', 'guide', 'factory', 'app', 'hud', 'spec', 'chat', 'agent', 'button', 'badge', 'nav', 'table', 'task-card', 'input', 'text', 'container', 'dust', 'boot']
 const GROUP_LABEL: Record<string, { en: string; ru: string }> = {
   all: { en: 'ALL', ru: 'ВСЁ' },
   guide: { en: 'GUIDE FOR AGENTS', ru: 'ИНСТРУКЦИЯ ДЛЯ АГЕНТОВ' },
   factory: { en: 'PARTICLE FACTORY', ru: 'ФАБРИКА ЧАСТИЦ' },
+  app: { en: 'MINI APP', ru: 'ПРИЛОЖЕНИЕ' },
   hud: { en: 'HUD', ru: 'HUD' },
   spec: { en: 'SPEC', ru: 'СПЕКА' },
   chat: { en: 'CHAT', ru: 'ЧАТ' },

@@ -235,7 +235,7 @@ function useShimmerLive(ref: React.RefObject<HTMLElement | null>): boolean {
 }
 
 /** agent_shimmer — the ONLY moving text in the group; base/shine come from KIT. */
-export function AgShimmer({ text, duration = 2 }: { text: string; duration?: number }) {
+export function AgShimmer({ text, duration = 2, style }: { text: string; duration?: number; style?: CSSProperties }) {
   const ref = useRef<HTMLSpanElement | null>(null)
   const live = useShimmerLive(ref)
   return (
@@ -243,6 +243,7 @@ export function AgShimmer({ text, duration = 2 }: { text: string; duration?: num
       ref={ref}
       className="agent-shimmer"
       style={{
+        ...style,
         ['--base' as string]: KIT.dust,
         ['--shine' as string]: KIT.metal,
         ['--dur' as string]: `${duration}s`,
