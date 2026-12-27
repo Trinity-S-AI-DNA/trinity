@@ -10,7 +10,7 @@ import { ensureCourseChatCss, KIT_CHAT } from '../lib/kitChat'
 import {
   AgStateDot, AgPill, AgTag, AgGlyph, AgShimmer,
   AgToolCallRow, AgApprovalCard, AgPlanCard, AgSubagentCard, AgSessionRow, AgBehaviorScene,
-  AgStatusLine, AgTerminalRow, AgPermMode, ensureAgentKitCss,
+  AgStatusLine, AgTerminalRow, AgPermMode,
   AgCheckpoint, AgRewindGraph, AgContextMeter, AgDiffHunk, AgReviewQueue, AgQueue, AgCitation,
   AgLedger, AgPermissionRequest, AgRunControls, AgDecisionCard, AgThinkingLoader, AgActivityLog,
   AgUsage, AgContextCompaction, AgTraceWaterfall, AgTestResults, AgCommit, AgInbox, AgRunningNow,
@@ -18,8 +18,10 @@ import {
   KIT_AGENT_REGISTRY, KIT_AGENT_LAWS,
   type AgState,
 } from '../lib/kitAgent'
+import { ensureAgentKitCss } from '../lib/kitAgentCss'
 import * as ChatG from '../lib/courseChat.gen'
 import { UiAgentsGuide, UiHomeChat, UiParticleFactory } from '../components/KitGuide'
+import { UiAppButtons, UiAppCards, UiAppChips, UiAppFields, UiAppHeadings, UiAppMarks } from '../components/KitApp'
 import { UiPassportCard, UiRoadStep, UiSignInCard, UiSwitchRow, UiVoicePlayer } from '../components/KitPassport'
 
 // ── Design tokens ──────────────────────────────────────────────
@@ -497,7 +499,7 @@ function UiLogoLoader() {
       width: 280, height: 180, display: 'grid', placeItems: 'center',
       background: '#000', borderRadius: 12, border: '1px solid rgba(255,255,255,0.08)',
     }}>
-      <img src="/favicon.svg" alt="" width={72} height={72} style={{ opacity: 0.72 }} />
+      <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={72} height={72} style={{ opacity: 0.72 }} />
     </div>
   )
 }
@@ -704,6 +706,12 @@ function UiChatAgentModes() {
 export const STORIES: readonly Story[] = [
   { id: 'agents-guide',              title: 'Guide / For agents',            component: 'guide',     render: () => <UiAgentsGuide />,                        specPath: 'specs/t27f/ui_kit_agents_guide.t27', description: 'How an agent writes interface here: the order of work, the rules, what to take. Written in .t27.' },
   { id: 'particle-factory',          title: 'Particle factory / Studio',     component: 'factory',   render: () => <UiParticleFactory />,                    specPath: 'specs/t27f/ui_kit_agents_guide.t27', description: 'A word, a logo or a picture made of star particles. Five motion styles, live controls, PNG export and a device test.' },
+  { id: 'app-buttons', title: 'App / Buttons', component: 'app', render: () => <UiAppButtons />, specPath: 'specs/t27f/app/kit-controls.t27', description: 'The one action with its silver edge, the quiet one beside it, the round one, and an action that cannot be done now.' },
+  { id: 'app-chips', title: 'App / Chips', component: 'app', render: () => <UiAppChips />, specPath: 'specs/t27f/app/kit-controls.t27', description: 'One of several. The chosen chip carries the silver edge.' },
+  { id: 'app-fields', title: 'App / Fields', component: 'app', render: () => <UiAppFields />, specPath: 'specs/t27f/app/kit-controls.t27', description: 'A line, a few lines and a list. The edge turns light when the field is in use.' },
+  { id: 'app-cards', title: 'App / Cards and choices', component: 'app', render: () => <UiAppCards />, specPath: 'specs/t27f/app/kit-controls.t27', description: 'A card holds one thing; a choice is a card a person presses.' },
+  { id: 'app-marks', title: 'App / Marks of star particles', component: 'app', render: () => <UiAppMarks />, specPath: 'specs/t27f/app/kit-dust.t27', description: 'The agents and the things the chat makes, as the drawings the particles gather into.' },
+  { id: 'app-headings', title: 'App / Headings of star particles', component: 'app', render: () => <UiAppHeadings />, specPath: 'specs/t27f/app/kit-dust.t27', description: 'A mark and a word under it: the rooms of the profile, in English and Russian.' },
   { id: 'home-chat',                 title: 'Chat / Main page and presentations', component: 'chat', render: () => <UiHomeChat />,                         specPath: 'specs/t27f/ui_kit_agents_guide.t27', description: 'The input stands in the middle and moves down when you write. The agent answers with Kit parts and builds a presentation from star particles.' },
   { id: 'passport-card', title: 'Passport / Card', component: 'passport', render: () => <UiPassportCard />, specPath: 'specs/t27f/ui_kit_agents_guide.t27', description: 'The digital passport. The engraving is drawn from the number: no two passports share it.' },
   { id: 'sign-in-card', title: 'Passport / Sign in with Telegram', component: 'passport', render: () => <UiSignInCard />, specPath: 'specs/t27f/ui_kit_agents_guide.t27', description: 'The window behind every Sign in button. Black, a hairline, brackets on two corners.' },

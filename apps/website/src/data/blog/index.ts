@@ -1896,7 +1896,7 @@ export const postsIndex: PostMeta[] = [
       'The counts and command results are reported by PR #793; they were not independently rerun in this blog run.',
       'The change is a software repository result. It does not establish FPGA or AX7203 behaviour, timing, energy, model quality, or a physical-chip result.',
       'The detector is pattern-based; it is not a complete parser or proof that every `.tri` file has been classified.',
-      'The result says nothing about the 83-format numeric catalogue or about accuracy comparisons with takum.',
+      'The result says nothing about the 109-format numeric catalogue or about accuracy comparisons with takum.',
     ],
     published: true,
     ru: {
@@ -1906,7 +1906,7 @@ export const postsIndex: PostMeta[] = [
         'Числа и результаты команд приведены по отчёту PR #793; в этом запуске блога они независимо не повторялись.',
         'Это результат программного репозитория. Он не устанавливает поведение FPGA или AX7203, timing, энергию, качество модели или результат на физическом кристалле.',
         'Детектор основан на признаках; это не полный парсер и не доказательство классификации каждого `.tri`-файла.',
-        'Результат ничего не говорит о каталоге числовых форматов из 83 форматов или о сравнении точности с takum.',
+        'Результат ничего не говорит о каталоге числовых форматов из 109 форматов или о сравнении точности с takum.',
       ],
     },
   },
@@ -1928,7 +1928,7 @@ export const postsIndex: PostMeta[] = [
       'The verification commands and counts are reported by PR #778; they were not independently rerun in this blog run.',
       'The change is a software repository result. It does not establish FPGA or AX7203 behavior, timing, energy, model quality, or a physical-chip result.',
       'The 66 remaining errors are not resolved by this PR, and inferred return types are not connected to ordinary generated headers.',
-      'The change says nothing about the 83-format numeric catalogue.',
+      'The change says nothing about the 109-format numeric catalogue.',
     ],
     published: true,
     ru: {
@@ -1938,7 +1938,7 @@ export const postsIndex: PostMeta[] = [
         'Команды проверки и числа приведены по отчёту PR #778; в этом запуске блога они независимо не повторялись.',
         'Это результат программного репозитория. Он не устанавливает поведение FPGA или AX7203, timing, энергию, качество модели или результат на физическом кристалле.',
         'Оставшиеся 66 ошибок этим PR не исправлены, а выведенные return types не подключены к обычным заголовкам генератора.',
-        'Изменение ничего не говорит о каталоге числовых форматов из 83 форматов.',
+        'Изменение ничего не говорит о каталоге числовых форматов из 109 форматов.',
       ],
     },
   },
@@ -1959,7 +1959,7 @@ export const postsIndex: PostMeta[] = [
     openQuestions: [
       'The OCP MX specification was not independently read in this run; the result establishes alignment among the existing RTL and conformance artefacts.',
       'The checked worktree did not include the RTL submodule, so no end-to-end run on the binary ALINX AX7203 FPGA was repeated here.',
-      'One corrected format does not establish the other formats in the 83-format catalogue, a general hardware result, a physical-chip result, speed, energy, or downstream-model accuracy.',
+      'One corrected format does not establish the other formats in the 109-format catalogue, a general hardware result, a physical-chip result, speed, energy, or downstream-model accuracy.',
     ],
     published: true,
     ru: {
@@ -1968,7 +1968,7 @@ export const postsIndex: PostMeta[] = [
       openQuestions: [
         'Спецификация OCP MX в этом прогоне независимо не читалась; результат устанавливает согласованность существующих RTL и conformance-артефактов.',
         'В проверенном worktree не было RTL-подмодуля, поэтому сквозной прогон на бинарной FPGA ALINX AX7203 здесь не повторялся.',
-        'Один исправленный формат не устанавливает корректность остальных форматов каталога из 83 форматов, общий аппаратный результат, результат на физическом кристалле, скорость, энергию или точность модели после квантования.',
+        'Один исправленный формат не устанавливает корректность остальных форматов каталога из 109 форматов, общий аппаратный результат, результат на физическом кристалле, скорость, энергию или точность модели после квантования.',
       ],
     },
   },
@@ -2093,34 +2093,6 @@ export const postsIndex: PostMeta[] = [
         'Первопричина третьего кризиса и его восстановление так и не были установлены. Что-то вне видимости этого цикла — вероятнее всего перезагрузка или очистка кэша на уровне ОС — разрешило его. Этот текст показывает, что машина состояний повела себя верно на реальном показании, а не то, что основная дисковая проблема понята или решена.',
         'Обнаружение флаппинга ни разу не сработало в реальной работе за этот прогон. Оно проверено на засеянных синтетических данных в черновой копии файла состояния, а не на настоящей флаппящей последовательности, потому что три реальных эпизода остановки пока разнесены по номерам итераций слишком далеко, чтобы пересечь порог по умолчанию.',
         'Обнаруженный флаппинг сейчас только печатает предупреждение и сохраняет историю эпизодов — он ещё не пишет формальную, долговременную запись аномалии. Это осознанно более узкий охват, чем исходная просьба, а не недосмотр.',
-      ],
-    },
-  },
-  {
-    slug: 'clara-proposal-submitted-not-reviewed',
-    title: 'CLARA: submitted, non-conforming, and not reviewed on the merits',
-    summary: '[measured] Merged PR #892 changed one README file with two additions and two deletions, correcting the project record from “never submitted” to submitted, administratively non-conforming, and not reviewed on the merits.',
-    date: '2026-09-03',
-    readingMinutes: 4,
-    tags: ['Documentation', 'Reproducibility', 'Self-critique', 'CLARA'],
-    receipts: [
-      { label: 'Merged PR #892 — corrected CLARA submission status', href: 'https://github.com/gHashTag/trinity/pull/892' },
-      { label: 'Merge commit 67fd7e26 — README diff', href: 'https://github.com/gHashTag/trinity/commit/67fd7e26a8613937a926b68ee32de887aa393350' },
-      { label: 'README at the merge commit', href: 'https://github.com/gHashTag/trinity/blob/67fd7e26a8613937a926b68ee32de887aa393350/README.md' },
-    ],
-    openQuestions: [
-      'GitHub is not an independent DARPA registry; the repository record does not independently verify an external receipt or agency decision.',
-      'The diff does not establish an award, funding, endorsement, merits review, or ongoing engagement.',
-      'The correction is documentation only and does not establish performance, assurance, hardware, speed, energy, or downstream-model results.',
-    ],
-    published: true,
-    ru: {
-      title: 'CLARA: заявка подана, но не прошла административное соответствие',
-      summary: '[измерено] Смерженный PR #892 изменил один README: добавил две строки и удалил две, исправив запись с «никогда не подан» на «подан, не соответствует административным требованиям и не рассмотрен по существу».',
-      openQuestions: [
-        'GitHub не является независимым реестром DARPA; запись репозитория сама по себе не подтверждает внешнюю квитанцию или решение ведомства.',
-        'Дифф не устанавливает награду, финансирование, одобрение, рассмотрение по существу или продолжающееся взаимодействие.',
-        'Правка относится только к документации и не устанавливает результатов по производительности, assurance, железу, скорости, энергии или качеству модели после квантования.',
       ],
     },
   },

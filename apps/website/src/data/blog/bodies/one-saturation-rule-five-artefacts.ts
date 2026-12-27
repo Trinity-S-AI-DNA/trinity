@@ -18,7 +18,7 @@ export const body: Block[] = [
   { kind: 'h', text: 'A shell pipeline nearly falsified the result' },
   { kind: 'p', text: '[proven] During diagnosis, a piped command made a failing self-test appear to exit successfully because the shell reported the status of tail rather than Python. A rerun without the pipe returned the intended failure status. Recording that near-miss matters: the gate was correct; the measurement command was not.' },
   { kind: 'h', text: 'What this does not establish' },
-  { kind: 'p', text: 'The OCP MX specification was not independently read in this run; the result establishes alignment among the existing RTL and conformance artefacts. The checked worktree did not include the RTL submodule, so no end-to-end run on the binary ALINX AX7203 FPGA was repeated here. One corrected format does not establish correctness of the other formats in the 83-format catalogue, a general hardware result, a physical-chip result, speed, energy, or downstream-model accuracy.' },
+  { kind: 'p', text: 'The OCP MX specification was not independently read in this run; the result establishes alignment among the existing RTL and conformance artefacts. The checked worktree did not include the RTL submodule, so no end-to-end run on the binary ALINX AX7203 FPGA was repeated here. One corrected format does not establish correctness of the other formats in the 109-format catalogue, a general hardware result, a physical-chip result, speed, energy, or downstream-model accuracy.' },
 ]
 
 export const ruBody: Block[] = [
@@ -39,5 +39,5 @@ export const ruBody: Block[] = [
   { kind: 'h', text: 'Командный pipeline чуть не исказил результат' },
   { kind: 'p', text: '[доказано] Во время диагностики команда с pipe создала видимость успешного завершения падающего self-test: shell сообщил статус tail, а не Python. Повторный запуск без pipe вернул предусмотренный статус ошибки. Этот near-miss важно записать: гейт был корректен, некорректной была измеряющая команда.' },
   { kind: 'h', text: 'Чего это не устанавливает' },
-  { kind: 'p', text: 'Спецификация OCP MX в этом прогоне независимо не читалась; результат устанавливает согласованность существующих RTL и conformance-артефактов. В проверенном worktree не было RTL-подмодуля, поэтому сквозной прогон на бинарной FPGA ALINX AX7203 здесь не повторялся. Один исправленный формат не устанавливает корректность остальных форматов каталога из 83 форматов, общий аппаратный результат, результат на физическом кристалле, скорость, энергию или точность модели после квантования.' },
+  { kind: 'p', text: 'Спецификация OCP MX в этом прогоне независимо не читалась; результат устанавливает согласованность существующих RTL и conformance-артефактов. В проверенном worktree не было RTL-подмодуля, поэтому сквозной прогон на бинарной FPGA ALINX AX7203 здесь не повторялся. Один исправленный формат не устанавливает корректность остальных форматов каталога из 109 форматов, общий аппаратный результат, результат на физическом кристалле, скорость, энергию или точность модели после квантования.' },
 ]

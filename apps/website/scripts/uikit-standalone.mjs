@@ -18,7 +18,7 @@ rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true 
 const swap = (text, from, to) => { if (!text.includes(from)) throw new Error(`nothing to replace: ${from}`); return text.replaceAll(from, to) }
 
 // The viewer asks for specs by path; the ones the stories name travel with the page.
-const SPECS = ['specs/t27f/ui_kit_agents_guide.t27', 'specs/t27f/ui_kit_story_template.t27', 'specs/t27f/ui_kit_agent.t27']
+const SPECS = ['specs/t27f/ui_kit_agents_guide.t27', 'specs/t27f/ui_kit_story_template.t27', 'specs/t27f/ui_kit_agent.t27', 'specs/t27f/app/kit-controls.t27', 'specs/t27f/app/kit-dust.t27']
 const CORPUS = ['specs/t27f/ui_kit.t27', 'specs/t27f/vf_storybook.t27', 'specs/uikit/stories.t27']
 const copy = (from, to) => { mkdirSync(dirname(join(OUT, to)), { recursive: true }); cpSync(from, join(OUT, to), { recursive: true }) }
 for (const s of SPECS) copy(join(REPO_ROOT, s), `t27/files/${s}`)
@@ -40,7 +40,8 @@ createRoot(document.getElementById('root')!).render(<UIKit />)` },
 })
 let js = built.outputFiles[0].text
 for (const [from, to] of [
-  ['"/favicon.svg"', '"favicon.svg"'], ['"/play/embed.html?"', '"play/embed.html?"'], ['"/t27/files/"', '"t27/files/"'],
+  // The chat page is not in this folder; it is the site's own, one level up.
+  ['widgets/t27-chat/index.html', '/widgets/t27-chat/index.html'],
   ['https://t27.ai/uikit/netlist/', 'netlist/'], ['"uikit/"', '""'],
 ]) js = swap(js, from, to)
 writeFileSync(join(OUT, 'uikit.js'), js)

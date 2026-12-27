@@ -84,7 +84,7 @@ export async function probeURL(url,{fetcher=fetch,allowPrivate=false,timeout=pol
     return {classification:policy.BROKEN,reason:'redirect limit exceeded',observedAt,finalURL:current};
 }
 export async function audit({base=root,external=false,files,routes=routeCatalog(base)}={}){
-    files??=execFileSync('git',['ls-files','-z'],{cwd:base,encoding:'utf8'}).split('\0').filter(f=>policy.MARKDOWN_EXTENSIONS.split(',').includes(extname(f))&&(f.startsWith(policy.DOCS_TREE_ROOT+'/')||policy.ROOT_DOCUMENTS.split(',').includes(f)));
+    files??=execFileSync('git',['ls-files','-z'],{cwd:base,encoding:'utf8',maxBuffer:64*1024*1024}).split('\0').filter(f=>policy.MARKDOWN_EXTENSIONS.split(',').includes(extname(f))&&(f.startsWith(policy.DOCS_TREE_ROOT+'/')||policy.ROOT_DOCUMENTS.split(',').includes(f)));
     const records=[];
     for(const file of files)for(const reference of markdownReferences(readFileSync(resolve(base,file),'utf8')))records.push({file,...reference,...resolveReference(file,reference.url,{base,routes})});
     const urls=[...new Set(records.map(r=>r.external).filter(Boolean))],probes=new Map();let next=0;

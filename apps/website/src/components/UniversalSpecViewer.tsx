@@ -16,19 +16,22 @@ export const CORPUS_SPEC = /^specs\/[A-Za-z0-9_\-/.]+\.t27$/
 /** Alias target when the requested spec is not in the corpus. */
 export const KIT_LAW_SPEC = 'specs/t27f/ui_kit.t27'
 
+/** Relative, so the page also works under app.t27.ai/game/. */
+const BASE = import.meta.env.BASE_URL
+
 /** Resolve a spec path to a /play/embed.html URL, aliasing out-of-corpus specs. */
 export async function playEmbedSrc(specPath: string): Promise<{ src: string; note: string }> {
   let path = CORPUS_SPEC.test(specPath) ? specPath : KIT_LAW_SPEC
   let aliased = path !== specPath
   if (CORPUS_SPEC.test(specPath)) {
     try {
-      let r = await fetch('/t27/files/' + specPath, { method: 'HEAD' })
-      if (!r.ok) r = await fetch('/t27/files/' + specPath, { method: 'GET', headers: { Range: 'bytes=0-0' } })
+      let r = await fetch(BASE + 't27/files/' + specPath, { method: 'HEAD' })
+      if (!r.ok) r = await fetch(BASE + 't27/files/' + specPath, { method: 'GET', headers: { Range: 'bytes=0-0' } })
       if (!(r.ok || r.status === 206)) { path = KIT_LAW_SPEC; aliased = true }
     } catch { path = KIT_LAW_SPEC; aliased = true }
   }
   const q = new URLSearchParams({ spec: path, tab: 'compile', autoplay: '1' })
-  return { src: '/play/embed.html?' + q.toString(), note: aliased ? `${specPath} → ${path}` : path }
+  return { src: BASE + 'play/embed.html?' + q.toString(), note: aliased ? `${specPath} → ${path}` : path }
 }
 
 interface Props {

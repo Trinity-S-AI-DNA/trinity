@@ -24,7 +24,7 @@ export const body: Block[] = [
     'The verification commands and counts are reported by PR #778; they were not independently rerun in this blog run.',
     'The post does not establish FPGA or AX7203 behavior, timing, energy, model quality, or a physical-chip result.',
     'The 66 remaining errors are not resolved by this PR, and inferred return types are not connected to ordinary generated headers.',
-    'The change says nothing about the 83-format numeric catalogue.',
+    'The change says nothing about the 109-format numeric catalogue.',
   ] },
 ]
 
@@ -52,6 +52,6 @@ export const ruBody: Block[] = [
     'Команды проверки и числа приведены по отчёту PR #778; в этом запуске блога они независимо не повторялись.',
     'Пост не устанавливает поведение FPGA или AX7203, timing, энергию, качество модели или результат на физическом кристалле.',
     'Оставшиеся 66 ошибок этим PR не исправлены, а выведенные return types не подключены к обычным заголовкам генератора.',
-    'Изменение ничего не говорит о каталоге числовых форматов из 83 форматов.',
+    'Изменение ничего не говорит о каталоге числовых форматов из 109 форматов.',
   ] },
 ]

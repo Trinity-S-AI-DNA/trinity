@@ -38,7 +38,6 @@ import { body as body_queen_phone_orientation_gate, ruBody as ruBody_queen_phone
 import { body as body_merge_diff_ci_boundaries, ruBody as ruBody_merge_diff_ci_boundaries } from './bodies/merge-diff-ci-boundaries'
 import { body as body_queen_foundation_snapshot_contract, ruBody as ruBody_queen_foundation_snapshot_contract } from './bodies/queen-foundation-snapshot-contract'
 import { body as body_one_more_reading_then_it_cleared, ruBody as ruBody_one_more_reading_then_it_cleared } from './bodies/one-more-reading-then-it-cleared'
-import { body as body_clara_proposal_submitted_not_reviewed, ruBody as ruBody_clara_proposal_submitted_not_reviewed } from './bodies/clara-proposal-submitted-not-reviewed'
 import { body as body_tri_claw_an_agent_you_can_audit, ruBody as ruBody_tri_claw_an_agent_you_can_audit } from './bodies/tri-claw-an-agent-you-can-audit'
 import { body as body_a_health_snapshot_changed_its_denominator, ruBody as ruBody_a_health_snapshot_changed_its_denominator } from './bodies/a-health-snapshot-changed-its-denominator'
 import { body as body_one_saturation_rule_five_artefacts, ruBody as ruBody_one_saturation_rule_five_artefacts } from './bodies/one-saturation-rule-five-artefacts'
@@ -170,7 +169,6 @@ const bodies: Record<string, PostBody> = {
   'a-linux-target-with-no-abi-is-musl': { body: body_a_linux_target_with_no_abi_is_musl, ruBody: ruBody_a_linux_target_with_no_abi_is_musl },
   'queen-foundation-snapshot-contract': { body: body_queen_foundation_snapshot_contract, ruBody: ruBody_queen_foundation_snapshot_contract },
   'one-more-reading-then-it-cleared': { body: body_one_more_reading_then_it_cleared, ruBody: ruBody_one_more_reading_then_it_cleared },
-  'clara-proposal-submitted-not-reviewed': { body: body_clara_proposal_submitted_not_reviewed, ruBody: ruBody_clara_proposal_submitted_not_reviewed },
   'queen-review-lifecycle-queues': { body: body_queen_review_lifecycle_queues, ruBody: ruBody_queen_review_lifecycle_queues },
   'one-commit-nine-workflow-outcomes': { body: body_one_commit_nine_workflow_outcomes, ruBody: ruBody_one_commit_nine_workflow_outcomes },
   'twenty-seven-widgets-with-no-script-written-by-specs': { body: body_twenty_seven_widgets_with_no_script_written_by_specs, ruBody: ruBody_twenty_seven_widgets_with_no_script_written_by_specs },

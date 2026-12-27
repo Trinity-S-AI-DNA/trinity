@@ -171,16 +171,14 @@ function highlightCode(code, lang) {
   });
 }
 var CLS_COLOR = {
-  kw: "#FFD700",
-  // --golden: the keywords that give a spec its shape
-  num: "#5ad4ff",
-  str: "#c9a2ff",
-  ident: "#00FF88",
-  // --accent
-  op: "#ff9ec4",
+  kw: "#F8F8F8",
+  num: "#C8C8C8",
+  str: "#B0B0B0",
+  ident: "#E4E4E4",
+  op: "#A6A6A6",
   punct: "#7c8794",
   comment: "#6b7480",
-  type: "#ffb454",
+  type: "#D8D8D8",
   plain: "#d6dde4"
 };
 
@@ -188,16 +186,16 @@ var CLS_COLOR = {
 var C = {
   bg: "#000000",
   panel: "#0b0d0c",
-  raised: "#121614",
-  border: "rgba(0,255,136,0.10)",
-  borderBright: "rgba(0,255,136,0.34)",
+  raised: "#121412",
+  border: "rgba(248,248,248,0.10)",
+  borderBright: "rgba(248,248,248,0.34)",
   text: "#FFFFFF",
-  muted: "#8b9490",
-  accent: "#00FF88",
-  golden: "#FFD700",
+  muted: "#888888",
+  accent: "#F8F8F8",
+  golden: "#B0B0B0",
   bad: "#f85149",
-  warn: "#f0a020",
-  blue: "#58a6ff",
+  warn: "#B0B0B0",
+  blue: "#C8C8C8",
   mono: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
 };
 var HEALTH_COLOR = { ok: C.accent, warn: C.warn, fail: C.bad };
@@ -223,7 +221,7 @@ var preStyle = {
 };
 var pill = {
   background: "transparent",
-  border: "1px solid rgba(0,255,136,0.18)",
+  border: `1px solid ${C.border}`,
   borderRadius: 999,
   color: C.muted,
   padding: "2px 10px",

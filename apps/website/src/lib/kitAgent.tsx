@@ -47,7 +47,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { KIT } from './kitTokens'
-import { ensureLessonMetalCss, MFX_CONIC, KIT_METAL } from './kitMetal'
+import { MFX_CONIC, KIT_METAL } from './kitMetal'
 // The catalog is authored in .t27 and integrated through the real compiler:
 // specs/t27f/ui_kit_agent.t27 -> WASM -> scripts/agent-kit-from-spec.mjs -> this gen.
 import { AGENT_KIT_COMPONENTS, AGENT_KIT_LAWS, AGENT_KIT_SCHEMA_VERSION, type AgentKitComponent } from './kitAgent.gen'
@@ -190,39 +190,12 @@ export function AgGlyph({ tool }: { tool: string }) {
 
 // ── agent_shimmer ────────────────────────────────────────────────────────────
 
-/** One stylesheet for the agent slice: shimmer text + the Kit reduced-motion freeze. */
-export function ensureAgentKitCss() {
-  ensureLessonMetalCss()
-  if (typeof document === 'undefined') return
-  if (document.getElementById('kit-agent-css')) return
-  const s = document.createElement('style')
-  s.id = 'kit-agent-css'
-  s.textContent = `
-  .agent-shimmer{
-    background:linear-gradient(90deg,var(--base) 30%,var(--shine) 50%,var(--base) 70%) 200% 0/250% 100% no-repeat;
-    -webkit-background-clip:text;background-clip:text;color:transparent;
-    animation:agent-shimmer var(--dur,2.8s) linear infinite;
-  }
-  @keyframes agent-shimmer{to{background-position:-50% 0}}
-  .agent-zen{animation:agent-zen .32s ease both}
-  @keyframes agent-zen{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}
-  .agent-dot-breathe{animation:agent-breathe 2.6s ease-in-out infinite}
-  @keyframes agent-breathe{0%,100%{opacity:1}50%{opacity:.55}}
-  @media (prefers-reduced-motion:reduce){
-    .agent-shimmer{animation:none;background-position:50% 0;color:var(--base)}
-    .agent-zen{animation:none}
-    .agent-dot-breathe{animation:none}
-  }
-  `
-  document.head.appendChild(s)
-}
-
 /** Live only while on screen and the tab is visible (Wensity law: no wasted motion). */
 function useShimmerLive(ref: React.RefObject<HTMLElement | null>): boolean {
-  const [live, setLive] = useState(false)
+  const [live, setLive] = useState(() => typeof IntersectionObserver === 'undefined')
   useEffect(() => {
     const el = ref.current
-    if (!el || typeof IntersectionObserver === 'undefined') { setLive(true); return }
+    if (!el || typeof IntersectionObserver === 'undefined') return
     let onScreen = false
     const update = () => setLive(onScreen && !document.hidden)
     const io = new IntersectionObserver((entries) => { onScreen = entries[0]?.isIntersecting ?? false; update() })
@@ -235,7 +208,7 @@ function useShimmerLive(ref: React.RefObject<HTMLElement | null>): boolean {
 }
 
 /** agent_shimmer — the ONLY moving text in the group; base/shine come from KIT. */
-export function AgShimmer({ text, duration = 2 }: { text: string; duration?: number }) {
+export function AgShimmer({ text, duration = 2, style }: { text: string; duration?: number; style?: CSSProperties }) {
   const ref = useRef<HTMLSpanElement | null>(null)
   const live = useShimmerLive(ref)
   return (
@@ -243,6 +216,7 @@ export function AgShimmer({ text, duration = 2 }: { text: string; duration?: num
       ref={ref}
       className="agent-shimmer"
       style={{
+        ...style,
         ['--base' as string]: KIT.dust,
         ['--shine' as string]: KIT.metal,
         ['--dur' as string]: `${duration}s`,

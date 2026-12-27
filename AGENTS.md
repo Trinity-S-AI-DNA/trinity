@@ -20,6 +20,8 @@ Site shell and T27OS / UI Kit **state transitions** are an **ECSM**, not ad-hoc 
 - **Binding index (one design system):** `specs/t27f/ui_kit_rebuild.t27` + `design_system_law.t27` — paths for kit, catalog, mood, chat, dust bridge, host stories; T27OS + website + lesson consume the same Kit (no second `#00FF88` language)
 - **Kit host:** `http://127.0.0.1:5173/#/uikit` (`UIKit.tsx`); metal HUD `?story=hud-buttons`, chat `?story=chat-card`, Text `?story=text-md-doc`
 - **Single inheritance (owner 2026-12-10):** Website + lesson + T27OS **inherit** the Kit. Change a token/component in Kit → the whole system follows. New themes = **token swap** in `vf_theme` / `vf_tokens` — **no per-screen refactor**. Off-kit buttons/text/inputs are forbidden (`FORBID_NEW_OFF_KIT_UI`). Host mirrors: `apps/website/src/lib/kitTokens.ts`, `kitMetal.ts`, `kitChat.ts`.
+- **The mini app is in the Kit (owner 2026-12-27):** group `app` (`?story=all-app`) and the drawings `app-*` of the particle factory come from the app's own specs (`gHashTag/999-multibots-telegraf`: `kit-controls.t27`, `kit-dust.t27`, `profile-rooms.t27`). Copies in `specs/t27f/app/`, `src/lib/uikitApp.gen.ts` and the studio's drawings are never edited by hand: change the spec in the app, then `node apps/website/scripts/uikit-app-from-spec.mjs --from PATH_TO_THE_APP`; `--check` fails on an edited copy
+- **A new control or mark goes both ways through one spec:** add it to the app's spec, export, then add its story to `src/components/KitApp.tsx`. `KitApp.tsx` holds examples and places, never a colour or a size of a control
 - M0+ view/route/panel transitions emit/consume ECSM events — not parallel flag machines
 
 ### Reuse-first (owner 2026-12-10) — HARD: research, then propose reuse

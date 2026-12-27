@@ -3,7 +3,8 @@
 // on one line. Both rows are compact — no tall padding, no borderBottom on the
 // first row — so the log above keeps its room and the newest message is the one
 // you see.
-import { AgPermMode, AgRunningNow, ensureAgentKitCss } from '../lib/kitAgent'
+import { AgPermMode, AgRunningNow } from '../lib/kitAgent'
+import { ensureAgentKitCss } from '../lib/kitAgentCss'
 import { useEffect, useState } from 'react'
 
 export default function ChatAgentStrip({ context }: { context?: string | null }) {
