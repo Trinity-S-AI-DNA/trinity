@@ -24,7 +24,7 @@ export const body: Block[] = [
     'The counts and command results are reported by PR #793; they were not independently rerun in this blog run.',
     'The change does not establish FPGA or AX7203 behaviour, timing, energy, model quality, or a physical-chip result.',
     'The detector is pattern-based; it is not a complete parser or proof that every `.tri` file has been classified.',
-    'The result says nothing about the 83-format numeric catalogue or about accuracy comparisons with takum.',
+    'The result says nothing about the 109-format numeric catalogue or about accuracy comparisons with takum.',
   ] },
 ]
 
@@ -52,6 +52,6 @@ export const ruBody: Block[] = [
     'Числа и результаты команд приведены по отчёту PR #793; в этом запуске блога они независимо не повторялись.',
     'Изменение не устанавливает поведение FPGA или AX7203, timing, энергию, качество модели или результат на физическом кристалле.',
     'Детектор основан на признаках; это не полный парсер и не доказательство классификации каждого `.tri`-файла.',
-    'Результат ничего не говорит о каталоге числовых форматов из 83 форматов или о сравнении точности с takum.',
+    'Результат ничего не говорит о каталоге числовых форматов из 109 форматов или о сравнении точности с takum.',
   ] },
 ]
