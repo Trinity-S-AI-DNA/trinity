@@ -43783,8 +43783,48 @@ void main() {
           systemData.videoContext.clearRect(0, 0, vcw, vch);
           systemData.videoContext.drawImage(videoElement, 0, 0, vcw, vch);
           const imageData = systemData.videoContext.getImageData(0, 0, vcw, vch);
+          const regions = systemData.options.textRegions || [];
+          if (regions.length && Number(systemData.options.textDilate) > 0) {
+            const radius = Math.max(0, Number(systemData.options.textDilate) || 0);
+            const src = imageData.data;
+            const dst = new Uint8ClampedArray(src);
+            for (let ri = 0; ri < regions.length; ri++) {
+              const region = regions[ri] || {};
+              const x0 = Math.max(0, Math.floor(region.x * vcw));
+              const x1 = Math.min(vcw - 1, Math.ceil((region.x + region.w) * vcw));
+              const y0 = Math.max(0, Math.floor(region.y * vch));
+              const y1 = Math.min(vch - 1, Math.ceil((region.y + region.h) * vch));
+              for (let y = y0; y <= y1; y++) {
+                for (let x = x0; x <= x1; x++) {
+                  let maxBright = 0;
+                  let bestR = 0, bestG = 0, bestB = 0;
+                  for (let yy = Math.max(0, y - radius); yy <= Math.min(vch - 1, y + radius); yy++) {
+                    for (let xx = Math.max(0, x - radius); xx <= Math.min(vcw - 1, x + radius); xx++) {
+                      const j = (yy * vcw + xx) * 4;
+                      const r = src[j], g = src[j + 1], b = src[j + 2];
+                      const bright = r * 0.299 + g * 0.587 + b * 0.114;
+                      if (bright > maxBright) {
+                        maxBright = bright;
+                        bestR = r; bestG = g; bestB = b;
+                      }
+                    }
+                  }
+                  const i = (y * vcw + x) * 4;
+                  if (maxBright > dst[i + 1]) {
+                    dst[i] = bestR;
+                    dst[i + 1] = bestG;
+                    dst[i + 2] = bestB;
+                    dst[i + 3] = 255;
+                  }
+                }
+              }
+            }
+            imageData.data.set(dst);
+          }
           const newPositions = [];
           const newColors = [];
+          const textPositions = [];
+          const textColors = [];
           const brightnessThreshold = 48;
           const useColorSampling = systemData.options.particleColor === "sample";
           for (let y = 0; y < vch; y += systemData.options.sampling) {
@@ -43814,6 +43854,34 @@ void main() {
               }
             }
           }
+          if (systemData.options.textRegions && systemData.options.textSampling > 0) {
+            const textSampling = Math.max(1, Number(systemData.options.textSampling) || 1);
+            for (let ri = 0; ri < systemData.options.textRegions.length; ri++) {
+              const region = systemData.options.textRegions[ri] || {};
+              const tx0 = Math.max(0, Math.floor(region.x * vcw));
+              const tx1 = Math.min(vcw - 1, Math.ceil((region.x + region.w) * vcw));
+              const ty0 = Math.max(0, Math.floor(region.y * vch));
+              const ty1 = Math.min(vch - 1, Math.ceil((region.y + region.h) * vch));
+              for (let y = ty0; y <= ty1; y += textSampling) {
+                for (let x = tx0; x <= tx1; x += textSampling) {
+                  const i = (y * vcw + x) * 4;
+                  const r = imageData.data[i];
+                  const g = imageData.data[i + 1];
+                  const b = imageData.data[i + 2];
+                  const brightness = r * 0.299 + g * 0.587 + b * 0.114;
+                  const maxColorComponent = Math.max(r, g, b);
+                  const hasSignificantColor = maxColorComponent > 36;
+                  if (brightness > brightnessThreshold && hasSignificantColor) {
+                    const mapped = pixelToFrustum(x, y, vcw, vch, systemData.options);
+                    textPositions.push(mapped.x, mapped.y, 0);
+                    if (useColorSampling) {
+                      textColors.push(r / 255, g / 255, b / 255);
+                    }
+                  }
+                }
+              }
+            }
+          }
           const geometry = systemData.system.geometry;
           const positionAttr = geometry.attributes.position;
           const originalPositionAttr = geometry.attributes.originalPosition;
@@ -43830,17 +43898,26 @@ void main() {
               newColors,
               useColorSampling
             );
-            const inkFloats = paired.positions.length;
-            const originalMerged = paired.positions.slice();
+            const textCount = textPositions.length;
+            const inkFloats = paired.positions.length + textCount;
+            const originalMerged = paired.positions.concat(textPositions);
             if (useColorSampling && paired.colors.length) {
               newColors.length = 0;
               for (let ci = 0; ci < paired.colors.length; ci++) {
                 newColors.push(paired.colors[ci]);
               }
             }
+            if (useColorSampling) {
+              for (let ti = 0; ti < textColors.length; ti++) {
+                newColors.push(textColors[ti]);
+              }
+            }
             newPositions.length = 0;
             for (let pi = 0; pi < paired.positions.length; pi++) {
               newPositions.push(paired.positions[pi]);
+            }
+            for (let ti = 0; ti < textPositions.length; ti++) {
+              newPositions.push(textPositions[ti]);
             }
             if (oldPos && prevAmb > 0 && newPositions.length === prevAmb && originalMerged.length >= prevAmb) {
               const snap = Math.max(
@@ -45059,7 +45136,30 @@ void main() {
     if (typeof window !== "undefined") {
       window.__dustReady = ready;
     }
-    function lockTriptychShelf(svg) {
+    const TEXT_PLATE_SAMPLING = 1;
+  const TEXT_PLATE_PAD = 0.004;
+  const TEXT_PLATE_DILATE = 3;
+  function textRegionsFor(svg) {
+    if (!svg || !svg.getBoundingClientRect) return [];
+    const root = svg.getBoundingClientRect();
+    if (!root.width || !root.height) return [];
+    const pad = TEXT_PLATE_PAD;
+    const out = [];
+    svg.querySelectorAll("text,tspan").forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) return;
+      const cs = getComputedStyle(el);
+      if (cs.display === "none") return;
+      out.push({
+        x: Math.max(0, (r.left - root.left) / root.width - pad),
+        y: Math.max(0, (r.top - root.top) / root.height - pad),
+        w: Math.min(1, r.width / root.width + pad * 2),
+        h: Math.min(1, r.height / root.height + pad * 2)
+      });
+    });
+    return out;
+  }
+  function lockTriptychShelf(svg) {
       if (!svg || theme.shelfClass && svg.classList.contains(theme.shelfClass)) return;
       if (theme.shelfClass) svg.classList.add(theme.shelfClass);
       if (!svg.getAttribute("viewBox") && !svg.classList.contains("nn-dust-story") && !svg.dataset.storyPin) {
@@ -45068,7 +45168,16 @@ void main() {
       const fig = svg.closest(".ig-triptych");
       if (fig) fig.dataset.tripMode = "desk";
     }
-    function bakeSvg(svg) {
+    function inkStrokeBoardPx(item) {
+      if (!item || !item.canvas || !item.svg) return null;
+      const sampling = Number(theme.plateParticle && theme.plateParticle.sampling) || Number(T27DustUiKit.K_SAMPLING) || 3;
+      const vb = String(item.svg.getAttribute("viewBox") || theme.viewBox || "0 0 1600 720").trim().split(/[\s,]+/).map(Number);
+      const vbW = vb.length >= 3 && vb[2] > 0 ? vb[2] : 1600;
+      const drawW = item.canvas.width * 0.9;
+      const boardScale = Math.max(0.01, drawW / vbW);
+      return Number(Math.max(0.8, 2 * sampling / boardScale).toFixed(2));
+    }
+    function bakeSvg(svg, item) {
       const clone = svg.cloneNode(true);
       const liveVb = svg.getAttribute("viewBox") || theme.viewBox;
       clone.setAttribute("viewBox", liveVb);
@@ -45135,15 +45244,10 @@ void main() {
           el.style.fill = isGold(cs.fill, gold) ? cs.fill : ink;
           el.removeAttribute("aria-hidden");
           const strokeE2 = Number(T27DustUiKit.K_GLYPH_SUB_STROKE_E2) || 10;
-          if (lbl && px2 >= 48) {
-            el.style.stroke = ink;
-            el.style.strokeWidth = String(Math.max(0.8, px2 * 0.018));
-            el.style.paintOrder = "stroke fill";
-          } else {
-            el.style.stroke = ink;
-            el.style.strokeWidth = String(Math.max(1.4, px2 * strokeE2 / 100));
-            el.style.paintOrder = "stroke fill";
-          }
+          const strokeBoard = inkStrokeBoardPx(item) || Math.max(1.4, px2 * strokeE2 / 100);
+          el.style.stroke = ink;
+          el.style.strokeWidth = String(strokeBoard);
+          el.style.paintOrder = "stroke fill";
           el.setAttribute("dominant-baseline", "alphabetic");
           el.style.dominantBaseline = "alphabetic";
           continue;
@@ -45219,8 +45323,12 @@ void main() {
         video.style.width = "100%";
         video.style.height = "100%";
         item.aspect = sr.width / Math.max(sr.height, 1);
-        const nextW = item.aspect >= 1 ? long : Math.round(long * item.aspect);
-        const nextH = item.aspect >= 1 ? Math.round(long / item.aspect) : long;
+        // READABILITY_ITERATION step 1: match bake to shell CSS size × DPR instead of
+        // the fixed 1920-artboard long side, so particle density tracks the screen.
+        const dpr = Math.min(Number(window.devicePixelRatio) || 1, 2);
+        const bakeLong = Math.max(640, Math.round((sr.width || 756) * dpr));
+        const nextW = item.aspect >= 1 ? bakeLong : Math.round(bakeLong * item.aspect);
+        const nextH = item.aspect >= 1 ? Math.round(bakeLong / item.aspect) : bakeLong;
         if (canvas.width !== nextW || canvas.height !== nextH) {
           canvas.width = nextW;
           canvas.height = nextH;
@@ -45242,9 +45350,11 @@ void main() {
       place();
       item.flush = () => new Promise((resolve) => {
         place();
+        const regions = textRegionsFor(svg);
+        if (regions.length || !item._textRegions) item._textRegions = regions;
         let xml = "";
         try {
-          xml = bakeSvg(svg);
+          xml = bakeSvg(svg, item);
         } catch (err) {
           resolve();
           return;
@@ -45362,6 +45472,9 @@ void main() {
       const fillAspect = br && br.width > 8 && br.height > 8 ? br.width / br.height : item.aspect || base.cloudFillAspect || 16 / 9;
       return Object.assign({}, base, {
         target: "#" + item.id,
+        textRegions: item._textRegions || [],
+        textSampling: TEXT_PLATE_SAMPLING,
+        textDilate: TEXT_PLATE_DILATE,
         particleSpacing: spacingFor(item.aspect),
         cloudFillAspect: fillAspect,
         cloudFill: base.cloudFill || 1.42,
