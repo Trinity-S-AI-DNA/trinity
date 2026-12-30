@@ -423,6 +423,24 @@ export function makeProgram(ast) {
     runBlock,
     constValue: (name) => { try { return { ok: true, value: constValue(name) } } catch (e) { return { ok: false, error: e.message } } },
     consts: [...consts.keys()],
+    /** Call a spec's pub fn by name with positional arguments. */
+    call: (name, ...args) => {
+      const fn = fns.get(name)
+      if (!fn) throw new Unsupported(`no such function ${name}`)
+      const params = fn.params ?? []
+      if (params.length !== args.length) throw gap(`${name} takes ${params.length} argument(s), got ${args.length}`)
+      const local = { vars: new Map(), up: null }
+      params.forEach((p, i) => local.vars.set(p.name, fit(args[i], p.type, `${name}(${p.name})`)))
+      let out
+      try {
+        execBlock(fn.children ?? [], local)
+      } catch (e) {
+        if (!(e instanceof Ret)) throw e
+        out = e.v
+      }
+      if (out === undefined && fn.returnType && fn.returnType !== 'void') throw gap(`${name} ended without a return`)
+      return fit(out, fn.returnType, `${name} returns`)
+    },
   }
 }
 
