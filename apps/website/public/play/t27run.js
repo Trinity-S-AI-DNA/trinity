@@ -215,15 +215,15 @@ export function makeProgram(ast) {
         switch ((n.op ?? '').trim()) {
           case 'try': return v
           case '-': if (!isNum(v)) throw gap(`negating ${show(v)}`); return -v
-          case '!': case 'not': return !evalE(n.children[0], scope)
+          case '!': case 'not': if (typeof v !== 'boolean') throw gap(`not of ${show(v)}`); return !v
           case '~': if (typeof v !== 'bigint') throw gap(`~ of ${show(v)}`); return ~v
         }
         throw new Unsupported(`unary ${n.op}`)
       }
       case 'ExprBinary': {
         const op = n.op
-        if (op === '&&' || op === 'and') { const l = evalE(n.children[0], scope); return l ? evalE(n.children[1], scope) : false }
-        if (op === '||' || op === 'or') { const l = evalE(n.children[0], scope); return l ? true : evalE(n.children[1], scope) }
+        if (op === '&&' || op === 'and') { const l = evalE(n.children[0], scope); return l === true ? evalE(n.children[1], scope) === true : false }
+        if (op === '||' || op === 'or') { const l = evalE(n.children[0], scope); return l === true ? true : evalE(n.children[1], scope) === true }
         const l = evalE(n.children[0], scope), r = evalE(n.children[1], scope)
         switch (op) {
           case '==': return same(l, r)
@@ -344,7 +344,7 @@ export function makeProgram(ast) {
         const [c, ...rest] = n.children
         if (rest.some((m) => m.name !== 'then' && m.name !== 'else')) throw gap('an if with a part this page cannot read')
         const then = rest.find((m) => m.name === 'then'), other = rest.find((m) => m.name === 'else')
-        const branch = evalE(c, scope) ? then : other
+        const branch = evalE(c, scope) === true ? then : other
         if (branch) execBlock(branch.children ?? [], child(scope))
         return
       }
@@ -352,7 +352,7 @@ export function makeProgram(ast) {
         const [c, ...rest] = n.children
         if (rest.some((m) => m.name !== 'body' && m.name !== 'continue_expr')) throw gap('a while with a part this page cannot read')
         const body = rest.find((m) => m.name === 'body'), cont = rest.find((m) => m.name === 'continue_expr')
-        while (evalE(c, scope)) {
+        while (evalE(c, scope) === true) {
           const r = loopBody(body, scope)
           if (r === BREAK) break
           if (cont) execBlock(cont.children ?? [], scope)
