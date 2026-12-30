@@ -215,15 +215,15 @@ export function makeProgram(ast) {
         switch ((n.op ?? '').trim()) {
           case 'try': return v
           case '-': if (!isNum(v)) throw gap(`negating ${show(v)}`); return -v
-          case '!': case 'not': if (typeof v !== 'boolean') throw gap(`not of ${show(v)}`); return !v
+          case '!': case 'not': return !evalE(n.children[0], scope)
           case '~': if (typeof v !== 'bigint') throw gap(`~ of ${show(v)}`); return ~v
         }
         throw new Unsupported(`unary ${n.op}`)
       }
       case 'ExprBinary': {
         const op = n.op
-        if (op === '&&' || op === 'and') { const l = evalE(n.children[0], scope); return l === true ? evalE(n.children[1], scope) === true : false }
-        if (op === '||' || op === 'or') { const l = evalE(n.children[0], scope); return l === true ? true : evalE(n.children[1], scope) === true }
+        if (op === '&&' || op === 'and') { const l = evalE(n.children[0], scope); return l ? evalE(n.children[1], scope) : false }
+        if (op === '||' || op === 'or') { const l = evalE(n.children[0], scope); return l ? true : evalE(n.children[1], scope) }
         const l = evalE(n.children[0], scope), r = evalE(n.children[1], scope)
         switch (op) {
           case '==': return same(l, r)
@@ -344,7 +344,7 @@ export function makeProgram(ast) {
         const [c, ...rest] = n.children
         if (rest.some((m) => m.name !== 'then' && m.name !== 'else')) throw gap('an if with a part this page cannot read')
         const then = rest.find((m) => m.name === 'then'), other = rest.find((m) => m.name === 'else')
-        const branch = evalE(c, scope) === true ? then : other
+        const branch = evalE(c, scope) ? then : other
         if (branch) execBlock(branch.children ?? [], child(scope))
         return
       }
@@ -352,7 +352,7 @@ export function makeProgram(ast) {
         const [c, ...rest] = n.children
         if (rest.some((m) => m.name !== 'body' && m.name !== 'continue_expr')) throw gap('a while with a part this page cannot read')
         const body = rest.find((m) => m.name === 'body'), cont = rest.find((m) => m.name === 'continue_expr')
-        while (evalE(c, scope) === true) {
+        while (evalE(c, scope)) {
           const r = loopBody(body, scope)
           if (r === BREAK) break
           if (cont) execBlock(cont.children ?? [], scope)
@@ -423,6 +423,24 @@ export function makeProgram(ast) {
     runBlock,
     constValue: (name) => { try { return { ok: true, value: constValue(name) } } catch (e) { return { ok: false, error: e.message } } },
     consts: [...consts.keys()],
+    /** Call a spec's pub fn by name with positional arguments. */
+    call: (name, ...args) => {
+      const fn = fns.get(name)
+      if (!fn) throw new Unsupported(`no such function ${name}`)
+      const params = fn.params ?? []
+      if (params.length !== args.length) throw gap(`${name} takes ${params.length} argument(s), got ${args.length}`)
+      const local = { vars: new Map(), up: null }
+      params.forEach((p, i) => local.vars.set(p.name, fit(args[i], p.type, `${name}(${p.name})`)))
+      let out
+      try {
+        execBlock(fn.children ?? [], local)
+      } catch (e) {
+        if (!(e instanceof Ret)) throw e
+        out = e.v
+      }
+      if (out === undefined && fn.returnType && fn.returnType !== 'void') throw gap(`${name} ended without a return`)
+      return fit(out, fn.returnType, `${name} returns`)
+    },
   }
 }
 
