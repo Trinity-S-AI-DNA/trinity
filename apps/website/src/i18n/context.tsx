@@ -4,7 +4,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import en from '../../messages/en.json';
 import { MOTTO, SITE_NAME } from '../lib/motto';
 
-const LANGS = ['en', 'ru'] as const;
+const LANGS = ['en', 'ru', 'he'] as const;
 type Lang = typeof LANGS[number];
 
 // English stays static: it is the default and the fallback base for deepMerge,
@@ -12,6 +12,7 @@ type Lang = typeof LANGS[number];
 // reader of English does not download the Russian catalogue.
 const loaders: Record<Exclude<Lang, 'en'>, () => Promise<{ default: any }>> = {
   ru: () => import('../../messages/ru.json'),
+  he: () => import('../../messages/he.json'),
 };
 
 interface I18nContextType {
@@ -56,6 +57,7 @@ const store = {
 const SEO = {
   en: { locale: 'en_US', ...seoOf(MOTTO.en) },
   ru: { locale: 'ru_RU', ...seoOf(MOTTO.ru) },
+  he: { locale: 'he_IL', ...seoOf(MOTTO.he) },
 } as const
 
 function seoOf(m: { caption: string; headline: string; clause: string }) {
@@ -122,6 +124,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     if (!mounted) return;
     store.set('trinity-lang', lang);
     document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
 
     const meta = SEO[lang as keyof typeof SEO];
     if (!meta) return;

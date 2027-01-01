@@ -4,21 +4,24 @@ import { useI18n } from '../i18n/context'
 
 const flags: Record<string, string> = {
   en: '🇺🇸',
-  ru: '🇷🇺'
+  ru: '🇷🇺',
+  he: '🇮🇱'
 }
 
 const labels: Record<string, string> = {
   en: 'EN',
-  ru: 'RU'
+  ru: 'RU',
+  he: 'HE'
 }
 
 const langNames: Record<string, string> = {
   en: 'English',
-  ru: 'Russian'
+  ru: 'Russian',
+  he: 'עברית'
 }
 
-// The site is written in English and Russian only.
-const LANGS = ['en', 'ru']
+// The site is written in English, Russian and Hebrew.
+const LANGS = ['en', 'ru', 'he']
 
 export default memo(function LanguageSwitcher() {
   const { lang, setLang } = useI18n()

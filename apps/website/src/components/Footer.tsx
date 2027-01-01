@@ -40,7 +40,9 @@ function goToSection(e: React.MouseEvent, id: string) {
  * list itself (course.generated.ts, ~850 KB) stays out of the bundle every page pays for.
  */
 function CoursePromo({ lang }: { lang: string }) {
-  const say = LADDER.say[lang === 'ru' ? 'ru' : 'en']
+  const say = lang === 'he'
+    ? { ...LADDER.say.en, CATALOG_TITLE: 'קורסים', PROMO_TITLE: 'כל קורסי t27.ai', PROMO_TEXT: '27 שיעורים קצרים בכל קורס, עם ווידג׳ט חי. שלושת הראשונים חינם.', PROMO_CTA: 'לכל הקורסים' }
+    : LADDER.say[lang === 'ru' ? 'ru' : 'en']
   return (
     <aside
       aria-label={say.CATALOG_TITLE}
@@ -148,8 +150,8 @@ export default function Footer({ promo = true }: { promo?: boolean } = {}) {
                 <li><a href="#theorems" onClick={(e) => goToSection(e, 'theorems')} style={{ color: 'var(--text)', textDecoration: 'none', fontSize: '0.85rem', opacity: 0.7, transition: 'opacity 0.2s' }} aria-label="Navigate to Theorems section">{t.nav?.[5] || 'Theorems'}</a></li>
                 <li><a href="#limits" onClick={(e) => goToSection(e, 'limits')} style={{ color: 'var(--text)', textDecoration: 'none', fontSize: '0.85rem', opacity: 0.7, transition: 'opacity 0.2s' }} aria-label="Navigate to Limits section">{t.nav?.[6] || 'Limits'}</a></li>
                 <li><a href="#reproduce" onClick={(e) => goToSection(e, 'reproduce')} style={{ color: 'var(--text)', textDecoration: 'none', fontSize: '0.85rem', opacity: 0.7, transition: 'opacity 0.2s' }} aria-label="Navigate to Reproduce section">{t.nav?.[8] || 'Reproduce'}</a></li>
-                <li><a href="#author" onClick={(e) => goToSection(e, 'author')} style={{ color: 'var(--text)', textDecoration: 'none', fontSize: '0.85rem', opacity: 0.7, transition: 'opacity 0.2s' }} aria-label="Navigate to Author section">{lang === 'ru' ? 'Автор' : 'Author'}</a></li>
-                <li><a href="#invest" onClick={(e) => goToSection(e, 'invest')} style={{ color: 'var(--text)', textDecoration: 'none', fontSize: '0.85rem', opacity: 0.7, transition: 'opacity 0.2s' }} aria-label="Navigate to Investment section">{lang === 'ru' ? 'Инвестиции' : 'Investment'}</a></li>
+                <li><a href="#author" onClick={(e) => goToSection(e, 'author')} style={{ color: 'var(--text)', textDecoration: 'none', fontSize: '0.85rem', opacity: 0.7, transition: 'opacity 0.2s' }} aria-label="Navigate to Author section">{lang === 'he' ? 'מחבר' : lang === 'ru' ? 'Автор' : 'Author'}</a></li>
+                <li><a href="#invest" onClick={(e) => goToSection(e, 'invest')} style={{ color: 'var(--text)', textDecoration: 'none', fontSize: '0.85rem', opacity: 0.7, transition: 'opacity 0.2s' }} aria-label="Navigate to Investment section">{lang === 'he' ? 'השקעות' : lang === 'ru' ? 'Инвестиции' : 'Investment'}</a></li>
                 <li>
                   <a href="#/docs" style={{ color: 'var(--accent)', textDecoration: 'none', fontSize: '0.85rem', fontWeight: 600, transition: 'opacity 0.2s' }} aria-label="Open the system documentation">
                     {t.footer?.docs || 'Documentation'}

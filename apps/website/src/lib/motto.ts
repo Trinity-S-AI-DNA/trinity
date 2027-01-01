@@ -38,6 +38,12 @@ export const MOTTO = {
     headline: 'Играй, управляй, зарабатывай',
     clause: 'ядро — это игра, и доска открыта',
   },
+  he: {
+    verbs: ['שחק', 'נהל', 'הרוויח'] as const,
+    caption: 'משחק AGI — שחק, נהל, הרוויח',
+    headline: 'שחק, נהל, הרוויח',
+    clause: 'הליבה היא משחק, והלוח פתוח לכולם',
+  },
 } as const
 
 export type MottoLang = keyof typeof MOTTO
