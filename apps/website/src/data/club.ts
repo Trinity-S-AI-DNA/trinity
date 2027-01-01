@@ -1,10 +1,11 @@
 // One price for every agent, in one place: #/foundry, #/devkit, the agents
 // showcase and the homepage read it from here.
 //
-// Owner, 2026-10-03: every agent is sold at the same price — one Telegram
-// Stars subscription at its maximum, 10000 Stars per 30 days — and agents
-// differ by profile, not by price. USD is derived with the bot's own rate
-// (STAR_PRICE_USD in gHashTag/999-multibots-telegraf), never typed twice.
+// The club is the one Telegram Stars subscription: 10 000 Stars per 30 days
+// (Telegram's measured subscription ceiling). It opens the digital twin and
+// all live agents, and 30% of every charge returns to the buyer as tokens.
+// The three done-for-you agent packages are sold separately at their own
+// monthly prices (data/agents.ts), all in the same Stars currency.
 export const STAR_PRICE_USD = 0.016
 
 export const AGENT_PRICE = {
@@ -17,14 +18,13 @@ export const agentPriceUsd = Math.round(AGENT_PRICE.stars * STAR_PRICE_USD)
 const BOT = 'https://t.me/t27ai_bot'
 export const orderUrl = (id: string) => `${BOT}?start=agentpkg_${id}`
 
-// The Golden Foundry club is the TRI DEV profile — `tri dev`
-// (docs/docs/cli/dev.md): one GitHub issue, one service, one autonomous
-// Claude Code agent.
+// The club door in @t27ai_bot: /foundry and ?start=foundry both open the club
+// card (the digital twin + all agents for 10 000 Stars a month).
 export const CLUB = {
   stars: AGENT_PRICE.stars,
   usdPerMonth: agentPriceUsd,
   href: '#/foundry',
-  telegram: orderUrl('tridev'),
+  telegram: `${BOT}?start=foundry`,
 }
 
 const stars = AGENT_PRICE.stars.toLocaleString('en-US').replace(/,/g, ' ')
