@@ -32,11 +32,18 @@ const COPY = {
     number: 'Число за этим →',
     hud: 'Курс в HUD →',
   },
+  he: {
+    lede: 'כל תא על המפה הוא מפרט .t27 או משימת GitHub שמשלמת עליו. קחו אחד, כתבו את המפרט שמייצר אותו, מהדרו עם המהדר האמיתי, שלחו. זה כל תהליך התרומה — וזה כל המשחק.',
+    play: 'איך משחקים',
+    map: 'לפתוח את המפה',
+    number: 'המספר שמאחורי זה ←',
+    hud: 'קורס ב-HUD ←',
+  },
 } as const
 
 export default function GameHero() {
   const { lang } = useI18n()
-  const key = lang === 'ru' ? 'ru' : 'en'
+  const key = lang === 'ru' || lang === 'he' ? lang : 'en'
   const t = COPY[key]
   const motto = MOTTO[key]
 

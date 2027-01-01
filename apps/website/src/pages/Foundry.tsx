@@ -23,26 +23,29 @@ import './Foundry.css'
 const PROOFS = [
   {
     img: 'club/proof-app.jpg',
-    title: { ru: 'Мини-приложение T27', en: 'The T27 app' },
+    title: { ru: 'Мини-приложение T27', en: 'The T27 app', he: 'אפליקציית T27' },
     body: {
       ru: 'Экран входа в клуб: Digital twin, который работает ваш Telegram. Живой экран app.t27.ai, снят 1 января 2027.',
       en: 'The club entrance: a digital twin that works your Telegram. Live screen of app.t27.ai, captured 1 January 2027.',
+      he: 'הכניסה למועדון: תאום דיגיטלי שעובד את הטלגרם שלך. מסך חי של app.t27.ai, צולם ב-1 בינואר 2027.',
     },
   },
   {
     img: 'club/proof-courses.jpg',
-    title: { ru: 'Курсы t27.ai', en: 't27.ai courses' },
+    title: { ru: 'Курсы t27.ai', en: 't27.ai courses', he: 'קורסי t27.ai' },
     body: {
       ru: 'Первые три курса бесплатны без регистрации, остальные открывает клуб. В каждом курсе 27 уроков с живым виджетом.',
       en: 'The first three courses are free with no sign-up; the club opens the rest. Every course is 27 lessons with a live widget.',
+      he: 'שלושת הקורסים הראשונים חינם בלי הרשמה; את השאר פותח המועדון. בכל קורס 27 שיעורים עם ווידג׳ט חי.',
     },
   },
   {
     img: 'club/proof-bot.jpg',
-    title: { ru: 'Чат-бот @t27ai_bot', en: '@t27ai_bot in Telegram' },
+    title: { ru: 'Чат-бот @t27ai_bot', en: '@t27ai_bot in Telegram', he: 'הצ׳אטבוט @t27ai_bot' },
     body: {
       ru: 'Команда /foundry открывает карточку клуба: цена, что внутри, и вход. Здесь же — заявки на агентов.',
       en: 'The /foundry command opens the club card: price, what is inside, and the way in. Agent requests start here too.',
+      he: 'הפקודה /foundry פותחת את כרטיס המועדון: מחיר, מה בפנים ודרך הכניסה. גם בקשות לסוכנים מתחילות כאן.',
     },
   },
 ]
@@ -140,14 +143,62 @@ const COPY = {
     cardBtn: 'Pay by card on the course page',
     note: 'Telegram Stars subscription — 10 000 ⭐ for 30 days. Renews by itself, cancel in Telegram settings. Card payment in roubles on the course page.',
   },
+  he: {
+    eyebrow: 'T27 CLUB · כל הסוכנים',
+    h1a: 'המועדון — ',
+    h1b: 'התאום הדיגיטלי שלך',
+    lede: 'לא צ׳אטבוט בחלון אחד. סוכן שמדבר בקול שלך, מחזיק את הפיד שלך חי ויודע מה אתה מוכר. מנוי אחד ב-10 000 ⭐ לחודש פותח את כל הסוכנים ואת כל קורסי t27.ai.',
+    cta: 'להצטרף ב-10 000 ⭐',
+    ctaAlt: 'קורסים ותשלום בכרטיס',
+    stats: [
+      { n: '10 000 ⭐', t: 'לחודש עבור כל הסוכנים — מנוי Telegram Stars אחד' },
+      { n: '30 ימים', t: 'מתחדש אוטומטית כל 30 ימים, ביטול בהגדרות טלגרם' },
+      { n: '2 571 טוקנים', t: '30% מכל תשלום חוזרים ליתרה בבוט — לשימוש בג׳נרציות' },
+      { n: 'כל הקורסים', t: 'המועדון פותח את כולם: 27 שיעורים קצרים, בכל אחד ווידג׳ט חי' },
+    ],
+    whatKicker: 'מה בפנים',
+    whatTitle: 'מה המועדון פותח',
+    whatSub: 'תשלום אחד — התאום הדיגיטלי, כל הסוכנים החיים וכל הקורסים. אין צורך לקנות בנפרד.',
+    inside: [
+      { t: 'תאום דיגיטלי בטלגרם', b: 'עונה בפרטי ובקבוצות בשמך, זוכר את השיחה ולא שוכח לקוח.' },
+      { t: 'רילס, תמונות וקול', b: 'יוצר רילס, תמונות וקריינות בסטייל שלך — לא סטוק, אלא שלך.' },
+      { t: 'תוכנית תוכן ובלוג', b: 'מנהל תוכנית תוכן ומפרסם בזמן, כותב בלוג וקורא אנליטיקה כדי שהפוסט הבא יהיה טוב יותר.' },
+      { t: 'כל קורסי t27.ai', b: 'הקורס הרביעי וכל הקורסים שאחריו נפתחים עם המועדון: 27 שיעורים קצרים, בכל אחד ווידג׳ט חי.' },
+    ],
+    agentsKicker: 'כל הסוכנים · מחיר אחד',
+    agentsTitle: 'כל הסוכנים בתוך המועדון',
+    agentsSub: 'מנוי אחד ב-10 000 ⭐ לחודש פותח את כל הסוכנים. כל אחד עובד בפרופיל שלו.',
+    allAgents: [
+      { name: 'Manager', b: 'עונה ללקוחות בטון שלך ושומר את הלידים ב-CRM.' },
+      { name: 'Blogger', b: 'רילס עם הפנים והקול שלך, תוכנית תוכן ופוסטים.' },
+      { name: 'Developer', b: 'כישורים וכלים למשימות שלך.' },
+    ],
+    howKicker: 'איך מתחילים',
+    howTitle: 'שלושה צעדים לסוכנים שעובדים',
+    steps: [
+      { t: 'בוחרים איך לשלם', b: 'כוכבים בטלגרם בבוט, או כרטיס ברובלים בעמוד הקורס. מנוי אחד פותח את כל הסוכנים לחודש.' },
+      { t: 'בודקים את SOUL.md', b: 'הטיוטה נכתבת מראש מהפרופיל והערוץ שלך — אתה קורא ובודק.' },
+      { t: 'הסוכנים מתחילים לעבוד', b: 'הודעה לאדם יוצאת רק אחרי אישור שלך. כל סוכן חי מראה מה מוכיח את העבודה.' },
+    ],
+    proofKicker: 'הוכחות',
+    proofTitle: 'מסכים אמיתיים של המוצר',
+    proofSub: 'צולם בעמודים החיים של t27.ai ו-app.t27.ai ב-1 בינואר 2027. בלי מוקאפים ובלי ציורים.',
+    ctaTitle: 'לפתוח את המועדון בטלגרם',
+    ctaBody: 'הפקודה /foundry ב-@t27ai_bot מציגה את המחיר ומה בפנים. לבעלי בוטים בפלטפורמה ולשומרים המועדון פתוח בחינם, ואותם 2 571 טוקנים נזקפים כל 30 ימים.',
+    ctaBtn: 'להצטרף למועדון',
+    cardBtn: 'לשלם בכרטיס בעמוד הקורס',
+    note: 'מנוי Telegram Stars — 10 000 ⭐ ל-30 ימים. מתחדש אוטומטית, ביטול בהגדרות טלגרם. תשלום בכרטיס ברובלים בעמוד הקורס.',
+  },
 } as const
 
 export default function Foundry() {
   const { lang } = useI18n()
   const ru = lang === 'ru'
-  const c = ru ? COPY.ru : COPY.en
+  const he = lang === 'he'
+  const c = he ? COPY.he : ru ? COPY.ru : COPY.en
+  const arrow = he ? '←' : '→'
   usePageMeta(
-    ru ? 'Клуб T27 — цифровой двойник и все агенты' : 'T27 Club — your digital twin and all agents',
+    he ? 'מועדון T27 — התאום הדיגיטלי שלך וכל הסוכנים' : ru ? 'Клуб T27 — цифровой двойник и все агенты' : 'T27 Club — your digital twin and all agents',
     c.lede
   )
   useEffect(() => {
@@ -179,20 +230,20 @@ export default function Foundry() {
               <p className="fk-lede">{c.lede}</p>
               <div className="fk-actions">
                 <a className="fk-metal-btn kit-mfx" href={CLUB.telegram} target="_blank" rel="noopener noreferrer">
-                  {c.cta} →
+                  {c.cta} {arrow}
                 </a>
                 <a className="fk-ghost-btn" href="#/courses">{c.ctaAlt}</a>
               </div>
               <div className="fk-badges">
-                <AgPill active>{clubPrice(ru)}</AgPill>
-                <AgPill>{clubPriceUsd(ru)}</AgPill>
-                <AgPill>{ru ? '2 571 токен в подарок' : '2 571 tokens back'}</AgPill>
+                <AgPill active>{he ? '10 000 ⭐ / חודש' : clubPrice(ru)}</AgPill>
+                <AgPill>{he ? '≈ $160 / חודש' : clubPriceUsd(ru)}</AgPill>
+                <AgPill>{he ? '2 571 טוקנים במתנה' : ru ? '2 571 токен в подарок' : '2 571 tokens back'}</AgPill>
               </div>
             </motion.div>
           </div>
         </section>
 
-        <section className="fk-section" aria-label={ru ? 'Цифры клуба' : 'Club numbers'}>
+        <section className="fk-section" aria-label={he ? 'מספרי המועדון' : ru ? 'Цифры клуба' : 'Club numbers'}>
           <div className="fk-wrap">
             <div className="fk-stats">
               {c.stats.map(s => (
@@ -254,7 +305,7 @@ export default function Foundry() {
           </div>
         </section>
 
-        <AgentShowcase ru={ru} />
+        <AgentShowcase lang={lang} />
 
         <section className="fk-section" aria-labelledby="foundry-proofs">
           <div className="fk-wrap">
@@ -264,11 +315,11 @@ export default function Foundry() {
             <div className="fk-proofs">
               {PROOFS.map(p => (
                 <figure className="fk-proof" key={p.img}>
-                  <img src={`${import.meta.env.BASE_URL}${p.img}`} alt={ru ? p.title.ru : p.title.en} loading="lazy" />
+                  <img src={`${import.meta.env.BASE_URL}${p.img}`} alt={he ? p.title.he : ru ? p.title.ru : p.title.en} loading="lazy" />
                   <figcaption>
-                    <span className="fk-proof-kicker">{ru ? 'Пруф' : 'Proof'}</span>
-                    <strong>{ru ? p.title.ru : p.title.en}</strong>
-                    {ru ? p.body.ru : p.body.en}
+                    <span className="fk-proof-kicker">{he ? 'הוכחה' : ru ? 'Пруф' : 'Proof'}</span>
+                    <strong>{he ? p.title.he : ru ? p.title.ru : p.title.en}</strong>
+                    {he ? p.body.he : ru ? p.body.ru : p.body.en}
                   </figcaption>
                 </figure>
               ))}
@@ -285,7 +336,7 @@ export default function Foundry() {
               </div>
               <div className="fk-btn-row">
                 <a className="fk-metal-btn kit-mfx" href={CLUB.telegram} target="_blank" rel="noopener noreferrer">
-                  {c.ctaBtn} →
+                  {c.ctaBtn} {arrow}
                 </a>
                 <a className="fk-ghost-btn" href="#/courses">{c.cardBtn}</a>
               </div>
