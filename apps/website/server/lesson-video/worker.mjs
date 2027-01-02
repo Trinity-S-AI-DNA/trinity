@@ -13,7 +13,7 @@
 // /lesson-video/<lesson>/<lang>/tutorial-<aspect>.mp4 with Range support.
 import { createServer, request as httpRequest } from 'node:http'
 import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync, statSync, createReadStream, readdirSync } from 'node:fs'
-import { join, dirname, extname, resolve } from 'node:path'
+import { join, dirname, extname, resolve, sep } from 'node:path'
 import { randomBytes, createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -304,7 +304,8 @@ function serveRoot(root, req, res, { range = false, cors = true } = {}) {
   let u = decodeURIComponent((req.url || '/').split('?')[0])
   if (u.endsWith('/')) u += 'index.html'
   const file = resolve(root, '.' + u)
-  if (!file.startsWith(resolve(root)) || !existsSync(file) || statSync(file).isDirectory()) {
+  const rootResolved = resolve(root) + sep
+  if (!file.startsWith(rootResolved) || !existsSync(file) || statSync(file).isDirectory()) {
     res.writeHead(404, cors ? { 'content-type': 'text/plain', 'access-control-allow-origin': '*' } : { 'content-type': 'text/plain' })
     res.end('missing'); return
   }
