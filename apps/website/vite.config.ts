@@ -37,6 +37,65 @@ function prerenderHero(): Plugin {
  * shows — if the schema changes, this breaks loudly instead of quietly
  * emitting nonsense.
  */
+/**
+ * Dev-only mock for the course chat backend. The real backend is offline
+ * everywhere reachable from this checkout, so in `pnpm dev` the same-origin
+ * /api/course/chat route is served by Vite itself: a probe answers {"ok":true}
+ * and a message streams NDJSON deltas followed by {"ok":true}. Never active in
+ * production builds (configureServer only runs in dev, and the plugin is gated
+ * on mode === 'development').
+ */
+function courseChatMock(): Plugin {
+  const ANSWERS: Record<string, string> = {
+    't27-basics': 'That course starts with the Trinity alphabet: 27 registers, one per letter. Ask about a specific register or lesson.',
+    'ai-numbers': 'AI numbers here are the GoldenFloat family — φ-based fixed point, not IEEE doubles. Which lesson are you on?',
+    'queen-and-hive': 'The Queen orchestrates 26 agents over graph_v2.json; the hive is the runner pool. Ask about a phase or an agent.',
+    'vibecoding': 'Vibecoding is spec-first: write the .t27, generate, then test. What are you trying to build?',
+  }
+  const defaultAnswer = 'That is a good question about this lesson. The assistant is running locally in dev mode; point VITE_CHAT_API_BASE at a real backend for production answers.'
+  const answerFor = (course: string, lesson: string): string => {
+    const key = Object.keys(ANSWERS).find((k) => course.toLowerCase().includes(k.toLowerCase()))
+    const base = key ? ANSWERS[key] : defaultAnswer
+    const lessonPart = lesson ? ` (lesson "${lesson}")` : ''
+    return base + lessonPart
+  }
+  return {
+    name: 'course-chat-mock',
+    configureServer(server) {
+      if (server.config.mode !== 'development') return
+      server.middlewares.use((req, res, next) => {
+        if (req.url !== '/api/course/chat' || req.method !== 'POST') return next()
+        let body = ''
+        req.on('data', (c: string) => { body += c })
+        req.on('end', () => {
+          res.writeHead(200, { 'content-type': 'application/x-ndjson', 'cache-control': 'no-cache' })
+          const send = (o: Record<string, unknown>) => res.write(JSON.stringify(o) + '\n')
+          try {
+            const payload = JSON.parse(body || '{}')
+            if (payload.probe === true) { send({ ok: true, answer: 'pong' }); res.end(); return }
+            const course = String(payload.course ?? '')
+            const lesson = String(payload.lesson ?? '')
+            const message = String(payload.message ?? '')
+            const words = answerFor(course, lesson).split(' ')
+            // Echo the reader's own line back as context, so the answer is visibly tied to it.
+            const ctxLine = message ? [`You asked: "${message}".`] : []
+            let i = 0
+            const tick = () => {
+              if (i < ctxLine.length) { send({ delta: ctxLine[i] + ' ' }); i++; return setTimeout(tick, 30) }
+              if (i < words.length + ctxLine.length) { send({ delta: words[i - ctxLine.length] + ' ' }); i++; return setTimeout(tick, 30) }
+              send({ ok: true }); res.end()
+            }
+            tick()
+          } catch {
+            res.writeHead(400, { 'content-type': 'application/json' })
+            res.end(JSON.stringify({ ok: false, reason: 'bad_request' }))
+          }
+        })
+      })
+    },
+  }
+}
+
 function rssFeed(): Plugin {
   return {
     name: 'rss-feed',
@@ -111,7 +170,7 @@ export default defineConfig(() => ({
   // the subpath deploy asked for /assets/... at the apex root, got 404s, and
   // the page rendered blank. Safe here because routing is HashRouter.
   base: './',
-  plugins: [react(), prerenderHero(), rssFeed()],
+  plugins: [react(), prerenderHero(), rssFeed(), courseChatMock()],
   // Textually replaced, so `t27/t27_compiler.wasm?v=${__T27_WASM_TAG__}` in the
   // bundle is a literal. Deliberately NOT given a fallback: a context that
   // evaluates this identifier without defining it throws a ReferenceError,
